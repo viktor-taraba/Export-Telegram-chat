@@ -12,12 +12,13 @@
 
 | Таблиця | Колонки |
 |---|---|
-| `messages` | message_id, date, time, author, type, text |
+| `messages` | message_id, date, time, author, type, duration_seconds, text |
 | `reactions` | message_id, date, time, author, reaction |
 | `emojis` | message_id, date, time, author, emoji |
 | `words` | message_id, date, time, author, word |
 
 - У `reactions` автор, дата й час стосуються реакції. Вони порожні, якщо Telegram не вказав, хто відреагував.
+- `duration_seconds` заповнена для голосових, відеоповідомлень і відеофайлів (у секундах).
 - В `emojis` входять емодзі з тексту та стікерів.
 - Перенесення рядків у тексті замінені пробілами.
 

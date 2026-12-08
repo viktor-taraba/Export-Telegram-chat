@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 OUT = Path("powerbi_data")
+TIMED_TYPES = {"voice_message", "video_message", "video_file"}
 
 _BASE = "[\U0001F300-\U0001FAFF☀-➿⬀-⯿⌀-⏿]"
 _MOD = "[️\U0001F3FB-\U0001F3FF]*"
@@ -67,7 +68,9 @@ def process(source):
         text = one_line(m.get("text"))
         base = {"message_id": m["id"], **split_datetime(m.get("date")), "author": author}
 
-        tables["messages"].append({**base, "type": message_type(m), "text": text})
+        kind = message_type(m)
+        duration = m.get("duration_seconds") if kind in TIMED_TYPES else None
+        tables["messages"].append({**base, "type": kind, "duration_seconds": duration, "text": text})
 
         found = EMOJI_RE.findall(text)
         if m.get("sticker_emoji"):
@@ -95,7 +98,7 @@ def main():
     tables = process(load_messages(Path(sys.argv[1])))
     OUT.mkdir(exist_ok=True)
     columns = {
-        "messages": ["message_id", "date", "time", "author", "type", "text"],
+        "messages": ["message_id", "date", "time", "author", "type", "duration_seconds", "text"],
         "reactions": ["message_id", "date", "time", "author", "reaction"],
         "emojis": ["message_id", "date", "time", "author", "emoji"],
         "words": ["message_id", "date", "time", "author", "word"],
