@@ -7,6 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, toDay, toSeconds, yearOf } from "./stats";
+import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
 const COLORS = ["#d9605a", "#3f8fe0"];
@@ -257,56 +258,33 @@ export class Visual implements IVisual {
     private tree(parent: Element, messages: Message[], authors: string[]) {
         this.snow(parent as HTMLElement);
         const all = days(messages, authors);
-        // ряд k вміщує k+1 іграшок
-        let rows = 1;
-        while (rows * (rows + 1) / 2 < all.length) rows++;
-        const step = 20, width = Math.max(rows * step + 80, 240), height = rows * step + 140;
-        const root = this.canvas(parent, width, height), mid = width / 2, top0 = 48;
+        const { width, height, mid, tiers, starY } = TREE;
+        const root = this.canvas(parent, width, height);
         root.setAttribute("preserveAspectRatio", "xMidYMax meet");
-        const bottom = top0 + rows * step;
-        const reach = (row: number) => row * step / 2 + 12;        // півширина «піраміди» іграшок у ряду
-        svg(root, "rect", { x: mid - 16, y: bottom - 6, width: 32, height: 52, fill: "#6b4a2b" });
-        // ялинка зі ярусами-«спідничками»
-        const tiers = Math.max(3, Math.min(6, Math.round(rows / 7)));
-        for (let t = 0; t < tiers; t++) {
-            const r0 = Math.floor(t * rows / tiers), r1 = Math.floor((t + 1) * rows / tiers) - 1;
-            const yTop = t === 0 ? top0 - 20 : top0 + r0 * step - 8, yBottom = top0 + (r1 + 1) * step + 2;
-            const topW = t === 0 ? 1 : reach(r0) * 0.55, halfW = reach(r1) + 30;
-            const sag = 14 + 8 * (t / tiers);
-            const left = mid - halfW, right = mid + halfW;
-            svg(root, "path", {
-                d: `M${mid - topW},${yTop} L${mid + topW},${yTop} L${right},${yBottom} Q${mid},${yBottom - sag} ${left},${yBottom} Z`,
-                fill: t % 2 ? "#1b5a40" : "#14402f", stroke: "#0d2b20", "stroke-width": 1.5, "stroke-linejoin": "round"
-            });
-            // сніг на краю гілок
-            svg(root, "path", {
-                d: `M${right - 4},${yBottom - 2} Q${mid},${yBottom - sag - 2} ${left + 4},${yBottom - 2}`,
-                fill: "none", stroke: "#eaf4ff", "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": "14 8", opacity: 0.85
-            });
-            // шапочка снігу на верхівці ярусу
-            if (t > 0) svg(root, "path", {
-                d: `M${mid - topW - 6},${yTop + 14} L${mid},${yTop - 4} L${mid + topW + 6},${yTop + 14} Q${mid},${yTop + 6} ${mid - topW - 6},${yTop + 14} Z`,
-                fill: "#eaf4ff", opacity: 0.55
-            });
+        root.setAttribute("style", "overflow: visible");          // кучугура тягнеться на всю ширину екрана
+        svg(root, "path", { d: "M-3000 372H-60C20 372 60 352 130 354S250 366 300 358S400 372 440 372H3000V420H-3000Z", fill: "#c9ddf1" });
+        svg(root, "path", { d: `M${mid - 9} 330h18l4 48h-26z`, fill: "#6b4a2b" });
+        svg(root, "path", { d: `M${mid - 46} 384Q${mid - 18} 364 ${mid} 367T${mid + 46} 384Z`, fill: "#c9ddf1" });
+        // нижні яруси першими, щоб верхні лягали на них
+        for (let t = tiers - 1; t >= 0; t--) {
+            const { body, needles, snow } = branch(t);
+            svg(root, "path", { d: body, fill: t % 2 ? "#134a37" : "#185840", stroke: "#0a2c20", "stroke-width": 1.2, "stroke-linejoin": "round" });
+            svg(root, "path", { d: needles, fill: "none", stroke: "#3c9a70", "stroke-width": 0.9, "stroke-linecap": "round", opacity: 0.45 });
+            svg(root, "path", { d: snow, fill: "none", stroke: "#eef6ff", "stroke-width": 2.6, "stroke-linecap": "round", opacity: 0.9 });
         }
-        svg(root, "text", { x: mid, y: top0 - 18, "text-anchor": "middle", class: "star" }, "★");
-        const max = Math.max(1, ...all.map(d => d.total));
-        let i = 0;
-        for (let row = 0; row < rows; row++) {
-            const inRow = Math.min(row + 1, all.length - i);
-            for (let k = 0; k < inRow; k++, i++) {
-                const d = all[i];
-                const x = mid + (k - (inRow - 1) / 2) * step, y = top0 + row * step + 8;
-                const [a, b] = [d.byAuthor[0] || 0, d.byAuthor[1] || 0];
-                const bauble = svg(root, "circle", {
-                    cx: x, cy: y,
-                    r: d.total ? 3 + 7 * Math.sqrt(d.total / max) : 1.5,
-                    fill: !d.total ? "#7f9c90" : a === b ? EVEN : a > b ? COLORS[0] : COLORS[1],
-                    class: "mark"
-                });
-                this.hover(bauble, this.dayLines(d, authors));
-            }
-        }
+        svg(root, "path", { d: star(mid, starY, 13), fill: "#f7d774" });
+        const max = Math.max(1, ...all.map(d => d.total)), scale = baubleScale(all.length);
+        places(all.length).forEach(({ x, y }, i) => {
+            const d = all[i], [a, b] = [d.byAuthor[0] || 0, d.byAuthor[1] || 0];
+            const r = d.total ? (1.6 + 3.4 * Math.sqrt(d.total / max)) * scale : 1.5;
+            const bauble = svg(root, "circle", {
+                cx: x, cy: y, r: r.toFixed(2),
+                fill: !d.total ? "#9db8ad" : a === b ? EVEN : a > b ? COLORS[0] : COLORS[1],
+                class: "mark bauble"
+            });
+            this.hover(bauble, this.dayLines(d, authors));
+            if (d.total) svg(root, "circle", { cx: (x - r * 0.3).toFixed(2), cy: (y - r * 0.35).toFixed(2), r: (r * 0.28).toFixed(2), class: "shine" });
+        });
         // замети внизу: на всю ширину, поверх підніжжя дерева
         const ground = html(parent, "div", "ground");
         html(ground, "span", "", "Одна іграшка = один день, зверху вниз від " + date(all[0]?.day ?? 0));

@@ -43,9 +43,11 @@
     text.note { fill: #c3cfe0; font-size: 15px; }
     text.label { font-size: 20px; }
     text.big { font-size: 34px; font-weight: 600; }
-    text.star { fill: #f2d58a; font-size: 40px; }
     .grid { fill: none; stroke: #2f4566; }
     .mark:hover { stroke: #ffffff; stroke-width: 1.5; }
+    .bauble { stroke: transparent; stroke-width: 4; }      /* невидимий обідок: у дрібну іграшку легше влучити */
+    .bauble:hover { stroke: rgba(255, 255, 255, 0.55); stroke-width: 4; }
+    .shine { fill: #ffffff; opacity: 0.75; pointer-events: none; }
     .hit { stroke: transparent; }
     .hit:hover { stroke: rgba(255, 255, 255, 0.18); }
     .summary { text-align: center; line-height: 1.7; font-size: 18px; }
