@@ -154,6 +154,18 @@ export function hours(messages: Message[], authors: string[]): number[][] {
     return result;
 }
 
+/** Ключ: день * 24 + година. Значення: кількість повідомлень кожного з авторів і, останньою, решти людей. */
+export function hourCells(messages: Message[], authors: string[]): Map<number, number[]> {
+    const result = new Map<number, number[]>();
+    for (const m of messages) {
+        const key = m.day * 24 + Math.floor(m.seconds / 3600), i = authors.indexOf(m.author);
+        let cell = result.get(key);
+        if (!cell) result.set(key, cell = new Array<number>(authors.length + 1).fill(0));
+        cell[i < 0 ? authors.length : i]++;
+    }
+    return result;
+}
+
 export const PAUSE_HOURS = 6;
 export const REPLY_BUCKETS: [string, number][] = [["до 1 хв", 60], ["1–5 хв", 300], ["5–30 хв", 1800],
     ["30 хв – 2 год", 7200], ["2–6 год", Infinity]];
