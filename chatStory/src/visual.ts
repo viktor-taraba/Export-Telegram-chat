@@ -6,12 +6,13 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, toDay, toSeconds, weeks, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, weeks, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
 const COLORS = ["#d9605a", "#3f8fe0"];
 const EVEN = "#c9a24a";
+const NOW = "#f2c66b";          // вибраний рік, як на кнопці року
 const OTHERS = "#aab8cc";      // повідомлення всіх, крім двох головних авторів
 const MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
 const ROLES = ["messageId", "date", "time", "author", "type", "duration", "text"];
@@ -23,7 +24,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -102,6 +103,7 @@ export class Visual implements IVisual {
     private missing: string[] = ROLES;
     private screen = 0;
     private year = 0;
+    private years: number[] = [];                  // роки, за які є повідомлення
     private chosenYear: number | null = null;      // рік, на який натиснули; null — ще не вибирали
     private bounds: Bounds = [0, -1];
     private loading = false;
@@ -210,6 +212,7 @@ export class Visual implements IVisual {
         const years = [...new Set(this.messages.map(m => yearOf(m.day)))].sort((a, b) => a - b);
         // дані приходять порціями, тож рік обираємо заново щоразу, доки людина не вибрала його сама
         this.year = pickYear(years, this.chosenYear);
+        this.years = years;
         const authors = mainAuthors(this.messages);
         const messages = this.messages.filter(m => yearOf(m.day) === this.year);
 
@@ -248,7 +251,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -935,10 +938,10 @@ export class Visual implements IVisual {
     }
 
     /** Назви місяців під графіком, де вісь X — дні вибраного року. */
-    private monthAxis(root: SVGElement, y: number, xOf: (n: number) => number) {
-        const [first] = yearSpan(this.year);
+    private monthAxis(root: SVGElement, y: number, xOf: (n: number) => number, year = this.year) {
+        const [first] = yearSpan(year);
         MONTHS.forEach((name, m) =>
-            svg(root, "text", { x: xOf(Date.UTC(this.year, m, 1) / 86400000 - first), y, class: "note" }, name));
+            svg(root, "text", { x: xOf(Date.UTC(year, m, 1) / 86400000 - first), y, class: "note" }, name));
     }
 
     /** Затінює дні вибраного року, про які в експорті нічого немає. */
@@ -1056,6 +1059,62 @@ export class Visual implements IVisual {
         this.notes(root, 430, [alone ? "Ширина — кількість повідомлень за тиждень."
             : `Ширина — кількість повідомлень за тиждень: вгорі ${authors[0]}, внизу ${authors[1]}.`,
         "Числа — найбільший тиждень кожного. Перший і останній тижні бувають неповними."]);
+    }
+
+    // ---------- Рік до року ----------
+    private yearly(parent: Element, _messages: Message[]) {
+        const list = growth(this.messages, this.years, this.bounds), now = list.findIndex(g => g.year === this.year);
+        const root = this.canvas(parent, 800, 460), left = 66, right = 740, top0 = 74, bottom = 384;
+        const max = Math.max(1, ...list.map(g => Math.max(...g.values.map(v => v ?? 0))));
+        const xOf = (slot: number) => left + (right - left) * slot / 366, yOf = (value: number) => bottom - (bottom - top0) * value / max;
+        const show = (n: number) => n.toLocaleString("uk-UA");
+        const dayMonth = (slot: number) => date(Date.UTC(LEAP, 0, 1) / 86400000 + slot).split(" ").slice(0, 2).join(" ");
+        ticks(max).forEach(value => {
+            svg(root, "line", { x1: left, x2: right, y1: yOf(value), y2: yOf(value), class: "gridline" });
+            svg(root, "text", { x: left - 8, y: yOf(value) + 5, "text-anchor": "end", class: "note" }, show(value));
+        });
+
+        // вибраний рік малюємо останнім, поверх решти; що ближчий рік, то світліша лінія
+        const labels: { x: number; y: number; year: number }[] = [];
+        [...list.filter(g => g.year !== this.year), list[now]].forEach((g, k) => {
+            const points = g.values.map((v, slot) => v === null ? "" : `${xOf(slot + 1).toFixed(1)} ${yOf(v).toFixed(1)}`);
+            const known = points.filter(p => p), begin = g.values.findIndex(v => v !== null), end = begin + known.length - 1;
+            const age = list.length < 3 ? 1 : k / (list.length - 2), grey = [[93, 169], [111, 183], [140, 202]].map(([a, b]) => Math.round(a + (b - a) * age));
+            svg(root, "path", {
+                d: `M${xOf(begin).toFixed(1)} ${bottom}L${known.join("L")}`,
+                stroke: g.year === this.year ? NOW : `rgb(${grey.join()})`, class: g.year === this.year ? "growth now" : "growth"
+            });
+            labels.push({ x: xOf(end + 1) + 8, y: yOf(g.values[end] ?? 0) + 5, year: g.year });
+        });
+        // підписи років біля правого краю розсуваємо, щоб вони не лягали один на одного
+        const edge = labels.filter(l => l.x > right - 50).sort((a, b) => a.y - b.y);
+        edge.forEach((l, i) => { l.x = right + 8; if (i) l.y = Math.max(l.y, edge[i - 1].y + 16); });
+        for (let i = edge.length - 1, limit = bottom + 5; i >= 0; i--, limit -= 16) edge[i].y = Math.min(edge[i].y, limit);
+        labels.forEach(l => svg(root, "text", { x: l.x, y: l.y, class: l.year === this.year ? "note year-label now" : "note year-label" }, String(l.year)));
+
+        for (let slot = 0; slot < 366; slot++) {
+            const column = svg(root, "rect", { x: xOf(slot), y: top0, width: xOf(1) - left, height: bottom - top0, fill: "transparent", class: "column" });
+            this.hover(column, [`Від 1 січ до ${dayMonth(slot)}`, ...[...list].reverse()
+                .filter(g => g.values[slot] !== null || g.year === this.year)
+                .map(g => `${g.year}: ${g.values[slot] === null ? OUTSIDE_TEXT.toLowerCase() : show(g.values[slot])}`)]);
+        }
+        this.monthAxis(root, bottom + 22, xOf, LEAP);
+
+        // порівняння з попереднім роком на ту саму дату
+        const current = list[now], before = list[now - 1];
+        const last = Math.max(...current.values.map((v, slot) => v === null ? -1 : slot)), total = current.values[last] ?? 0;
+        this.head(root, 24, `${this.year}, до ${dayMonth(last)}: ${show(total)} ${plural(total, "повідомлення", "повідомлення", "повідомлень")}`);
+        const late = [current, before].filter(g => g && g.values[0] === null);
+        const compare = () => {
+            const past = before.values[last] ?? 0, change = past ? Math.round(100 * (total - past) / past) : NaN;
+            return `${before.year} на цю саму дату: ${show(past)}`
+                + (isNaN(change) ? "" : change ? `, у ${this.year} на ${show(Math.abs(change))}% ${change > 0 ? "більше" : "менше"}` : ", майже порівну");
+        };
+        svg(root, "text", { x: 400, y: 50, "text-anchor": "middle" }, list.length < 2 ? "У чаті лише один рік, порівнювати ще ні з чим"
+            : !before ? "Це перший рік чату, порівняти з попереднім не можна"
+                : late.length ? `Відсоток не рахуємо: дані за ${late[0].year} рік починаються лише з ${dayMonth(late[0].values.findIndex(v => v !== null))}`
+                    : compare());
+        this.notes(root, 440, ["Лінія росте на кількість повідомлень за день і закінчується там, де закінчуються дані."]);
     }
 
     // ---------- Випадковий спогад ----------

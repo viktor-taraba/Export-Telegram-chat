@@ -186,6 +186,39 @@ export function weeks(messages: Message[], authors: string[], year: number, [fir
     return result;
 }
 
+/** Місце дати в році з 366 днів: 1 березня має той самий номер (60) і в звичайному, і у високосному році. */
+export const LEAP = 2024;
+export const slotOf = (day: number): number => {
+    const d = new Date(day * 86400000);
+    return (Date.UTC(LEAP, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(LEAP, 0, 1)) / 86400000;
+};
+
+export interface Growth { year: number; values: (number | null)[]; }     // values[місце дати]; null — поза даними
+
+/** Скільки повідомлень накопичилося від початку кожного року до кожної дати включно. */
+export function growth(messages: Message[], years: number[], known: Bounds): Growth[] {
+    const perDay = new Map<number, number>();
+    for (const m of messages) perDay.set(m.day, (perDay.get(m.day) || 0) + 1);
+    return years.map(year => {
+        const values = new Array<number | null>(366).fill(null), end = Date.UTC(year, 11, 31) / 86400000;
+        let sum = 0;
+        for (let day = Date.UTC(year, 0, 1) / 86400000; day <= end; day++) {
+            if (!covered(day, known)) continue;
+            sum += perDay.get(day) || 0;
+            values[slotOf(day)] = sum;
+        }
+        if (values[59] === null && values[60] !== null) values[59] = values[58];      // 29 лютого у звичайному році
+        return { year, values };
+    });
+}
+
+/** Круглі поділки осі від нуля: крок 1, 2 або 5 із нулями, не більше ніж limit поділок над нулем. */
+export function ticks(max: number, limit = 5): number[] {
+    let step = 1;
+    for (let k = 0; max / step > limit; k++) step = [1, 2, 5][k % 3] * 10 ** Math.floor(k / 3);
+    return Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
+}
+
 export const PAUSE_HOURS = 6;
 export const REPLY_BUCKETS: [string, number][] = [["до 1 хв", 60], ["1–5 хв", 300], ["5–30 хв", 1800],
     ["30 хв – 2 год", 7200], ["2–6 год", Infinity]];
