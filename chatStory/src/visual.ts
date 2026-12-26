@@ -25,7 +25,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -87,6 +87,8 @@ const smooth = (points: [number, number][]): string => points.map(([x, y], i) =>
     const [px, py] = points[i - 1], middle = ((px + x) / 2).toFixed(1);
     return `C${middle} ${py.toFixed(1)} ${middle} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
 }).join("");
+/** Довге ім'я в малюнку вкорочуємо; повне є в легенді й підказці. */
+const brief = (name: string, limit = 16): string => [...name].length > limit ? [...name].slice(0, limit - 1).join("") + "…" : name;
 const polar = (cx: number, cy: number, r: number, turn: number): [number, number] =>
     [cx + r * Math.sin(turn * 2 * Math.PI), cy - r * Math.cos(turn * 2 * Math.PI)];
 
@@ -252,7 +254,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1185,6 +1187,66 @@ export class Visual implements IVisual {
         svg(root, "path", { d: walls, class: "walls" });
         svg(root, "path", { d: windows, class: "windows" });
         svg(root, "path", { d: `M-3000 ${ground - 2}H3000V${ground + 8}H-3000Z`, class: "drift" });
+    }
+
+    // ---------- Тост року ----------
+    private toast(parent: Element, messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const counts = authors.map(a => messages.filter(m => m.author === a).length), total = messages.length;
+        const max = Math.max(1, ...counts), others = total - counts.reduce((a, b) => a + b, 0), alone = authors.length < 2;
+        const show = (n: number) => n.toLocaleString("uk-UA"), share = (n: number) => `${(100 * n / total).toFixed(0)}%`;
+        const root = this.canvas(parent, 800, 480);
+        // келих у власних координатах: x = 0 — вісь, вино стоїть між bottom і full, вінця — rim
+        const rim = 0, full = 18, bottom = 226, foot = 310;
+        const half = (y: number) => {                      // півширина келиха на висоті y; дно заокруглене
+            const wall = 38 - 22 * (y - rim) / (206 - rim);
+            return y < 206 ? wall : 16 * Math.sqrt(Math.max(0, 1 - ((y - 206) / (bottom - 206)) ** 2));
+        };
+        const side = (from: number, sign: number) => {
+            const steps = Math.max(8, Math.ceil((bottom - from) / 6));
+            return Array.from({ length: steps + 1 }, (_, k) => {
+                const y = from + (bottom - from) * Math.sin(k / steps * Math.PI / 2);        // біля дна точки густіші
+                return `${(sign * half(y)).toFixed(1)} ${y.toFixed(1)}`;
+            });
+        };
+        const outline = (from: number) => `M${side(from, -1).join("L")}L${side(from, 1).reverse().join("L")}`;
+
+        authors.forEach((author, i) => {
+            const cx = alone ? 400 : i ? 486 : 314, tilt = alone ? 0 : i ? -9 : 9;
+            const glass = svg(root, "g", { transform: `translate(${cx} 102) rotate(${tilt} 0 ${foot})` });
+            // рівень рахуємо від дна, тож висота вина прямо пропорційна кількості повідомлень
+            const depth = counts[i] ? Math.max(3, (bottom - full) * counts[i] / max) : 0, level = bottom - depth;
+            if (depth) {
+                svg(glass, "path", { d: outline(level) + "Z", fill: COLORS[i], class: "wine" });
+                const surface = { cx: 0, cy: level.toFixed(1), rx: half(level).toFixed(1), ry: (half(level) * 0.12).toFixed(1) };
+                svg(glass, "ellipse", { ...surface, fill: COLORS[i] });
+                svg(glass, "ellipse", { ...surface, class: "foam" });
+                for (let k = 0; k < Math.round(depth / 11); k++) {
+                    const r = 1.6 + 3 * noise(k, 11 + i), y = level + 8 + (depth - 20) * noise(k, 13 + i), room = half(y) - r - 3;
+                    if (y + r < bottom - 4 && room > 0) svg(glass, "circle", {
+                        cx: ((2 * noise(k, 17 + i) - 1) * room).toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), opacity: (0.35 + 0.5 * noise(k, 19 + i)).toFixed(2), class: "bubbles" });
+                }
+            }
+            svg(glass, "path", { d: outline(rim), class: "glass" });
+            svg(glass, "path", { d: `M0 ${bottom}V${foot - 2}M-36 ${foot}H36`, class: "glass" });
+            const lines = [author, `Повідомлень: ${show(counts[i])} (${share(counts[i])})`,
+                ...(alone || counts[i] === max ? [] : [`На ${show(max - counts[i])} менше, ніж ${authors[1 - i]}`])];
+            this.hover(svg(glass, "path", { d: `M-40 ${rim}H40L24 ${foot}H-24Z`, fill: "transparent", class: "column" }), lines);
+            const x = alone ? 560 : i ? 662 : 138, anchor = { x, "text-anchor": "middle" };
+            const number = svg(root, "text", { ...anchor, y: 236, class: "score", style: `fill: ${COLORS[i]}` }, show(counts[i]));
+            svg(root, "text", { ...anchor, y: 268, class: "label" }, brief(author));
+            svg(root, "text", { ...anchor, y: 292, class: "note" }, `${share(counts[i])} повідомлень`);
+            this.hover(number, lines);
+        });
+        // іскри там, де келихи цокаються
+        if (!alone) svg(root, "path", { class: "clink", d: Array.from({ length: 9 }, (_, k) => {
+            const turn = -0.18 + k * 0.045, [x1, y1] = polar(400, 86, 24, turn), [x2, y2] = polar(400, 86, k % 2 ? 56 : 44, turn);
+            return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        }).join("") });
+        svg(root, "text", { x: 400, y: 450, "text-anchor": "middle", class: "label cheers" },
+            `Разом ${show(total)} ${plural(total, "повідомлення", "повідомлення", "повідомлень")}${others ? `, з них ${show(others)} від інших` : ""}. Будьмо!`);
+        this.notes(root, 473, [alone ? "У чаті лише один автор, тому келих повний."
+            : "Рівень росте від дна пропорційно до кількості повідомлень, повний келих у лідера."]);
     }
 
     // ---------- Випадковий спогад ----------
