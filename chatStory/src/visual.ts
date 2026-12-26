@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, split, weeks, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, split, topEmojis, weeks, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -25,7 +25,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -243,8 +243,8 @@ export class Visual implements IVisual {
             html(item, "i").style.background = color;
             html(item, "b", "", name);
         };
-        if (SCREENS[this.screen] === "Ялинка") extra(EVEN, "порівну");
-        if (["Зоряне небо", "Салют року"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
+        if (["Ялинка", "Гірлянда емодзі"].includes(SCREENS[this.screen])) extra(EVEN, "порівну");
+        if (["Зоряне небо", "Салют року", "Гірлянда емодзі"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
         html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
 
         if (this.cut) html(this.root, "div", "warning",
@@ -254,7 +254,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1247,6 +1247,48 @@ export class Visual implements IVisual {
             `Разом ${show(total)} ${plural(total, "повідомлення", "повідомлення", "повідомлень")}${others ? `, з них ${show(others)} від інших` : ""}. Будьмо!`);
         this.notes(root, 473, [alone ? "У чаті лише один автор, тому келих повний."
             : "Рівень росте від дна пропорційно до кількості повідомлень, повний келих у лідера."]);
+    }
+
+    // ---------- Гірлянда емодзі ----------
+    private garland(parent: Element, messages: Message[], authors: string[]) {
+        const { list, total, kinds } = topEmojis(messages, authors, 10);
+        if (!list.length) { html(parent, "div", "empty", "За цей рік емодзі немає."); return; }
+        this.snow(parent as HTMLElement);
+        const root = this.canvas(parent, 800, 480), most = 50, sag = 50, show = (n: number) => n.toLocaleString("uk-UA");
+        root.setAttribute("style", "overflow: visible");          // дріт тягнеться на всю ширину екрана
+        this.head(root, 26, `Емодзі за рік: ${show(total)}, різних: ${show(kinds)}`);
+        const perWire = list.length > 5 ? Math.ceil(list.length / 2) : list.length;
+        const wires = list.length > 5 ? [list.slice(0, perWire), list.slice(perWire)] : [list];
+        wires.forEach((items, w) => {
+            const hook = wires.length > 1 ? 48 + w * 188 : 130, drop = (u: number) => hook + sag * 4 * u * (1 - u);
+            let wire = "", needles = "";
+            for (let part = -2; part <= 2; part++) {              // сусідні прольоти видно лише на широкому екрані
+                wire += `M${part * 800} ${hook}Q${part * 800 + 400} ${hook + 2 * sag} ${part * 800 + 800} ${hook}`;
+                for (let k = 0; k < 80; k++) {
+                    const x = part * 800 + k * 10 + 5, y = drop((k + 0.5) / 80), lean = 5 * noise(k, 23 + w);
+                    needles += `M${x} ${y.toFixed(1)}l${(lean - 7).toFixed(1)} ${k % 2 ? 7 : -7}`;
+                }
+            }
+            svg(root, "path", { d: needles, class: "needles" });
+            svg(root, "path", { d: wire, class: "wire" });
+            items.forEach((item, k) => {
+                const u = (k + 0.5) / items.length, x = 800 * u, top0 = drop(u), [a, b] = item.counts;
+                // площа кульки пропорційна кількості; найменшу лишаємо такою, щоб емодзі було видно
+                const r = Math.max(15, most * Math.sqrt(item.total / list[0].total)), y = top0 + 12 + r;
+                const color = !a && !b ? OTHERS : a === (b ?? 0) ? EVEN : a > (b ?? 0) ? COLORS[0] : COLORS[1];
+                svg(root, "path", { d: `M${x} ${top0.toFixed(1)}V${(top0 + 8).toFixed(1)}`, class: "thread" });
+                svg(root, "rect", { x: (x - 5).toFixed(1), y: (top0 + 6).toFixed(1), width: 10, height: 8, rx: 2, class: "cap" });
+                svg(root, "circle", { cx: x, cy: y.toFixed(1), r: r.toFixed(1), fill: color });
+                svg(root, "circle", { cx: x, cy: y.toFixed(1), r: (r * 0.84).toFixed(1), class: "window" });
+                svg(root, "text", { x, y: (y + r * 0.37).toFixed(1), "text-anchor": "middle", class: "emoji", style: `font-size: ${(r * 1.05).toFixed(1)}px` }, item.emoji);
+                svg(root, "text", { x, y: (y + r + 19).toFixed(1), "text-anchor": "middle", class: "note" }, show(item.total));
+                const spot = svg(root, "circle", { cx: x, cy: y.toFixed(1), r: (r + 5).toFixed(1), fill: "transparent", class: "column" });
+                this.hover(spot, [`${item.emoji} разів за рік: ${show(item.total)}`, ...[...authors, "Інші"].map((name, i) => `${name}: ${show(item.counts[i])}`)
+                    .filter((_, i) => i < authors.length || item.counts[i])]);
+            });
+        });
+        this.notes(root, 450, ["Що більша кулька, то частіше емодзі." + (authors.length > 1 ? " Колір показує, хто з двох вживав його частіше." : ""),
+            "Рахуємо емодзі з тексту та стікерів, без пересланих повідомлень."]);
     }
 
     // ---------- Випадковий спогад ----------
