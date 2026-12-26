@@ -136,12 +136,33 @@ export function days(messages: Message[], authors: string[]): Day[] {
         d.total++;
         const i = authors.indexOf(m.author);
         if (i >= 0) d.byAuthor[i]++;
-        if (m.forwarded) continue;
-        found[m.day - first].push(...emojis(m.text));
-        if (m.sticker) found[m.day - first].push(sameEmoji(m.sticker));
+        found[m.day - first].push(...ownEmojis(m));
     }
     result.forEach((d, i) => d.emojis = top(count(found[i], e => e), 5));
     return result;
+}
+
+/** Емодзі повідомлення: з тексту й стікера. У пересланому їх вибирав хтось інший, тому воно не рахується. */
+const ownEmojis = (m: Message): string[] =>
+    m.forwarded ? [] : [...emojis(m.text), ...(m.sticker ? [sameEmoji(m.sticker)] : [])];
+
+export interface EmojiUse { emoji: string; total: number; counts: number[]; }     // counts: автори й, останньою, решта людей
+
+/** Найчастіші емодзі (за рівної кількості першим іде те, що з'явилося раніше), а також скільки всього емодзі й скільки різних. */
+export function topEmojis(messages: Message[], authors: string[], limit: number): { list: EmojiUse[]; total: number; kinds: number } {
+    const found = new Map<string, EmojiUse>();
+    let total = 0;
+    for (const m of messages) {
+        const i = authors.indexOf(m.author);
+        for (const emoji of ownEmojis(m)) {
+            let use = found.get(emoji);
+            if (!use) found.set(emoji, use = { emoji, total: 0, counts: new Array<number>(authors.length + 1).fill(0) });
+            use.total++;
+            use.counts[i < 0 ? authors.length : i]++;
+            total++;
+        }
+    }
+    return { list: [...found.values()].sort((a, b) => b.total - a.total).slice(0, limit), total, kinds: found.size };
 }
 
 /** [автор][година] = кількість повідомлень */
