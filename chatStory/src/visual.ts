@@ -843,9 +843,11 @@ export class Visual implements IVisual {
     private wind(parent: Element, _messages: Message[], authors: string[]) {
         this.snow(parent as HTMLElement);
         const list = traits(this.messages, authors, this.settings.pauseHours, this.year), count = list.length;
-        const root = this.canvas(parent, 1000, 520), cx = 280, cy = 270, radius = 150;
+        const full = 1000, spare = 100;         // запас ліворуч: найдовшим підписам рис бракувало місця
+        const root = this.canvas(parent, full, 520), cx = 280, cy = 270, radius = 150;
+        root.setAttribute("viewBox", `${-spare} 0 ${full + spare} 520`);
         this.head(root, 24, "🧭 Роза вітрів: хто який");
-        root.querySelector("text.label")?.setAttribute("x", "500");
+        root.querySelector("text.label")?.setAttribute("x", String((full - spare) / 2));
 
         // сітка: кола та промені
         [0.25, 0.5, 0.75, 1].forEach(k => svg(root, "circle", { cx, cy, r: radius * k, class: "grid" }));
