@@ -242,3 +242,22 @@ test("П6: панель форматування зберігає назви, з
     assert.equal(card.revertToDefaultDescriptors.length, 3);
     assert.equal(v.visual.enumerateObjectInstances, undefined);
 });
+
+// ---------- 1.23 ----------
+test("«Роза вітрів»: підписи рис уміщаються в полотно й не заходять на таблицю", () => {
+    const v = create();
+    v.update(few());
+    v.click("Роза вітрів");
+    const [left, , width] = v.all(".body > svg")[0].getAttribute("viewBox").split(" ").map(Number);
+    const table = Math.min(...v.all("svg rect").map(r => +r.getAttribute("x")));
+    const labels = v.all("svg text.note").filter(t => /font-size:17px/.test(t.getAttribute("style") || ""));
+    assert.equal(labels.length, 9);
+    for (const label of labels) {
+        // jsdom не міряє текст, тому беремо ширину із запасом: 0,56 кегля на знак і ще 1,4 на емодзі
+        const [, name] = label.textContent.split(/ (.*)/), size = 17 * (1.4 + 0.56 * (name.length + 1));
+        const x = +label.getAttribute("x"), anchor = label.getAttribute("text-anchor");
+        const from = anchor === "end" ? x - size : anchor === "middle" ? x - size / 2 : x;
+        assert.ok(from >= left, `${name}: ${from.toFixed(0)} < ${left}`);
+        assert.ok(from + size <= Math.min(table, left + width), `${name}: ${(from + size).toFixed(0)}`);
+    }
+});
