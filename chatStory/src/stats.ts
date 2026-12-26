@@ -166,6 +166,26 @@ export function hourCells(messages: Message[], authors: string[]): Map<number, n
     return result;
 }
 
+export interface Week { from: number; to: number; counts: number[]; }     // counts: автори й, останньою, решта людей
+
+/**
+ * Тижні з понеділка по неділю, обрізані межами року та даних: сума за всіма тижнями дорівнює кількості
+ * повідомлень року. Тижнів, про які немає жодного дня даних, у списку немає. messages — повідомлення цього року.
+ */
+export function weeks(messages: Message[], authors: string[], year: number, [firstKnown, lastKnown]: Bounds): Week[] {
+    const start = Math.max(firstKnown, Date.UTC(year, 0, 1) / 86400000);
+    const end = Math.min(lastKnown, Date.UTC(year, 11, 31) / 86400000);
+    const monday = (day: number) => day - ((day + 3) % 7 + 7) % 7;
+    const result: Week[] = [];
+    for (let from = start; from <= end; from = monday(from) + 7)
+        result.push({ from, to: Math.min(end, monday(from) + 6), counts: new Array<number>(authors.length + 1).fill(0) });
+    for (const m of messages) {
+        const week = result[(monday(m.day) - monday(start)) / 7], i = authors.indexOf(m.author);
+        if (week) week.counts[i < 0 ? authors.length : i]++;
+    }
+    return result;
+}
+
 export const PAUSE_HOURS = 6;
 export const REPLY_BUCKETS: [string, number][] = [["до 1 хв", 60], ["1–5 хв", 300], ["5–30 хв", 1800],
     ["30 хв – 2 год", 7200], ["2–6 год", Infinity]];

@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, toDay, toSeconds, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, toDay, toSeconds, weeks, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -23,7 +23,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -79,6 +79,12 @@ const noise = (n: number, salt: number): number => {
     const v = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453;
     return v - Math.floor(v);
 };
+/** Плавна лінія через точки, без «горбів» між ними. */
+const smooth = (points: [number, number][]): string => points.map(([x, y], i) => {
+    if (!i) return `${x.toFixed(1)} ${y.toFixed(1)}`;
+    const [px, py] = points[i - 1], middle = ((px + x) / 2).toFixed(1);
+    return `C${middle} ${py.toFixed(1)} ${middle} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+}).join("");
 const polar = (cx: number, cy: number, r: number, turn: number): [number, number] =>
     [cx + r * Math.sin(turn * 2 * Math.PI), cy - r * Math.cos(turn * 2 * Math.PI)];
 
@@ -242,7 +248,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -994,6 +1000,62 @@ export class Visual implements IVisual {
         }
         this.monthAxis(root, bottom + 22, xOf);
         this.notes(root, 450, ["Одна зірка — одне повідомлення: зліва направо дні року, згори вниз години."]);
+    }
+
+    // ---------- Річка розмови ----------
+    private river(parent: Element, messages: Message[], authors: string[]) {
+        const list = weeks(messages, authors, this.year, this.bounds), [first, size] = yearSpan(this.year);
+        const root = this.canvas(parent, 800, 460), left = 20, right = 780, top0 = 62, bottom = 382;
+        const xOf = (n: number) => left + (right - left) * n / size;
+        this.shadeOutside(root, xOf, top0, bottom);
+
+        // русло звивається для краси, а ширина в кожному тижні показує кількість повідомлень
+        const alone = authors.length < 2;         // одному авторові віддаємо всю висоту
+        const bed = (n: number) => (alone ? bottom - 40 : (top0 + bottom) / 2) + 20 * Math.sin(n / 49);
+        const most = authors.map((_, i) => Math.max(0, ...list.map(w => w.counts[i])));
+        const unit = (alone ? 235 : 118) / Math.max(1, ...most);
+        const stops = list.map(w => ({ n: (w.from + w.to + 1) / 2 - first, counts: w.counts }));
+        // крайні тижні тягнемо до краю даних, щоб річка не обривалася посеред тижня
+        const ends = [{ n: list[0].from - first, counts: list[0].counts }, ...stops,
+            { n: list[list.length - 1].to + 1 - first, counts: list[list.length - 1].counts }];
+        /** Край берега автора i, а для -1 — саме русло. */
+        const line = (i: number): [number, number][] =>
+            ends.map(({ n, counts }) => [xOf(n), bed(n) + (i < 0 ? 0 : (i ? 1 : -1) * unit * counts[i])]);
+        const middle = line(-1).map(p => p.map(v => v.toFixed(1)).join(" "));
+        authors.forEach((_, i) => svg(root, "path", {
+            d: `M${smooth(line(i))}L${[...middle].reverse().join("L")}Z`, fill: COLORS[i], class: "bank"
+        }));
+        svg(root, "path", { d: "M" + middle.join("L"), class: "stream" });
+
+        list.forEach((w, k) => {
+            const column = svg(root, "rect", {
+                x: xOf(w.from - first), y: top0, width: xOf(w.to + 1) - xOf(w.from), height: bottom - top0, fill: "transparent", class: "column"
+            });
+            const total = Math.max(1, w.counts.reduce((a, b) => a + b, 0)), length = w.to - w.from + 1;
+            this.hover(column, [w.from === w.to ? date(w.from) : `${date(w.from)} – ${date(w.to)}`,
+                ...[...authors, "Інші"].map((a, i) => `${a}: ${w.counts[i]} (${(100 * w.counts[i] / total).toFixed(0)}%)`)
+                    .filter((_, i) => i < authors.length || w.counts[i]),
+                ...(length < 7 ? [`Неповний тиждень, днів: ${length}`] : [])]);
+            // рекорд кожного підписуємо, щоб ширину річки було з чим порівняти
+            authors.forEach((_, i) => {
+                if (!most[i] || k !== list.findIndex(v => v.counts[i] === most[i])) return;
+                const { n } = stops[k], y = bed(n) + (i ? 1 : -1) * unit * most[i];
+                svg(root, "text", { x: Math.max(left + 20, Math.min(right - 20, xOf(n))), y: i ? y + 18 : y - 7, "text-anchor": "middle", class: "note peak" }, String(most[i]));
+            });
+        });
+        this.monthAxis(root, bottom + 22, xOf);
+
+        if (!alone) {
+            const leaders = list.map(w => w.counts[0] === w.counts[1] ? -1 : w.counts[0] > w.counts[1] ? 0 : 1);
+            const clear = leaders.filter(i => i >= 0), changes = clear.filter((i, k) => k && i !== clear[k - 1]).length;
+            this.head(root, 22, `Лідер тижня змінювався: ${changes} ${plural(changes, "раз", "рази", "разів")}`);
+            const won = (i: number) => leaders.filter(v => v === i).length;
+            svg(root, "text", { x: 400, y: 46, "text-anchor": "middle" },
+                `Тижнів із перевагою: ${authors.map((a, i) => `${a} ${won(i)}`).join(", ")}${won(-1) ? `, порівну ${won(-1)}` : ""}`);
+        }
+        this.notes(root, 430, [alone ? "Ширина — кількість повідомлень за тиждень."
+            : `Ширина — кількість повідомлень за тиждень: вгорі ${authors[0]}, внизу ${authors[1]}.`,
+        "Числа — найбільший тиждень кожного. Перший і останній тижні бувають неповними."]);
     }
 
     // ---------- Випадковий спогад ----------
