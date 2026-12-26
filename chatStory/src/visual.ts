@@ -1,0 +1,1128 @@
+"use strict";
+
+import powerbi from "powerbi-visuals-api";
+import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
+import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
+import IVisual = powerbi.extensibility.visual.IVisual;
+import IVisualHost = powerbi.extensibility.visual.IVisualHost;
+import "./../style/visual.less";
+import { Message, Day, clean, days, hours, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, toDay, toSeconds, yearOf } from "./stats";
+import { TREE, baubleScale, branch, places, star } from "./tree";
+
+const NS = "http://www.w3.org/2000/svg";
+const COLORS = ["#d9605a", "#3f8fe0"];
+const EVEN = "#c9a24a";
+const MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
+const ROLES = ["messageId", "date", "time", "author", "type", "duration", "text"];
+const OPTIONAL = ["forwarded", "sticker"];     // без цих полів візуал теж працює
+type SettingName = "liveGap" | "pauseHours" | "pageChars";
+const SETTINGS: { name: SettingName; title: string; fallback: number; min: number; max: number }[] = [
+    { name: "liveGap", title: "Живий діалог: пауза, хв", fallback: 5, min: 1, max: 60 },
+    { name: "pauseHours", title: "Нова розмова після паузи, год", fallback: 6, min: 1, max: 48 },
+    { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
+];
+const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
+const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
+    text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
+    sticker: ["🧩", "Стікер", "#9085e9"], photo: ["🖼️", "Фото", "#199e70"],
+    video_message: ["📹", "Кружечок", "#d55181"], video_file: ["🎬", "Відео", "#d95926"],
+    animation: ["🎞️", "GIF", "#2aa9b8"], audio_file: ["🎵", "Аудіо", "#a3a13a"],
+    file: ["📎", "Файл", "#8c9bb0"], poll: ["📊", "Опитування", "#8c9bb0"],
+    location: ["📍", "Локація", "#e66767"], contact: ["👤", "Контакт", "#8c9bb0"],
+    phone_call: ["📞", "Дзвінок", "#5aa83a"], game: ["🎮", "Гра", "#8c9bb0"],
+    invoice: ["🧾", "Рахунок", "#8c9bb0"], giveaway: ["🎁", "Розіграш", "#8c9bb0"],
+    unknown: ["❔", "Невідоме", "#8c9bb0"]
+};
+const FORWARDED = "↪ переслане";
+const PAGE_SIZE = 100;
+const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
+const OUTSIDE_TEXT = "Поза даними";
+const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
+const WEEKDAYS_LONG = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота", "Неділя"];
+const plural = (n: number, one: string, few: string, many: string): string =>
+    n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many;
+const pagesWord = (n: number): string => n % 10 === 1 && n % 100 !== 11 ? "сторінка"
+    : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "сторінки" : "сторінок";
+
+function svg(parent: Element, tag: string, attrs: Record<string, string | number> = {}, text?: string): SVGElement {
+    const node = document.createElementNS(NS, tag);
+    for (const key in attrs) node.setAttribute(key, String(attrs[key]));
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+}
+
+function html(parent: Element, tag: string, className = "", text?: string): HTMLElement {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+}
+
+const date = (day: number): string => {
+    const d = new Date(day * 86400000);
+    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+const clock = (seconds: number): string =>
+    `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}`;
+const polar = (cx: number, cy: number, r: number, turn: number): [number, number] =>
+    [cx + r * Math.sin(turn * 2 * Math.PI), cy - r * Math.cos(turn * 2 * Math.PI)];
+
+export class Visual implements IVisual {
+    private host: IVisualHost;
+    private root: HTMLElement;
+    private tooltip: HTMLElement;
+    private messages: Message[] = [];
+    private records: Message[] = [];
+    private who = -1;
+    private picked: Message | null = null;
+    private pastDay = "";
+    private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
+    private filter = { search: "", author: "", type: "", page: 0, newest: false };
+    private missing: string[] = ROLES;
+    private screen = 0;
+    private year = 0;
+    private chosenYear: number | null = null;      // рік, на який натиснули; null — ще не вибирали
+    private bounds: Bounds = [0, -1];
+    private loading = false;
+    private cut = false;                           // Power BI зупинив завантаження, рядків бракує
+    private rows = 0;
+
+    constructor(options: VisualConstructorOptions) {
+        this.host = options.host;
+        this.root = html(options.element, "div", "story");
+        this.tooltip = document.createElement("div");
+        this.tooltip.className = "tip";
+    }
+
+    public update(options: VisualUpdateOptions) {
+        this.host.eventService.renderingStarted(options);
+        try {
+            const view = options.dataViews && options.dataViews[0];
+            const changed = this.readSettings(view), data = !!(options.type & powerbi.VisualUpdateType.Data);
+            if (data) {
+                this.read(view);
+                // Power BI віддає дані порціями; просимо наступну, доки є. Відмова означає, що досягнуто межі
+                const more = !!(view && view.metadata && view.metadata.segment);
+                this.loading = more && this.host.fetchMoreData(true);
+                this.cut = more && !this.loading;
+            }
+            // при зміні розміру екран розтягується сам: перебудова скинула б пошук, курсор і прокрутку.
+            // «Голосові» рахують ширину в пікселях, тому їх малюємо заново
+            if (data || changed || !this.root.childNodes.length || SCREENS[this.screen] === "Голосові") this.render();
+            this.host.eventService.renderingFinished(options);
+        } catch (error) {
+            this.root.textContent = "";
+            html(this.root, "div", "empty", "Не вдалося намалювати екран: " + String(error));
+            this.host.eventService.renderingFailed(options, String(error));
+        }
+    }
+
+    /** Повертає true, якщо хоч одне значення змінилося. */
+    private readSettings(view: powerbi.DataView | undefined): boolean {
+        const saved = view && view.metadata && view.metadata.objects && view.metadata.objects.settings;
+        let changed = false;
+        SETTINGS.forEach(({ name, fallback, min, max }) => {
+            const value = saved && saved[name];
+            const next = typeof value === "number" && value >= min && value <= max ? value : fallback;
+            changed = changed || next !== this.settings[name];
+            this.settings[name] = next;
+        });
+        return changed;
+    }
+
+    public getFormattingModel(): powerbi.visuals.FormattingModel {
+        const slices = SETTINGS.map(({ name, title, min, max }): powerbi.visuals.FormattingSlice => ({
+            uid: "settings_" + name, displayName: title,
+            control: {
+                type: powerbi.visuals.FormattingComponent.NumUpDown,
+                properties: {
+                    descriptor: { objectName: "settings", propertyName: name },
+                    value: this.settings[name],
+                    options: {
+                        minValue: { type: powerbi.visuals.ValidatorType.Min, value: min },
+                        maxValue: { type: powerbi.visuals.ValidatorType.Max, value: max }
+                    }
+                }
+            }
+        }));
+        return { cards: [{
+            uid: "settings", displayName: "Налаштування розрахунків",
+            groups: [{ uid: "settings_group", displayName: undefined, slices }],
+            revertToDefaultDescriptors: SETTINGS.map(({ name }) => ({ objectName: "settings", propertyName: name }))
+        }] };
+    }
+
+    private read(view: powerbi.DataView | undefined) {
+        const table = view && view.table;
+        this.rows = table ? table.rows.length : 0;
+        const index: Record<string, number> = {};
+        (table ? table.columns : []).forEach((column, i) =>
+            [...ROLES, ...OPTIONAL].forEach(role => { if (column.roles && column.roles[role]) index[role] = i; }));
+        this.missing = ROLES.filter(role => index[role] === undefined);
+        if (!table || this.missing.length) { this.messages = []; this.records = []; return; }
+        this.records = ordered(table.rows.map(row => ({
+            id: Number(row[index.messageId]),
+            day: toDay(row[index.date]),
+            seconds: toSeconds(row[index.time]),
+            author: String(row[index.author] ?? ""),
+            type: String(row[index.type] ?? ""),
+            duration: Number(row[index.duration]) || 0,
+            text: String(row[index.text] ?? ""),
+            forwarded: /^(1|true)$/i.test(String(row[index.forwarded] ?? "")),
+            sticker: String(row[index.sticker] ?? "")
+        })));
+        this.messages = clean(this.records);
+        this.bounds = bounds(this.records);
+    }
+
+    private render() {
+        this.root.textContent = "";
+        if (this.missing.length) {
+            const names = this.missing.map(r => r === "messageId" ? "message_id" : r === "duration" ? "duration_seconds" : r);
+            html(this.root, "div", "empty", "Додайте поля з таблиці messages: " + names.join(", "));
+            return;
+        }
+        if (!this.messages.length) {
+            html(this.root, "div", "empty", "Немає повідомлень. Перевірте, що в полях date і time стоять самі колонки, а не ієрархія дат.");
+            return;
+        }
+        const years = [...new Set(this.messages.map(m => yearOf(m.day)))].sort((a, b) => a - b);
+        // дані приходять порціями, тож рік обираємо заново щоразу, доки людина не вибрала його сама
+        this.year = pickYear(years, this.chosenYear);
+        const authors = mainAuthors(this.messages);
+        const messages = this.messages.filter(m => yearOf(m.day) === this.year);
+
+        const bar = html(this.root, "div", "bar");
+        SCREENS.forEach((name, i) => {
+            const button = html(bar, "button", i === this.screen ? "on" : "", name);
+            button.onclick = () => { this.screen = i; this.render(); };
+        });
+
+        const yearRow = html(this.root, "div", "years");
+        html(yearRow, "span", "", "Рік:");
+        years.forEach(y => {
+            const chip = html(yearRow, "button", y === this.year ? "on" : "", String(y));
+            chip.onclick = () => { this.chosenYear = y; this.filter.page = 0; this.render(); };
+        });
+
+        const legend = html(this.root, "div", "legend");
+        authors.forEach((a, i) => {
+            const item = html(legend, "span");
+            html(item, "i").style.background = COLORS[i];
+            html(item, "b", "", a);
+        });
+        if (this.screen === 1) {
+            const item = html(legend, "span");
+            html(item, "i").style.background = EVEN;
+            html(item, "b", "", "порівну");
+        }
+        html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
+
+        if (this.cut) html(this.root, "div", "warning",
+            `Показано перші ${this.rows.toLocaleString("uk-UA")} ${plural(this.rows, "рядок", "рядки", "рядків")}, Power BI зупинив завантаження`);
+
+        const body = html(this.root, "div", "body");
+        this.root.appendChild(this.tooltip);
+        this.tooltip.style.display = "none";
+        [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+    }
+
+    private hover(node: Element, lines: string[]) {
+        node.addEventListener("mousemove", (event: MouseEvent) => {
+            this.tooltip.textContent = "";
+            lines.forEach(line => html(this.tooltip, "div", "", line));
+            this.tooltip.style.display = "block";
+            const box = this.root.getBoundingClientRect(), tip = this.tooltip.getBoundingClientRect();
+            const x = event.clientX - box.left + 12, y = event.clientY - box.top + 12;
+            this.tooltip.style.left = Math.max(0, Math.min(x, box.width - tip.width - 4)) + "px";
+            this.tooltip.style.top = Math.max(0, y + tip.height > box.height ? y - tip.height - 24 : y) + "px";
+        });
+        node.addEventListener("mouseleave", () => this.tooltip.style.display = "none");
+    }
+
+    private canvas(parent: Element, width: number, height: number): SVGElement {
+        return svg(parent, "svg", { viewBox: `0 0 ${width} ${height}`, width: "100%", height: "100%" });
+    }
+
+    private dayLines(d: Day, authors: string[]): string[] {
+        return [date(d.day), `Повідомлень: ${d.total}`, ...authors.map((a, i) => `${a}: ${d.byAuthor[i]}`),
+            d.emojis.length ? "Емодзі дня: " + d.emojis.map(e => e[0]).join(" ") : "Без емодзі"];
+    }
+
+    // ---------- 1. Ялинка ----------
+    private tree(parent: Element, messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const all = days(messages, authors);
+        const { width, height, mid, tiers, starY } = TREE;
+        const root = this.canvas(parent, width, height);
+        root.setAttribute("preserveAspectRatio", "xMidYMax meet");
+        root.setAttribute("style", "overflow: visible");          // кучугура тягнеться на всю ширину екрана
+        svg(root, "path", { d: "M-3000 372H-60C20 372 60 352 130 354S250 366 300 358S400 372 440 372H3000V420H-3000Z", fill: "#c9ddf1" });
+        svg(root, "path", { d: `M${mid - 9} 330h18l4 48h-26z`, fill: "#6b4a2b" });
+        svg(root, "path", { d: `M${mid - 46} 384Q${mid - 18} 364 ${mid} 367T${mid + 46} 384Z`, fill: "#c9ddf1" });
+        // нижні яруси першими, щоб верхні лягали на них
+        for (let t = tiers - 1; t >= 0; t--) {
+            const { body, needles, snow } = branch(t);
+            svg(root, "path", { d: body, fill: t % 2 ? "#134a37" : "#185840", stroke: "#0a2c20", "stroke-width": 1.2, "stroke-linejoin": "round" });
+            svg(root, "path", { d: needles, fill: "none", stroke: "#3c9a70", "stroke-width": 0.9, "stroke-linecap": "round", opacity: 0.45 });
+            svg(root, "path", { d: snow, fill: "none", stroke: "#eef6ff", "stroke-width": 2.6, "stroke-linecap": "round", opacity: 0.9 });
+        }
+        svg(root, "path", { d: star(mid, starY, 13), fill: "#f7d774" });
+        const max = Math.max(1, ...all.map(d => d.total)), scale = baubleScale(all.length);
+        places(all.length).forEach(({ x, y }, i) => {
+            const d = all[i], [a, b] = [d.byAuthor[0] || 0, d.byAuthor[1] || 0];
+            const r = d.total ? (1.6 + 3.4 * Math.sqrt(d.total / max)) * scale : 1.5;
+            const bauble = svg(root, "circle", {
+                cx: x, cy: y, r: r.toFixed(2),
+                fill: !d.total ? "#9db8ad" : a === b ? EVEN : a > b ? COLORS[0] : COLORS[1],
+                class: "mark bauble"
+            });
+            this.hover(bauble, this.dayLines(d, authors));
+            if (d.total) svg(root, "circle", { cx: (x - r * 0.3).toFixed(2), cy: (y - r * 0.35).toFixed(2), r: (r * 0.28).toFixed(2), class: "shine" });
+        });
+        // замети внизу: на всю ширину, поверх підніжжя дерева
+        const ground = html(parent, "div", "ground");
+        html(ground, "span", "", "Одна іграшка = один день, зверху вниз від " + date(all[0]?.day ?? 0));
+    }
+
+    // ---------- 2. Годинник ----------
+    private dial(parent: Element, messages: Message[], authors: string[]) {
+        const data = hours(messages, authors);
+        const root = this.canvas(parent, 820, 460), cx = 230, cy = 230, inner = 46, outer = 185;
+        const max = Math.max(1, ...data.flat());
+        svg(root, "circle", { cx, cy, r: outer, class: "grid" });
+        svg(root, "circle", { cx, cy, r: inner, class: "grid" });
+        for (let h = 0; h < 24; h++) {
+            const [x, y] = polar(cx, cy, outer + 16, h / 24);
+            svg(root, "text", { x, y: y + 4, "text-anchor": "middle", class: "note" }, String(h));
+            data.forEach((values, i) => {
+                // два сектори на годину поруч, щоб обох було видно
+                const from = (h + 0.06 + i * 0.45) / 24, to = from + 0.43 / 24;
+                const r = inner + (outer - inner) * values[h] / max;
+                const p = [polar(cx, cy, inner, from), polar(cx, cy, r, from), polar(cx, cy, r, to), polar(cx, cy, inner, to)];
+                const wedge = svg(root, "path", {
+                    d: `M${p[0]} L${p[1]} A${r} ${r} 0 0 1 ${p[2]} L${p[3]} A${inner} ${inner} 0 0 0 ${p[0]} Z`,
+                    fill: COLORS[i], class: "mark"
+                });
+                this.hover(wedge, [`${authors[i]}, ${h}:00–${h}:59`, `Повідомлень: ${values[h]}`]);
+            });
+        }
+        svg(root, "text", { x: cx, y: cy + 5, "text-anchor": "middle", class: "label" }, "24 год");
+
+        const inRange = (values: number[], from: number, to: number) =>
+            values.reduce((sum, n, h) => sum + ((from < to ? h >= from && h < to : h >= from || h < to) ? n : 0), 0);
+        const block = (title: string, from: number, to: number, y: number) => {
+            const counts = data.map(values => inRange(values, from, to));
+            const shares = data.map((values, i) => 100 * counts[i] / Math.max(1, values.reduce((a, b) => a + b, 0)));
+            const winner = shares.indexOf(Math.max(...shares));
+            const tie = shares.length < 2 || Math.abs(shares[0] - shares[1]) < 0.5;
+            svg(root, "text", { x: 470, y, class: "label" }, title);
+            svg(root, "text", { x: 470, y: y + 40, class: "big" }, tie ? "Нічия" : authors[winner]);
+            shares.forEach((s, i) => {
+                svg(root, "circle", { cx: 476, cy: y + 60 + i * 26, r: 5, fill: COLORS[i] });
+                svg(root, "text", { x: 488, y: y + 65 + i * 26, class: "note" }, `${authors[i]}: ${counts[i]} повід. (${s.toFixed(0)}%)`);
+            });
+        };
+        block("🦉 Сова (22:00–05:00)", 22, 5, 90);
+        block("🐦 Жайворонок (05:00–09:00)", 5, 9, 255);
+        svg(root, "text", { x: 470, y: 405, class: "note" }, "Переможець — за часткою повідомлень");
+    }
+
+    // ---------- 3. Кільце року ----------
+    private ring(parent: Element, messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const first = Date.UTC(this.year, 0, 1) / 86400000;
+        const size = Date.UTC(this.year + 1, 0, 1) / 86400000 - first;
+        const found = new Map(days(messages, authors).map(d => [d.day, d]));
+        const root = this.canvas(parent, 520, 520), cx = 260, cy = 260, inner = 90, outer = 225;
+        const max = Math.max(1, ...[...found.values()].map(d => d.total));
+        const width = Math.max(1.5, 2 * Math.PI * inner / size * 1.1);
+        svg(root, "circle", { cx, cy, r: inner - 3, class: "grid" });
+        for (let n = 0; n < size; n++) {
+            const day = first + n, turn = (n + 0.5) / size;
+            const d = found.get(day) || { day, total: 0, byAuthor: authors.map(() => 0), emojis: [] };
+            let r = inner;
+            d.byAuthor.forEach((value, i) => {
+                if (!value) return;
+                const next = r + (outer - inner) * value / max;
+                const [x1, y1] = polar(cx, cy, r, turn), [x2, y2] = polar(cx, cy, next, turn);
+                svg(root, "line", { x1, y1, x2, y2, stroke: COLORS[i], "stroke-width": width });
+                r = next;
+            });
+            const [x1, y1] = polar(cx, cy, inner, turn), [x2, y2] = polar(cx, cy, outer, turn);
+            this.hover(svg(root, "line", { x1, y1, x2, y2, class: "hit", "stroke-width": 2 * Math.PI * 150 / size }),
+                covered(day, this.bounds) ? this.dayLines(d, authors) : [date(day), OUTSIDE_TEXT]);
+        }
+        MONTHS.forEach((name, m) => {
+            const turn = (Date.UTC(this.year, m, 15) / 86400000 - first) / size;
+            const [x, y] = polar(cx, cy, outer + 18, turn);
+            svg(root, "text", { x, y: y + 4, "text-anchor": "middle", class: "note" }, name);
+        });
+        svg(root, "text", { x: cx, y: cy + 8, "text-anchor": "middle", class: "big" }, String(this.year));
+    }
+
+    // ---------- 4. Голосові ----------
+    private voices(parent: Element, messages: Message[], authors: string[]) {
+        const list = messages.filter(m => m.type === "voice_message" && m.duration > 0);
+        if (!list.length) { html(parent, "div", "empty", "За цей рік голосових немає."); return; }
+        const total = list.reduce((s, m) => s + m.duration, 0);
+        const films = total / 7200;
+        const summary = html(parent, "div", "summary");
+        html(summary, "div", "hero", length(total));
+        html(summary, "div", "", `Фільмів по 2 години за цей час: ≈ ${films.toLocaleString("uk-UA", { maximumFractionDigits: 1 })}`);
+        authors.forEach((a, i) => {
+            const own = list.filter(m => m.author === a);
+            const row = html(summary, "div", "row");
+            html(row, "i").style.background = COLORS[i];
+            html(row, "span", "", `${a}: ${own.length} шт., ${length(own.reduce((s, m) => s + m.duration, 0))}`);
+        });
+
+        const wave = html(parent, "div", "wave");
+        const step = Math.max(3, Math.min(14, (wave.clientWidth || 800) / list.length));
+        const height = Math.max(120, wave.clientHeight - 20), mid = height / 2;
+        const root = svg(wave, "svg", { width: list.length * step, height });
+        const max = Math.max(...list.map(m => m.duration));
+        list.forEach((m, n) => {
+            const h = Math.max(2, (height - 10) * m.duration / max);
+            const color = COLORS[authors.indexOf(m.author)] || EVEN;
+            const bar = svg(root, "rect", { x: n * step, y: mid - h / 2, width: Math.max(2, step - 2), height: h, rx: 1.5, fill: color, class: "mark" });
+            this.hover(bar, [m.author, `${date(m.day)}, ${clock(m.seconds)}`, length(m.duration)]);
+        });
+    }
+
+    // ---------- 5. Пінг-понг ----------
+    private rally(parent: Element, _messages: Message[], authors: string[]) {
+        const data = pingPong(this.messages, authors, this.settings.pauseHours, this.year);
+        const root = this.canvas(parent, 760, 460);
+        const total = Math.max(1, data.starts.reduce((a, b) => a + b, 0));
+
+        svg(root, "text", { x: 380, y: 22, "text-anchor": "middle", class: "label" }, "🏓 Хто пише першим");
+        let x = 20;
+        data.starts.forEach((n, i) => {
+            const width = 720 * n / total;
+            const part = svg(root, "rect", { x, y: 36, width: Math.max(0, width - 2), height: 26, rx: 4, fill: COLORS[i], class: "mark" });
+            this.hover(part, [authors[i], `Розпочато розмов: ${n} із ${total}`]);
+            x += width;
+        });
+        data.starts.forEach((n, i) => svg(root, "text", { x: i ? 740 : 20, y: 82, "text-anchor": i ? "end" : "start" },
+            `${authors[i]}: ${n} (${(100 * n / total).toFixed(0)}%)`));
+
+        svg(root, "text", { x: 380, y: 124, "text-anchor": "middle", class: "label" }, "Як швидко відповідає (медіана)");
+        data.replies.forEach((times, i) => {
+            const cx = authors.length < 2 ? 380 : i ? 570 : 190;
+            svg(root, "text", { x: cx, y: 162, "text-anchor": "middle", class: "big" }, times.length ? length(median(times)) : "—");
+            svg(root, "circle", { cx: cx - 96, cy: 187, r: 5, fill: COLORS[i] });
+            svg(root, "text", { x: cx - 84, y: 192, class: "note" }, `${authors[i]}, відповідей: ${times.length}`);
+        });
+
+        // розподіл: частка відповідей кожного в кожному інтервалі
+        const shares = data.replies.map(times => REPLY_BUCKETS.map(([, limit], k) => {
+            const from = k ? REPLY_BUCKETS[k - 1][1] : -Infinity;
+            const n = times.filter(t => t >= from && t < limit).length;
+            return { n, share: n / Math.max(1, times.length) };
+        }));
+        const max = Math.max(0.01, ...shares.flat().map(b => b.share)), base = 395;
+        svg(root, "line", { x1: 20, x2: 740, y1: base, y2: base, class: "grid" });
+        REPLY_BUCKETS.forEach(([name], k) => {
+            const middle = 92 + k * 144;
+            shares.forEach((buckets, i) => {
+                const { n, share } = buckets[k], height = 155 * share / max, left = middle - 34 + i * 36;
+                const bar = svg(root, "rect", { x: left, y: base - height, width: 32, height, rx: 3, fill: COLORS[i], class: "mark" });
+                this.hover(bar, [`${authors[i]}, ${name}`, `Відповідей: ${n} (${(100 * share).toFixed(0)}%)`]);
+                svg(root, "text", { x: left + 16, y: base - height - 5, "text-anchor": "middle", class: "note" }, `${(100 * share).toFixed(0)}%`);
+            });
+            svg(root, "text", { x: middle, y: base + 22, "text-anchor": "middle", class: "note" }, name);
+        });
+        [`Нова розмова — після паузи понад ${this.settings.pauseHours} годин.`, "Відповіді рахуються лише в межах розмови."]
+            .forEach((line, i) => svg(root, "text", { x: 380, y: 438 + i * 18, "text-anchor": "middle", class: "note" }, line));
+    }
+
+    private head(root: SVGElement, y: number, text: string) {
+        svg(root, "text", { x: 400, y, "text-anchor": "middle", class: "label" }, text);
+    }
+
+    private notes(root: SVGElement, y: number, lines: string[]) {
+        lines.forEach((line, i) => svg(root, "text", { x: 400, y: y + i * 20, "text-anchor": "middle", class: "note" }, line));
+    }
+
+    /** Порівняння двох авторів горизонтальними смугами з кількістю. */
+    private duel(root: SVGElement, y: number, title: string, authors: string[], values: number[], extra?: string[]) {
+        this.head(root, y, title);
+        const max = Math.max(1, ...values);
+        values.forEach((value, i) => {
+            const top0 = y + 16 + i * 32, width = 400 * value / max;
+            svg(root, "text", { x: 170, y: top0 + 17, "text-anchor": "end" }, authors[i]);
+            const bar = svg(root, "rect", { x: 182, y: top0, width: Math.max(2, width), height: 24, rx: 4, fill: COLORS[i], class: "mark" });
+            const label = `${value.toLocaleString("uk-UA")}${extra ? " " + extra[i] : ""}`;
+            this.hover(bar, [authors[i], label]);
+            svg(root, "text", { x: 192 + Math.max(2, width), y: top0 + 17 }, label);
+        });
+    }
+
+    // ---------- 6. Спільна книга ----------
+    private book(parent: Element, messages: Message[], authors: string[]) {
+        const data = writing(messages, authors);
+        const words = data.reduce((sum, d) => sum + d.words, 0), chars = data.reduce((sum, d) => sum + d.chars, 0);
+        const pages = Math.ceil(chars / this.settings.pageChars);
+        const root = this.canvas(parent, 800, 470);
+
+        svg(root, "rect", { x: 40, y: 30, width: 720, height: 400, rx: 14, fill: "#5a1f2a", stroke: "#3a1119", "stroke-width": 2 });
+        const leaf = (side: number, dy: number) => {
+            const edge = side < 0 ? 78 : 722, middle = side < 0 ? 240 : 560;
+            return `M400,${58 + dy} Q${middle},${40 + dy} ${edge},${58 + dy} L${edge},${396 + dy} Q${middle},${378 + dy} 400,${396 + dy} Z`;
+        };
+        for (let k = 4; k >= 1; k--) [-1, 1].forEach(side =>
+            svg(root, "path", { d: leaf(side, k * 3), fill: "#e4d5b4", stroke: "#c8b48a", "stroke-width": 0.5 }));
+        [-1, 1].forEach(side => svg(root, "path", { d: leaf(side, 0), fill: "#f6ecd6", stroke: "#c8b48a", "stroke-width": 0.5 }));
+        svg(root, "rect", { x: 370, y: 52, width: 26, height: 350, fill: "#000", opacity: 0.05 });
+        svg(root, "rect", { x: 404, y: 52, width: 26, height: 350, fill: "#000", opacity: 0.05 });
+        svg(root, "rect", { x: 396, y: 50, width: 8, height: 354, fill: "#8c7a58", opacity: 0.4 });
+
+        // ліва сторінка
+        svg(root, "text", { x: 240, y: 98, "text-anchor": "middle", class: "inkhead" }, "Наша спільна книга");
+        svg(root, "line", { x1: 150, x2: 330, y1: 112, y2: 112, stroke: "#c9a24a", "stroke-width": 1.5 });
+        svg(root, "text", { x: 240, y: 192, "text-anchor": "middle", class: "inkbig" }, pages.toLocaleString("uk-UA"));
+        svg(root, "text", { x: 240, y: 222, "text-anchor": "middle", class: "inkhead" }, pagesWord(pages));
+        svg(root, "line", { x1: 190, x2: 290, y1: 244, y2: 244, stroke: "#c9a24a", "stroke-width": 1.5 });
+        svg(root, "text", { x: 240, y: 278, "text-anchor": "middle", class: "ink" }, `Слів: ${words.toLocaleString("uk-UA")}`);
+        svg(root, "text", { x: 240, y: 306, "text-anchor": "middle", class: "ink" }, `Символів: ${chars.toLocaleString("uk-UA")}`);
+        svg(root, "text", { x: 240, y: 346, "text-anchor": "middle", class: "inknote" }, `1 сторінка = ${this.settings.pageChars} символів`);
+        svg(root, "text", { x: 240, y: 382, "text-anchor": "middle", class: "inknote" }, "— 1 —");
+
+        // права сторінка: «текст», де слова пофарбовані за авторами
+        svg(root, "text", { x: 560, y: 98, "text-anchor": "middle", class: "inkhead" }, "Хто писав");
+        let seed = 7;
+        const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+        const limits: number[] = [];
+        data.reduce((sum, d) => (limits.push(sum + d.chars / Math.max(1, chars)), sum + d.chars / Math.max(1, chars)), 0);
+        for (let line = 0; line < 11; line++) {
+            const end = line % 5 === 4 ? 430 + 260 * (0.35 + 0.3 * random()) : 690;
+            let x = 430;
+            while (x < end - 6) {
+                const width = Math.min(12 + random() * 32, end - x);
+                const owner = Math.max(0, limits.findIndex(limit => random() <= limit));
+                svg(root, "rect", { x, y: 124 + line * 15, width, height: 7, rx: 3, fill: COLORS[owner] || EVEN, opacity: 0.85 });
+                x += width + 6;
+            }
+        }
+        data.forEach((d, i) => {
+            const y = 298 + i * 42;
+            svg(root, "circle", { cx: 438, cy: y - 5, r: 6, fill: COLORS[i] });
+            svg(root, "text", { x: 452, y, class: "ink" }, authors[i]);
+            svg(root, "text", { x: 452, y: y + 19, class: "inknote" },
+                `${(Math.round(10 * d.chars / this.settings.pageChars) / 10).toLocaleString("uk-UA")} стор. • ${d.words.toLocaleString("uk-UA")} слів • ${(100 * d.chars / Math.max(1, chars)).toFixed(0)}%`);
+        });
+        svg(root, "text", { x: 560, y: 387, "text-anchor": "middle", class: "inknote" }, "— 2 —");
+        this.notes(root, 456, ["Рахується власний текст і підписи до медіа, без посилань і пересланого."]);
+    }
+
+    // ---------- 7. Текст чи голос ----------
+    private mix(parent: Element, messages: Message[], authors: string[]) {
+        const data = monthlyKinds(messages, authors);
+        const root = this.canvas(parent, 800, 460);
+        KINDS.forEach((kind, k) => {
+            svg(root, "circle", { cx: 130 + k * 128, cy: 14, r: 6, fill: KIND_COLORS[k] });
+            svg(root, "text", { x: 142 + k * 128, y: 20 }, kind);
+        });
+        data.forEach((months, i) => {
+            const y = 54 + i * 204, height = 150;
+            svg(root, "circle", { cx: 26, cy: y - 6, r: 6, fill: COLORS[i] });
+            svg(root, "text", { x: 38, y, class: "label" }, authors[i]);
+            months.forEach((values, month) => {
+                const total = values.reduce((a, b) => a + b, 0), x = 24 + month * 64;
+                let bottom = y + 10 + height;
+                values.forEach((n, k) => {
+                    if (!n) return;
+                    const h = height * n / total;
+                    bottom -= h;
+                    const part = svg(root, "rect", { x, y: bottom, width: 48, height: Math.max(0.5, h - 2), rx: 2, fill: KIND_COLORS[k], class: "mark" });
+                    this.hover(part, [`${authors[i]}, ${MONTHS[month]}`, `${KINDS[k]}: ${n} (${(100 * n / total).toFixed(0)}%)`, `Усього за місяць: ${total}`]);
+                });
+                svg(root, "text", { x: x + 24, y: y + height + 28, "text-anchor": "middle", class: "note" }, MONTHS[month]);
+            });
+        });
+    }
+
+    // ---------- 8. Ранок і ніч ----------
+    private dayNight(parent: Element, _messages: Message[], authors: string[]) {
+        const ends = dayEnds(this.messages, authors, this.year);
+        const root = this.canvas(parent, 800, 470);
+        const first = Date.UTC(this.year, 0, 1) / 86400000;
+        const size = Date.UTC(this.year + 1, 0, 1) / 86400000 - first;
+        const offset = (new Date(first * 86400000).getUTCDay() + 6) % 7;
+        const step = 14, left = 30;
+
+        const section = (top0: number, title: string, map: Map<number, [number, number]>, empty: string) => {
+            this.head(root, top0, title);
+            const counts = authors.map(() => 0);
+            map.forEach(([i]) => counts[i]++);
+            const total = Math.max(1, counts.reduce((a, b) => a + b, 0));
+            authors.forEach((name, i) => {
+                const x = authors.length < 2 ? 330 : i ? 520 : 170;
+                svg(root, "circle", { cx: x, cy: top0 + 21, r: 6, fill: COLORS[i] });
+                svg(root, "text", { x: x + 14, y: top0 + 27 }, `${name}: ${counts[i]} дн. (${(100 * counts[i] / total).toFixed(0)}%)`);
+            });
+            const grid = top0 + 62;
+            [0, 2, 4].forEach(row => svg(root, "text", { x: 4, y: grid + row * step + 11, class: "note" }, ["Пн", "", "Ср", "", "Пт"][row]));
+            MONTHS.forEach((name, m) => {
+                const n = Date.UTC(this.year, m, 1) / 86400000 - first;
+                svg(root, "text", { x: left + Math.floor((n + offset) / 7) * step, y: grid - 7, class: "note" }, name);
+            });
+            for (let n = 0; n < size; n++) {
+                const day = first + n, entry = map.get(day), slot = n + offset, known = covered(day, this.bounds);
+                const cell = svg(root, "rect", {
+                    x: left + Math.floor(slot / 7) * step, y: grid + (slot % 7) * step, width: 11, height: 11, rx: 2.5,
+                    ...(known ? { fill: entry ? COLORS[entry[0]] : "#1b2c45" } : OUTSIDE), class: "mark"
+                });
+                this.hover(cell, [date(day), entry
+                    ? `${authors[entry[0]]} о ${clock(entry[1])}${entry[1] < 5 * 3600 ? " (після півночі)" : ""}`
+                    : known ? empty : OUTSIDE_TEXT]);
+            }
+        };
+        section(24, "🌅 Хто першим пише зранку", ends.first, "Зранку ніхто не писав");
+        section(226, "🌙 Хто останнім пише ввечері", ends.last, "Ввечері ніхто не писав");
+
+        authors.forEach((name, i) => {
+            svg(root, "circle", { cx: 230 + i * 130, cy: 424, r: 6, fill: COLORS[i] });
+            svg(root, "text", { x: 244 + i * 130, y: 430 }, name);
+        });
+        svg(root, "circle", { cx: 230 + authors.length * 130, cy: 424, r: 6, fill: "#1b2c45", stroke: "#2f4566" });
+        svg(root, "text", { x: 244 + authors.length * 130, y: 430 }, "нікого");
+        this.notes(root, 456, ["Ранок: 05:00–12:00. Вечір і ніч: 21:00–05:00. Один квадрат — один день."]);
+    }
+
+    // ---------- Ритм тижня ----------
+    private rhythm(parent: Element, messages: Message[], authors: string[]) {
+        if (this.who >= authors.length) this.who = -1;
+        const controls = html(parent, "div", "controls");
+        const options: [string, number][] = [["Разом", -1], ...authors.map((a, i): [string, number] => [a, i])];
+        options.forEach(([name, value]) => {
+            const button = html(controls, "button", value === this.who ? "on" : "", name);
+            button.onclick = () => { this.who = value; this.render(); };
+        });
+
+        const grid = weekGrid(messages, authors, this.who);
+        const color = this.who < 0 ? "#f2b84b" : COLORS[this.who];
+        const max = Math.max(1, ...grid.flat());
+        const root = this.canvas(parent, 800, 450);
+        for (let h = 0; h < 24; h++) svg(root, "text", { x: 44 + h * 31 + 15, y: 20, "text-anchor": "middle", class: "note" }, String(h));
+        grid.forEach((row, d) => {
+            svg(root, "text", { x: 4, y: 34 + d * 36 + 22 }, WEEKDAYS[d]);
+            row.forEach((n, h) => {
+                const cell = svg(root, "rect", {
+                    x: 44 + h * 31, y: 34 + d * 36, width: 29, height: 33, rx: 4,
+                    fill: n ? color : "#1b2c45", "fill-opacity": n ? 0.12 + 0.88 * Math.pow(n / max, 0.7) : 1, class: "mark"
+                });
+                this.hover(cell, [`${WEEKDAYS_LONG[d]}, ${h}:00–${h}:59`, `Повідомлень: ${n}`]);
+            });
+        });
+
+        const byDay = grid.map(row => row.reduce((a, b) => a + b, 0));
+        const byHour = Array.from({ length: 24 }, (_, h) => grid.reduce((sum, row) => sum + row[h], 0));
+        const bestDay = byDay.indexOf(Math.max(...byDay)), bestHour = byHour.indexOf(Math.max(...byHour));
+        let hotD = 0, hotH = 0;
+        grid.forEach((row, d) => row.forEach((n, h) => { if (n > grid[hotD][hotH]) { hotD = d; hotH = h; } }));
+        [`Найактивніший день тижня: ${WEEKDAYS_LONG[bestDay]} (${byDay[bestDay]})`,
+         `Найактивніша година доби: ${bestHour}:00–${bestHour}:59 (${byHour[bestHour]})`,
+         `Найгарячіша мить: ${WEEKDAYS_LONG[hotD]}, ${hotH}:00 — ${grid[hotD][hotH]} повід.`]
+            .forEach((line, i) => svg(root, "text", { x: 400, y: 326 + i * 27, "text-anchor": "middle" }, line));
+        svg(root, "text", { x: 270, y: 426, "text-anchor": "end", class: "note" }, "менше");
+        [0.12, 0.34, 0.56, 0.78, 1].forEach((o, i) =>
+            svg(root, "rect", { x: 282 + i * 36, y: 410, width: 30, height: 20, rx: 4, fill: color, "fill-opacity": o }));
+        svg(root, "text", { x: 474, y: 426, class: "note" }, "більше");
+    }
+
+    // ---------- Живий діалог ----------
+    private live(parent: Element, messages: Message[], authors: string[]) {
+        const live = liveDialogs(this.messages, this.settings.liveGap * 60, this.year);
+        const root = this.canvas(parent, 800, 500);
+        this.head(root, 24, "⚡ Живий діалог");
+        const span = messages.length ? (messages[messages.length - 1].day - messages[0].day + 1) * 86400 : 1;
+        const stat = (x: number, value: string, note: string) => {
+            svg(root, "text", { x, y: 76, "text-anchor": "middle", class: "big" }, value);
+            svg(root, "text", { x, y: 100, "text-anchor": "middle", class: "note" }, note);
+        };
+        stat(140, length(live.seconds), "у живому діалозі");
+        stat(400, (100 * live.seconds / span).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + "%", "частка періоду");
+        stat(660, String(live.dialogs.length), "діалогів");
+        const longest = live.dialogs.reduce<Dialog | undefined>((a, b) => !a || b.seconds > a.seconds ? b : a, undefined);
+        if (longest) {
+            const average = live.dialogs.reduce((sum, d) => sum + d.seconds, 0) / live.dialogs.length;
+            [`Найдовший: ${length(longest.seconds)}, ${date(longest.start.day)} о ${clock(longest.start.seconds)}, ${longest.count} повід.`,
+             `Середній діалог: ${length(average)}`]
+                .forEach((line, i) => svg(root, "text", { x: 400, y: 134 + i * 24, "text-anchor": "middle" }, line));
+        }
+
+        const first = Date.UTC(this.year, 0, 1) / 86400000;
+        const size = Date.UTC(this.year + 1, 0, 1) / 86400000 - first;
+        const offset = (new Date(first * 86400000).getUTCDay() + 6) % 7;
+        const step = 14, left = 30, grid = 206;
+        const maxDay = Math.max(1, ...live.perDay.values());
+        [0, 2, 4].forEach(row => svg(root, "text", { x: 4, y: grid + row * step + 11, class: "note" }, WEEKDAYS[row]));
+        MONTHS.forEach((name, m) => {
+            const n = Date.UTC(this.year, m, 1) / 86400000 - first;
+            svg(root, "text", { x: left + Math.floor((n + offset) / 7) * step, y: grid - 7, class: "note" }, name);
+        });
+        const perMonth = new Array<number>(12).fill(0);
+        live.perDay.forEach((seconds, day) => {
+            perMonth[new Date(day * 86400000).getUTCMonth()] += seconds;
+        });
+        for (let n = 0; n < size; n++) {
+            const seconds = live.perDay.get(first + n) || 0, slot = n + offset, known = covered(first + n, this.bounds);
+            const cell = svg(root, "rect", {
+                x: left + Math.floor(slot / 7) * step, y: grid + (slot % 7) * step, width: 11, height: 11, rx: 2.5,
+                ...(known ? { fill: seconds ? "#f2b84b" : "#1b2c45", "fill-opacity": seconds ? 0.18 + 0.82 * Math.pow(seconds / maxDay, 0.6) : 1 } : OUTSIDE), class: "mark"
+            });
+            this.hover(cell, [date(first + n), seconds ? `У живому діалозі: ${length(seconds)}` : known ? "Живих діалогів не було" : OUTSIDE_TEXT]);
+        }
+
+        svg(root, "text", { x: 30, y: 334, class: "note" }, "Годин у живому діалозі по місяцях");
+        const maxMonth = Math.max(1, ...perMonth);
+        perMonth.forEach((seconds, m) => {
+            const h = 62 * seconds / maxMonth, x = 30 + m * 62;
+            const bar = svg(root, "rect", { x, y: 420 - h, width: 48, height: Math.max(1, h), rx: 4, fill: "#f2b84b", class: "mark" });
+            this.hover(bar, [MONTHS[m], length(seconds)]);
+            svg(root, "text", { x: x + 24, y: 414 - h, "text-anchor": "middle", class: "note" }, (seconds / 3600).toLocaleString("uk-UA", { maximumFractionDigits: 1 }));
+            svg(root, "text", { x: x + 24, y: 440, "text-anchor": "middle", class: "note" }, MONTHS[m]);
+        });
+        [`Живий діалог: щонайменше 3 повідомлення від обох, пауза між ними не більше ${this.settings.liveGap} хв.`,
+         "Частка — від часу між першим і останнім повідомленням вибраного року."]
+            .forEach((line, i) => svg(root, "text", { x: 400, y: 468 + i * 18, "text-anchor": "middle", class: "note" }, line));
+    }
+
+    private whoButtons(parent: Element, authors: string[]): HTMLElement {
+        if (this.who >= authors.length) this.who = -1;
+        const controls = html(parent, "div", "controls");
+        const options: [string, number][] = [["Разом", -1], ...authors.map((a, i): [string, number] => [a, i])];
+        options.forEach(([name, value]) => {
+            const button = html(controls, "button", value === this.who ? "on" : "", name);
+            button.onclick = () => { this.who = value; this.render(); };
+        });
+        return controls;
+    }
+
+    private stat(root: SVGElement, x: number, value: string, note: string) {
+        svg(root, "text", { x, y: 76, "text-anchor": "middle", class: "big" }, value);
+        svg(root, "text", { x, y: 100, "text-anchor": "middle", class: "note" }, note);
+    }
+
+    /** Сніжинки: розташування й швидкість задані формулою, без випадковості. */
+    private snow(holder: HTMLElement) {
+        holder.style.position = "relative";
+        holder.style.overflow = "hidden";
+        const flakes = html(holder, "div", "flakes");
+        for (let i = 0; i < 36; i++) {
+            const flake = html(flakes, "span", "", i % 3 === 0 ? "❅" : i % 3 === 1 ? "❄" : "❆");
+            flake.style.left = ((i * 37) % 100) + "%";
+            flake.style.fontSize = (12 + (i * 7) % 14) + "px";
+            flake.style.animationDuration = (9 + (i * 5) % 9) + "s";
+            flake.style.animationDelay = "-" + ((i * 3) % 14) + "s";
+            flake.style.opacity = String(0.35 + ((i * 11) % 5) / 10);
+        }
+    }
+
+    // ---------- Сніжний календар ----------
+    private snowCalendar(parent: Element, messages: Message[], authors: string[]) {
+        const controls = this.whoButtons(parent, authors);
+        controls.style.position = "relative";
+        const wrap = html(parent, "div", "snowwrap");
+        const filtered = this.who < 0 ? messages : messages.filter(m => authors.indexOf(m.author) === this.who);
+        const counts = new Map<number, number>();
+        filtered.forEach(m => counts.set(m.day, (counts.get(m.day) ?? 0) + 1));
+        const color = this.who < 0 ? "#7fd0ff" : COLORS[this.who];
+        const year = this.year;
+        const start = Date.UTC(year, 0, 1) / 86400000, end = Date.UTC(year + 1, 0, 1) / 86400000 - 1;
+        const weekday = (day: number) => (new Date(day * 86400000).getUTCDay() + 6) % 7;
+        const offset = weekday(start);
+        const max = Math.max(1, ...counts.values());
+        const pitch = 14.4, left = 36, top = 40;
+        const root = this.canvas(wrap, 800, 450);
+        this.head(root, 20, "❄ Снігова активність року");
+
+        let lastMonth = -1, total = 0;       // total: дні року, за які є дані
+        for (let day = start; day <= end; day++) {
+            const col = Math.floor((day - start + offset) / 7), row = weekday(day);
+            const month = new Date(day * 86400000).getUTCMonth();
+            if (month !== lastMonth && row < 4 || (month !== lastMonth && day === start)) {
+                svg(root, "text", { x: left + col * pitch, y: top - 6, class: "note" }, MONTHS[month]);
+                lastMonth = month;
+            }
+            const n = counts.get(day) ?? 0, known = covered(day, this.bounds);
+            if (known) total++;
+            const cell = svg(root, "rect", {
+                x: left + col * pitch, y: top + row * pitch, width: 12, height: 12, rx: 3,
+                ...(!known ? OUTSIDE : n ? { fill: color, "fill-opacity": 0.4 + 0.6 * Math.pow(n / max, 0.6) }
+                    : { fill: "#0b1422", stroke: "#c2574f", "stroke-width": 1.2, "stroke-dasharray": "2.5 2" }), class: "mark"
+            });
+            this.hover(cell, [date(day) + ", " + WEEKDAYS_LONG[row].toLowerCase(), n ? `Повідомлень: ${n}` : known ? "Повідомлень немає" : OUTSIDE_TEXT]);
+        }
+        [0, 2, 4].forEach(r => svg(root, "text", { x: 4, y: top + r * pitch + 11, class: "note" }, WEEKDAYS[r]));
+        svg(root, "text", { x: 560, y: top + 7 * pitch + 22, "text-anchor": "end", class: "note" }, "менше");
+        svg(root, "rect", { x: 270, y: top + 7 * pitch + 8, width: 14, height: 14, rx: 3, fill: "#0b1422", stroke: "#c2574f", "stroke-width": 1.2, "stroke-dasharray": "2.5 2" });
+        svg(root, "text", { x: 292, y: top + 7 * pitch + 22, class: "note" }, "немає повідомлень");
+        if (total < end - start + 1) {
+            svg(root, "rect", { x: 110, y: top + 7 * pitch + 8, width: 14, height: 14, rx: 3, ...OUTSIDE });
+            svg(root, "text", { x: 132, y: top + 7 * pitch + 22, class: "note" }, "поза даними");
+        }
+        [0.4, 0.55, 0.7, 0.85, 1].forEach((o, i) =>
+            svg(root, "rect", { x: 570 + i * 20, y: top + 7 * pitch + 8, width: 14, height: 14, rx: 3, fill: color, "fill-opacity": o }));
+        svg(root, "text", { x: 678, y: top + 7 * pitch + 22, class: "note" }, "більше");
+
+        const active = [...counts.keys()].sort((a, b) => a - b);
+        let best = active[0], streak = 0, longest = 0, previous = -10;
+        active.forEach(day => {
+            streak = day === previous + 1 ? streak + 1 : 1;
+            longest = Math.max(longest, streak);
+            previous = day;
+            if ((counts.get(day) ?? 0) > (counts.get(best) ?? 0)) best = day;
+        });
+        if (active.length) {
+            this.notes(root, top + 7 * pitch + 58, [
+                `Днів із повідомленнями: ${active.length} з ${total} · без повідомлень: ${total - active.length}`,
+                `Найдовша серія: ${longest} ${plural(longest, "день", "дні", "днів")} поспіль із повідомленнями`,
+                `Найживіший день: ${date(best)} — ${counts.get(best)} повід.`
+            ]);
+        }
+
+        // помісячні кучугури
+        const months = Array.from({ length: 12 }, () => 0);
+        counts.forEach((n, day) => { months[new Date(day * 86400000).getUTCMonth()] += n; });
+        const peak = Math.max(1, ...months), base = 420, span = 800 / 12, tall = 105;
+        const notesBottom = top + 7 * pitch + 58 + 2 * 20;
+        svg(root, "text", { x: 400, y: notesBottom + 26, "text-anchor": "middle", class: "label" }, "🌨 Кучугури повідомлень по місяцях");
+        const shades = ["#f4faff", "#d6e8f8", "#e8f3fd", "#c4daf0"];
+        months.forEach((n, m) => {
+            const cx = span * m + span / 2, h = Math.max(6, tall * Math.pow(n / peak, 0.85)), w = span * 0.95;
+            const mound = svg(root, "path", {
+                d: `M${cx - w},${base} C${cx - w * 0.45},${base} ${cx - w * 0.4},${base - h} ${cx},${base - h} C${cx + w * 0.4},${base - h} ${cx + w * 0.45},${base} ${cx + w},${base} Z`,
+                fill: shades[m % 4], class: "mark"
+            });
+            this.hover(mound, [`${MONTHS[m]} ${year}`, `Повідомлень: ${n}`]);
+            svg(root, "text", { x: cx, y: base - h - 8, "text-anchor": "middle", class: "note", style: "fill:#eef6ff" }, String(n));
+        });
+        // вітер: тонкі смуги по заметах
+        for (let i = 0; i < 9; i++) {
+            const y = base - 12 - i * 11, x = 40 + (i * 97) % 600;
+            svg(root, "path", { d: `M${x},${y} q40,-10 80,0 t80,0 t60,-6`, fill: "none", stroke: "#ffffff", "stroke-width": 1.6, opacity: 0.35, "stroke-linecap": "round" });
+        }
+        svg(root, "rect", { x: 0, y: base, width: 800, height: 30, fill: "#0b1422" });
+        months.forEach((_, m) => svg(root, "text", { x: span * m + span / 2, y: base + 22, "text-anchor": "middle", class: "note" }, MONTHS[m]));
+
+        this.snow(wrap);
+    }
+
+    // ---------- Роза вітрів ----------
+    private wind(parent: Element, _messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const list = traits(this.messages, authors, this.settings.pauseHours, this.year), count = list.length;
+        const root = this.canvas(parent, 1000, 520), cx = 280, cy = 270, radius = 150;
+        this.head(root, 24, "🧭 Роза вітрів: хто який");
+        root.querySelector("text.label")?.setAttribute("x", "500");
+
+        // сітка: кола та промені
+        [0.25, 0.5, 0.75, 1].forEach(k => svg(root, "circle", { cx, cy, r: radius * k, class: "grid" }));
+        const turn = (k: number) => k / count;
+        list.forEach((trait, k) => {
+            const [x, y] = polar(cx, cy, radius, turn(k));
+            svg(root, "line", { x1: cx, y1: cy, x2: x, y2: y, class: "grid" });
+            const [lx, ly] = polar(cx, cy, radius + 26, turn(k));
+            const side = Math.abs(lx - cx) < 12 ? "middle" : lx > cx ? "start" : "end";
+            const label = svg(root, "text", { x: lx + (side === "start" ? 4 : side === "end" ? -4 : 0), y: ly + 5, "text-anchor": side, class: "note", style: "font-size:17px;fill:#e3ebf6" },
+                `${trait.icon} ${trait.name}`);
+            this.hover(label, [trait.name, trait.hint]);
+        });
+
+        // багатокутники авторів
+        authors.forEach((author, i) => {
+            const points = list.map((trait, k) => polar(cx, cy, radius * Math.max(0.03, trait.score[i] / 100), turn(k)));
+            svg(root, "polygon", { points: points.map(p => p.join(",")).join(" "), fill: COLORS[i], "fill-opacity": 0.22, stroke: COLORS[i], "stroke-width": 3, "stroke-linejoin": "round" });
+            points.forEach(([x, y], k) => {
+                const dot = svg(root, "circle", { cx: x, cy: y, r: 6.5, fill: COLORS[i], stroke: "#0f1c2e", "stroke-width": 2, class: "mark" });
+                this.hover(dot, [`${list[k].icon} ${list[k].name} — ${author}`, list[k].show[i], `${list[k].score[i].toFixed(0)}% від лідера`, list[k].hint]);
+            });
+        });
+        svg(root, "text", { x: cx, y: cy + radius + 60, "text-anchor": "middle", class: "note" },
+            "Лідер за кожною рисою = 100%, інший — частка від нього");
+
+        // таблиця справа
+        const left = 615, top = 70, row = 42, wide = 380, first = left + 238, second = left + 332;
+        svg(root, "text", { x: left, y: top - 10, class: "note" }, "Риса");
+        authors.forEach((_, i) => svg(root, "circle", { cx: (i ? second : first), cy: top - 15, r: 6, fill: COLORS[i] }));
+        list.forEach((trait, k) => {
+            const y = top + k * row;
+            if (k % 2 === 0) svg(root, "rect", { x: left - 10, y: y - 2, width: wide, height: row - 4, rx: 8, fill: "#142238" });
+            svg(root, "text", { x: left + 4, y: y + 24, style: "font-size:15px;fill:#e3ebf6" }, `${trait.icon} ${trait.name}`);
+            const best = trait.score.indexOf(Math.max(...trait.score));
+            authors.forEach((_, i) => {
+                const lead = i === best && trait.score[0] !== trait.score[1];
+                svg(root, "text", { x: i ? second : first, y: y + 24, "text-anchor": "middle",
+                    style: `font-size:14px;fill:${lead ? COLORS[i] : "#9fb0c6"};font-weight:${lead ? 700 : 400}` }, trait.show[i]);
+            });
+            const hit = svg(root, "rect", { x: left - 10, y: y - 2, width: wide, height: row - 4, fill: "transparent" });
+            this.hover(hit, [trait.name, trait.hint]);
+        });
+        const wins = authors.map((_, i) => list.filter(t => t.score[i] === Math.max(...t.score) && t.score[0] !== t.score[1]).length);
+        svg(root, "text", { x: left, y: top + count * row + 22, style: "font-size:15px;fill:#aab8cc" },
+            authors.map((a, i) => `${a}: лідирує в ${wins[i]}`).join(" · "));
+    }
+
+    // ---------- Безсонні ночі ----------
+    private sleepless(parent: Element, _messages: Message[], authors: string[]) {
+        const list = nights(this.messages, undefined, this.year);
+        const root = this.canvas(parent, 800, 570);
+        this.head(root, 24, "🌙 Безсонні ночі");
+        if (!list.length) { this.notes(root, 80, ["Розмов після півночі в цьому році немає."]); return; }
+        const total = list.reduce((s, n) => s + n.seconds, 0);
+        const longest = list.reduce((a, b) => b.seconds > a.seconds ? b : a);
+        this.stat(root, 140, String(list.length), plural(list.length, "ніч", "ночі", "ночей") + " із розмовою");
+        this.stat(root, 400, length(total), "разом без сну");
+        this.stat(root, 660, length(longest.seconds), "найдовша ніч");
+        const last = authors.map(() => 0);
+        list.forEach(n => { const i = authors.indexOf(n.last.author); if (i >= 0) last[i]++; });
+        svg(root, "text", { x: 400, y: 138, "text-anchor": "middle", class: "note" }, "Довше не лягали (писали останніми)");
+        authors.forEach((name, i) => {
+            const x = authors.length < 2 ? 330 : i ? 520 : 170;
+            svg(root, "circle", { cx: x, cy: 166, r: 6, fill: COLORS[i] });
+            svg(root, "text", { x: x + 14, y: 172 }, `${name}: ${last[i]} ${plural(last[i], "ніч", "ночі", "ночей")}`);
+        });
+
+        const top = [...list].sort((a, b) => b.seconds - a.seconds).slice(0, 10);
+        const x0 = 80, wide = 600, rows = top.length, at = (seconds: number) => x0 + wide * seconds / NIGHT_END;
+        svg(root, "text", { x: 400, y: 214, "text-anchor": "middle", class: "label" }, "Найдовші ночі");
+        for (let h = 0; h <= 5; h++) {
+            const x = at(h * 3600);
+            svg(root, "line", { x1: x, x2: x, y1: 242, y2: 242 + rows * 28, class: h === 0 ? "midnight" : "gridline" });
+            svg(root, "text", { x, y: 236, "text-anchor": "middle", class: "note" }, `${h}:00`);
+        }
+        top.forEach((n, row) => {
+            const y = 248 + row * 28, d = new Date(n.day * 86400000);
+            svg(root, "text", { x: 4, y: y + 15, class: "note" }, `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`);
+            const starter = authors.indexOf(n.first.author), finisher = authors.indexOf(n.last.author);
+            const lines = [`Ніч на ${date(n.day)}`, `${n.parts.map(p => `${clock(p.from)} – ${clock(p.to)}`).join(", ")} (${length(n.seconds)})`,
+                `Почав(ла): ${n.first.author}, останнім писав(ла): ${n.last.author}`, `Повідомлень: ${n.count}`];
+            n.parts.forEach(p => this.hover(svg(root, "rect", { x: at(p.from), y: y + 2, width: Math.max(6, at(p.to) - at(p.from)), height: 16, rx: 5,
+                fill: COLORS[finisher] || EVEN, class: "mark" }), lines));
+            this.hover(svg(root, "circle", { cx: at(n.parts[0].from) + 6, cy: y + 10, r: 6, fill: COLORS[starter] || EVEN, stroke: "#0f1c2e", "stroke-width": 1.5 }), lines);
+            svg(root, "text", { x: 790, y: y + 15, "text-anchor": "end", class: "note" }, length(n.seconds));
+        });
+        this.notes(root, 538, ["Кружечок — хто першим писав після півночі, колір смуги — хто писав останнім.",
+            "Рахується час 00:00–05:00: щонайменше 3 повідомлення від обох, паузи до 30 хв."]);
+    }
+
+    // ---------- Випадковий спогад ----------
+    private memory(parent: Element, _messages: Message[], authors: string[]) {
+        const controls = this.whoButtons(parent, authors);
+        const pool = this.records.filter(m => m.type === "text" && !m.forwarded && [...m.text].length >= 25
+            && (this.who < 0 || authors.indexOf(m.author) === this.who));
+        const draw = () => pool.length ? pool[window.crypto.getRandomValues(new Uint32Array(1))[0] % pool.length] : null;
+        if (!this.picked || !pool.includes(this.picked)) this.picked = draw();
+        this.snow(parent as HTMLElement);
+        const again = html(controls, "button", "", "🎲 Інший спогад");
+        html(controls, "span", "total", "З усього чату, не лише з вибраного року");
+        if (!this.picked) { html(parent, "div", "empty", "Немає досить довгих текстових повідомлень."); return; }
+        const card = html(parent, "div", "memory");
+        const CONTEXT = 3;
+        const fill = () => {
+            const m = this.picked as Message;
+            card.textContent = "";
+            const index = this.records.indexOf(m);
+            let main: HTMLElement | null = null;
+            const bubble = (c: Message, isMain: boolean) => {
+                const i = authors.indexOf(c.author);
+                const node = html(card, "div", "bubble " + (isMain ? "main" : "ctx"));
+                if (isMain) main = node;
+                node.style.borderLeftColor = COLORS[i] || "#8c9bb0";
+                const who = html(node, "div", "who");
+                if (i >= 0) html(who, "i").style.background = COLORS[i];
+                html(who, "span", "", `${c.author || "—"} • ${date(c.day)}, ${clock(c.seconds)}`);
+                if (c.forwarded) html(who, "span", "forwarded", FORWARDED);
+                const [icon, name] = TYPES[c.type] || ["🔔", c.type, ""];
+                html(node, "div", "body-text", c.text || `${icon} ${name}${c.duration > 0 ? " " + mmss(c.duration) : ""}`);
+            };
+            this.records.slice(Math.max(0, index - CONTEXT), index).forEach(c => bubble(c, false));
+            bubble(m, true);
+            this.records.slice(index + 1, index + 1 + CONTEXT).forEach(c => bubble(c, false));
+            if (main) {
+                const node = main as HTMLElement;
+                card.scrollTop = node.offsetTop - (card.clientHeight - node.offsetHeight) / 2;
+            }
+        };
+        fill();
+        again.onclick = () => {
+            if (parent.querySelector(".fx")) return;
+            this.picked = draw();
+            const effect = html(parent, "div", "fx");
+            if (window.crypto.getRandomValues(new Uint32Array(1))[0] % 2) {
+                html(effect, "span", "sleigh", "🦌🦌🛷");
+                [20, 40, 60, 80].forEach(x => {
+                    const gift = html(effect, "span", "gift", "🎁");
+                    gift.style.left = x + "%";
+                    gift.style.animationDelay = ((x + 25) / 135 * 1.7).toFixed(2) + "s";
+                });
+            } else {
+                html(effect, "span", "snowman", "⛄");
+            }
+            setTimeout(fill, 900);
+            setTimeout(() => effect.remove(), 2000);
+        };
+    }
+
+    private message(row: Element, m: Message) {
+        const cell = html(row, "td", "message");
+        if (m.forwarded) html(cell, "span", "forwarded", FORWARDED);
+        html(cell, "span", "", m.text);
+    }
+
+    // ---------- Цей день у минулому ----------
+    private past(parent: Element, _messages: Message[], authors: string[]) {
+        const now = new Date();
+        const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        if (!this.pastDay) this.pastDay = iso(now);
+        const controls = html(parent, "div", "controls");
+        const input = html(controls, "input") as HTMLInputElement;
+        input.type = "date";
+        input.value = this.pastDay;
+        const today = html(controls, "button", "", "Сьогодні");
+        html(controls, "span", "total", "Показано всі роки");
+        const holder = html(parent, "div", "past");
+
+        const draw = () => {
+            holder.textContent = "";
+            this.tooltip.style.display = "none";
+            if (!/^\d{4}-\d\d-\d\d$/.test(this.pastDay)) { html(holder, "div", "empty", "Виберіть дату."); return; }
+            const [, month, day] = this.pastDay.split("-").map(Number);
+            const label = `${day} ${MONTHS[month - 1]}`;
+            const hits = this.records.filter(m => {
+                const d = new Date(m.day * 86400000);
+                return d.getUTCMonth() + 1 === month && d.getUTCDate() === day;
+            });
+            const years = [...new Set(hits.map(m => yearOf(m.day)))].sort((a, b) => b - a);
+            if (!years.length) {
+                const all = [...new Set(this.records.map(m => yearOf(m.day)))].sort().join(", ");
+                html(holder, "div", "empty", `${label}: повідомлень немає. Дані є за роки: ${all}.`);
+                return;
+            }
+            years.forEach(year => {
+                const list = hits.filter(m => yearOf(m.day) === year), ago = now.getFullYear() - year;
+                html(holder, "div", "year-head", `${year} • ${label} • ${ago <= 0 ? "цього року" : ago + " " + plural(ago, "рік", "роки", "років") + " тому"} — повідомлень: ${list.length} (`
+                    + authors.map(a => `${a}: ${list.filter(m => m.author === a).length}`).join(", ") + ")");
+                const body = html(html(holder, "table"), "tbody");
+                list.slice(0, 80).forEach(m => {
+                    const row = html(body, "tr");
+                    html(row, "td", "nowrap", clock(m.seconds));
+                    const author = html(row, "td", "nowrap"), i = authors.indexOf(m.author);
+                    if (i >= 0) html(author, "i").style.background = COLORS[i];
+                    html(author, "span", "", m.author || "—");
+                    const [icon, name, color] = TYPES[m.type] || ["🔔", m.type, "#8c9bb0"];
+                    const badge = html(html(row, "td", "nowrap"), "span", "badge", `${icon} ${name}`);
+                    badge.style.borderColor = color;
+                    badge.style.background = color + "33";
+                    html(row, "td", "nowrap duration", m.duration > 0 ? mmss(m.duration) : "");
+                    this.message(row, m);
+                });
+                if (list.length > 80) html(holder, "div", "note-line", `… і ще ${list.length - 80}. Усі повідомлення дня є на вкладці «Повідомлення».`);
+            });
+        };
+        input.onchange = () => { this.pastDay = input.value; draw(); };
+        today.onclick = () => { this.pastDay = iso(now); input.value = this.pastDay; draw(); };
+        draw();
+    }
+
+    // ---------- 9. Чомучка ----------
+    private curious(parent: Element, messages: Message[], authors: string[]) {
+        const data = writing(messages, authors);
+        const root = this.canvas(parent, 800, 460);
+        const block = (y: number, title: string, prize: string, values: number[]) => {
+            const shares = values.map((n, i) => 100 * n / Math.max(1, data[i].textMessages));
+            this.duel(root, y, title, authors, values, shares.map(s => `(${s.toFixed(1)}%)`));
+            const tie = shares.length < 2 || shares[0] === shares[1];
+            svg(root, "text", { x: 400, y: y + 112, "text-anchor": "middle", class: "big" },
+                tie ? "Нічия" : `${prize}: ${authors[shares.indexOf(Math.max(...shares))]}`);
+        };
+        block(30, "❓ Повідомлень із запитанням", "🤔 Чомучка", data.map(d => d.questions));
+        block(224, "❗ Повідомлень зі знаком оклику", "🎉 Емоційність", data.map(d => d.exclamations));
+        this.notes(root, 440, ["Відсоток — від текстових повідомлень автора, без пересланих. Переможець — за відсотком."]);
+    }
+
+    // ---------- 10. Таблиця повідомлень ----------
+    private table(parent: Element, _messages: Message[], authors: string[]) {
+        const records = this.records.filter(m => yearOf(m.day) === this.year);
+        const filter = this.filter;
+        const names = [...new Set(records.map(m => m.author))].filter(a => a), types = [...new Set(records.map(m => m.type))];
+        // у новому році вибраного автора чи типу може не бути: скидаємо лише це поле
+        if (!names.includes(filter.author)) filter.author = "";
+        if (!types.includes(filter.type)) filter.type = "";
+        const controls = html(parent, "div", "controls");
+        const search = html(controls, "input") as HTMLInputElement;
+        search.type = "search";
+        search.placeholder = "🔎 Пошук у тексті";
+        search.value = filter.search;
+        const choice = (all: string, values: [string, string][], current: string, apply: (v: string) => void) => {
+            const select = html(controls, "select") as HTMLSelectElement;
+            [["", all], ...values].forEach(([value, name]) => {
+                const option = html(select, "option", "", name) as HTMLOptionElement;
+                option.value = value;
+                option.selected = value === current;
+            });
+            select.onchange = () => { apply(select.value); filter.page = 0; draw(); };
+        };
+        choice("Усі автори", names.map(a => [a, a]), filter.author, v => filter.author = v);
+        choice("Усі типи", types.map(t => [t, TYPES[t] ? `${TYPES[t][0]} ${TYPES[t][1]}` : t]),
+            filter.type, v => filter.type = v);
+        const order = html(controls, "button");
+        const pager = html(controls, "div", "pager");
+        const holder = html(parent, "div", "grid-holder");
+
+        const draw = () => {
+            this.tooltip.style.display = "none";
+            order.textContent = filter.newest ? "↓ Спочатку нові" : "↑ Спочатку старі";
+            const needle = filter.search.toLocaleLowerCase();
+            const found = records.filter(m => (!filter.author || m.author === filter.author)
+                && (!filter.type || m.type === filter.type)
+                && (!needle || m.text.toLocaleLowerCase().includes(needle)));
+            if (filter.newest) found.reverse();
+            const pages = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+            filter.page = Math.max(0, Math.min(filter.page, pages - 1));
+
+            pager.textContent = "";
+            const step = (name: string, delta: number, disabled: boolean) => {
+                const button = html(pager, "button", "", name) as HTMLButtonElement;
+                button.disabled = disabled;
+                button.onclick = () => { filter.page += delta; draw(); };
+            };
+            step("‹", -1, filter.page === 0);
+            html(pager, "span", "", `${filter.page + 1} / ${pages} • знайдено: ${found.length}`);
+            step("›", 1, filter.page >= pages - 1);
+
+            holder.textContent = "";
+            holder.scrollTop = 0;
+            const table = html(holder, "table");
+            const header = html(html(table, "thead"), "tr");
+            ["Дата", "Час", "Автор", "Тип", "Тривалість", "Повідомлення"].forEach(name => html(header, "th", "", name));
+            const body = html(table, "tbody");
+            found.slice(filter.page * PAGE_SIZE, (filter.page + 1) * PAGE_SIZE).forEach(m => {
+                const row = html(body, "tr");
+                html(row, "td", "nowrap", date(m.day));
+                html(row, "td", "nowrap", clock(m.seconds));
+                const author = html(row, "td", "nowrap");
+                const i = authors.indexOf(m.author);
+                if (i >= 0) html(author, "i").style.background = COLORS[i];
+                html(author, "span", "", m.author || "—");
+                const [icon, name, color] = TYPES[m.type] || ["🔔", m.type, "#8c9bb0"];
+                const badge = html(html(row, "td", "nowrap"), "span", "badge", `${icon} ${name}`);
+                badge.style.borderColor = color;
+                badge.style.background = color + "33";
+                html(row, "td", "nowrap duration", m.duration > 0 ? mmss(m.duration) : "");
+                this.message(row, m);
+            });
+        };
+        search.oninput = () => { filter.search = search.value; filter.page = 0; draw(); };
+        order.onclick = () => { filter.newest = !filter.newest; filter.page = 0; draw(); };
+        draw();
+    }
+}
