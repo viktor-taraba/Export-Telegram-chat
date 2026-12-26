@@ -1,0 +1,417 @@
+export interface Message {
+    id: number;
+    day: number;          // номер дня від 1970-01-01
+    seconds: number;      // секунди від півночі
+    author: string;
+    type: string;
+    duration: number;
+    text: string;
+    forwarded?: boolean;  // текст написав хтось інший
+    sticker?: string;     // емодзі, до якого прив'язаний стікер
+}
+
+const CONTENT = new Set(["text", "voice_message", "video_message", "video_file", "sticker", "animation",
+    "photo", "file", "poll", "location", "contact", "audio_file", "game", "invoice", "giveaway", "unknown"]);
+
+/**
+ * Емодзі: прапори, цифри в рамці, ©®™ лише з U+FE0F і решта Extended_Pictographic разом із кольором шкіри,
+ * складеними емодзі та прапорами країн Британії. Той самий набір, що й у tg_to_powerbi.py.
+ */
+const PICT = "(?![\\u00A9\\u00AE\\u2122])\\p{Extended_Pictographic}[\\uFE0F\\u{1F3FB}-\\u{1F3FF}]*[\\u{E0020}-\\u{E007F}]*";
+export const EMOJI = new RegExp("\\p{Regional_Indicator}{2}|[0-9#*]\\uFE0F?\\u20E3|[\\u00A9\\u00AE\\u2122]\\uFE0F|"
+    + PICT + "(?:\\u200D" + PICT + ")*", "gu");
+
+/** Один запис для всіх варіантів емодзі: Telegram пише серце то з невидимим U+FE0F, то без нього. */
+export function sameEmoji(emoji: string): string {
+    const bare = emoji.replace(/\uFE0F/g, "");
+    if (bare.endsWith("\u20E3")) return bare.slice(0, -1) + "\uFE0F\u20E3";
+    return bare.length === 1 ? bare + "\uFE0F" : bare;     // довжина 1: один символ до U+FFFF
+}
+
+export const emojis = (text: string): string[] => (text.match(EMOJI) || []).map(sameEmoji);
+
+/** Рядок "…T…Z" (Power BI віддає дату й час як UTC-момент місцевого часу): читаємо його місцевим часом. */
+const zoned = (text: string): Date | null => {
+    if (!/\dT\d.*(Z|[+-]\d\d:?\d\d)$/.test(text)) return null;
+    const d = new Date(text);
+    return isNaN(d.getTime()) ? null : d;
+};
+
+const isDate = (v: unknown): v is Date => Object.prototype.toString.call(v) === "[object Date]";
+
+/** Приймає Date або рядок "2026-12-08"; повертає NaN, якщо це не дата. */
+export function toDay(value: unknown): number {
+    if (isDate(value)) {
+        // Power BI може віддати північ за місцевим часом, за UTC або з іншим зсувом:
+        // перераховуємо в місцевий час і беремо найближчу північ.
+        const local = value.getTime() - value.getTimezoneOffset() * 60000;
+        return Math.round(local / 86400000);
+    }
+    const text = String(value);
+    const z = zoned(text);
+    if (z) return Math.round((z.getTime() - z.getTimezoneOffset() * 60000) / 86400000);
+    const iso = /^(\d{4})-(\d\d)-(\d\d)/.exec(text);
+    if (iso) return Date.UTC(+iso[1], +iso[2] - 1, +iso[3]) / 86400000;
+    const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(text);          // 08.12.2026 = день.місяць.рік
+    if (dotted) return Date.UTC(+dotted[3], +dotted[2] - 1, +dotted[1]) / 86400000;
+    const slashed = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);        // 12/8/2026 = місяць/день/рік
+    return slashed ? Date.UTC(+slashed[3], +slashed[1] - 1, +slashed[2]) / 86400000 : NaN;
+}
+
+export function toSeconds(value: unknown): number {
+    if (isDate(value)) {
+        return value.getHours() * 3600 + value.getMinutes() * 60 + value.getSeconds();
+    }
+    const z = zoned(String(value));
+    if (z) return z.getHours() * 3600 + z.getMinutes() * 60 + z.getSeconds();
+    const m = /(\d{1,2}):(\d\d)(?::(\d\d))?/.exec(String(value));
+    return m ? +m[1] * 3600 + +m[2] * 60 + +(m[3] || 0) : NaN;
+}
+
+/** Лише справжні повідомлення (без службових подій), у хронологічному порядку. */
+export function ordered(rows: Message[]): Message[] {
+    return rows
+        .filter(m => !isNaN(m.day) && !isNaN(m.seconds))
+        .sort((a, b) => a.day - b.day || a.seconds - b.seconds || a.id - b.id);
+}
+
+export const clean = (rows: Message[]): Message[] => rows.filter(m => CONTENT.has(m.type) && m.author);
+
+export const yearOf = (day: number): number => new Date(day * 86400000).getUTCFullYear();
+
+/** Секунди від 1970-01-01 за місцевим часом. */
+const absolute = (m: Message): number => m.day * 86400 + m.seconds;
+/** Чи належить день вибраному року; без року підходить будь-який. */
+const inYear = (day: number, year?: number): boolean => year === undefined || yearOf(day) === year;
+
+/** Рік за замовчуванням: 2026, а якщо його немає в даних, то останній наявний. */
+export const DEFAULT_YEAR = 2026;
+export const pickYear = (years: number[], chosen: number | null): number =>
+    chosen !== null && years.includes(chosen) ? chosen
+        : years.includes(DEFAULT_YEAR) ? DEFAULT_YEAR : Math.max(...years);
+
+/** Перший і останній день, за які є записи. Про дні поза цими межами нічого не відомо. */
+export type Bounds = [number, number];
+export const bounds = (records: Message[]): Bounds =>
+    records.length ? [records[0].day, records[records.length - 1].day] : [0, -1];
+export const covered = (day: number, [first, last]: Bounds): boolean => day >= first && day <= last;
+
+/** 129 -> "2 хв 9 с", 7325 -> "2 год 2 хв". Спершу округлення, щоб не було "1 хв 60 с". */
+export function length(seconds: number): string {
+    const total = Math.round(seconds), h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60;
+    return h ? `${h} год ${m} хв` : m ? `${m} хв ${total % 60} с` : `${total} с`;
+}
+
+/** Двоє найактивніших; порядок стабільний (за абеткою), щоб кольори не мінялися між роками. */
+export function mainAuthors(messages: Message[]): string[] {
+    return top(count(messages, m => m.author), 2).map(e => e[0]).sort((a, b) => a.localeCompare(b));
+}
+
+export function count<T>(items: T[], key: (item: T) => string | number): Map<string, number> {
+    const result = new Map<string, number>();
+    for (const item of items) {
+        const k = String(key(item));
+        result.set(k, (result.get(k) || 0) + 1);
+    }
+    return result;
+}
+
+export const top = (map: Map<string, number>, n: number): [string, number][] =>
+    [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+
+export interface Day { day: number; total: number; byAuthor: number[]; emojis: [string, number][]; }
+
+/** Усі дні від першого до останнього повідомлення, включно з тихими. */
+export function days(messages: Message[], authors: string[]): Day[] {
+    if (!messages.length) return [];
+    const first = messages[0].day, last = messages[messages.length - 1].day;
+    const result: Day[] = [];
+    const found: string[][] = [];
+    for (let day = first; day <= last; day++) {
+        result.push({ day, total: 0, byAuthor: authors.map(() => 0), emojis: [] });
+        found.push([]);
+    }
+    for (const m of messages) {
+        const d = result[m.day - first];
+        d.total++;
+        const i = authors.indexOf(m.author);
+        if (i >= 0) d.byAuthor[i]++;
+        if (m.forwarded) continue;
+        found[m.day - first].push(...emojis(m.text));
+        if (m.sticker) found[m.day - first].push(sameEmoji(m.sticker));
+    }
+    result.forEach((d, i) => d.emojis = top(count(found[i], e => e), 5));
+    return result;
+}
+
+/** [автор][година] = кількість повідомлень */
+export function hours(messages: Message[], authors: string[]): number[][] {
+    const result = authors.map(() => new Array<number>(24).fill(0));
+    for (const m of messages) {
+        const i = authors.indexOf(m.author);
+        if (i >= 0) result[i][Math.floor(m.seconds / 3600)]++;
+    }
+    return result;
+}
+
+export const PAUSE_HOURS = 6;
+export const REPLY_BUCKETS: [string, number][] = [["до 1 хв", 60], ["1–5 хв", 300], ["5–30 хв", 1800],
+    ["30 хв – 2 год", 7200], ["2–6 год", Infinity]];
+
+export interface PingPong {
+    starts: number[];       // [автор] скільки розмов почав
+    replies: number[][];    // [автор] час кожної його відповіді в секундах
+}
+
+/**
+ * Нова розмова: тиша понад PAUSE_HOURS. Відповідь: перше повідомлення після повідомлення
+ * співрозмовника в межах розмови; час рахується від його останнього повідомлення.
+ * messages — весь чат: паузи рахуються й через Новий рік, а рік відбирає вже результат.
+ */
+export function pingPong(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): PingPong {
+    const result: PingPong = { starts: authors.map(() => 0), replies: authors.map(() => []) };
+    let previous: Message | undefined;
+    for (const m of messages) {
+        const i = authors.indexOf(m.author);
+        if (i < 0) continue;
+        if (inYear(m.day, year)) {
+            const gap = previous ? absolute(m) - absolute(previous) : Infinity;
+            if (gap > pauseHours * 3600) result.starts[i]++;
+            else if (previous && previous.author !== m.author) result.replies[i].push(gap);
+        }
+        previous = m;
+    }
+    return result;
+}
+
+export function median(values: number[]): number {
+    const sorted = [...values].sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
+    return !sorted.length ? NaN : sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/** Адреси: зі схемою, www., пошта, домен зі скісною рискою (t.me/abc). */
+const URL = /https?:\/\/\S+|www\.\S+|[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+\.\S+|(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|укр)\/\S*/giu;
+const WORD = /[\p{L}\p{N}]+(?:['\u2019\u02BC\u0060\u00B4\u2018\u2032-][\p{L}\p{N}]+)*/gu;
+const withoutLinks = (text: string): string => text.replace(URL, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Дужка-усмішка: «привіт)», «ахах))))», «:)». Це закривна дужка без пари.
+ * Нумерація на зразок «1) хліб» усмішкою не вважається.
+ */
+export function smiles(text: string): boolean {
+    let open = 0;
+    for (let i = 0; i < text.length; i++) {
+        if (text[i] === "(" && !/[:;=]-?$/.test(text.slice(Math.max(0, i - 2), i))) open++;
+        if (text[i] !== ")") continue;
+        if (open) { open--; continue; }
+        const numbered = /(?:^|\s)\d{1,3}$/.test(text.slice(Math.max(0, i - 4), i)) && text[i + 1] !== ")"
+            && (i < text.length - 1 || /^\d+\)$/.test(text));
+        if (!numbered) return true;
+    }
+    return false;
+}
+
+/** Чи є в повідомленні емоція: стікер, GIF, емодзі, «!» або дужка-усмішка. */
+export function emotional(m: Message): boolean {
+    if (m.type === "sticker" || m.type === "animation") return true;
+    const text = withoutLinks(m.text);
+    return text.includes("!") || emojis(text).length > 0 || smiles(text);
+}
+
+export interface Writing { words: number; chars: number; textMessages: number; questions: number; exclamations: number; }
+
+export function writing(messages: Message[], authors: string[]): Writing[] {
+    const result = authors.map(() => ({ words: 0, chars: 0, textMessages: 0, questions: 0, exclamations: 0 }));
+    for (const m of messages) {
+        const i = authors.indexOf(m.author);
+        if (i < 0 || !m.text || m.forwarded) continue;
+        const text = withoutLinks(m.text);
+        result[i].words += (text.match(WORD) || []).length;
+        result[i].chars += [...text].length;
+        result[i].textMessages++;
+        if (text.includes("?")) result[i].questions++;
+        if (text.includes("!")) result[i].exclamations++;
+    }
+    return result;
+}
+
+export const KINDS = ["Текст", "Голосові", "Стікери", "Фото", "Інше"];
+const KIND_INDEX: Record<string, number> = { text: 0, voice_message: 1, sticker: 2, photo: 3 };
+
+/** [автор][місяць 0..11][вид] = кількість */
+export function monthlyKinds(messages: Message[], authors: string[]): number[][][] {
+    const result = authors.map(() => Array.from({ length: 12 }, () => KINDS.map(() => 0)));
+    for (const m of messages) {
+        const i = authors.indexOf(m.author);
+        if (i >= 0) result[i][new Date(m.day * 86400000).getUTCMonth()][KIND_INDEX[m.type] ?? 4]++;
+    }
+    return result;
+}
+
+/** 129 -> "02:09", 3729 -> "1:02:09" */
+export function mmss(seconds: number): string {
+    const total = Math.round(seconds), h = Math.floor(total / 3600);
+    const two = (n: number) => String(n).padStart(2, "0");
+    return (h ? h + ":" : "") + two(Math.floor(total / 60) % 60) + ":" + two(total % 60);
+}
+
+/**
+ * Для кожного дня: хто першим написав зранку (05:00–12:00) і хто останнім увечері/вночі (21:00–05:00).
+ * messages — весь чат: вечір 31 грудня може закінчитися вже 1 січня.
+ */
+export function dayEnds(messages: Message[], authors: string[], year?: number) {
+    const first = new Map<number, [number, number]>(), last = new Map<number, [number, number]>();
+    for (const m of messages) {       // повідомлення вже впорядковані за часом
+        const i = authors.indexOf(m.author);
+        if (i < 0) continue;
+        const hour = m.seconds / 3600;
+        if (hour >= 5 && hour < 12 && !first.has(m.day)) first.set(m.day, [i, m.seconds]);
+        if (hour >= 21) last.set(m.day, [i, m.seconds]);
+        if (hour < 5) last.set(m.day - 1, [i, m.seconds]);   // ніч належить попередньому вечору
+    }
+    [first, last].forEach(map => [...map.keys()].forEach(day => { if (!inYear(day, year)) map.delete(day); }));
+    return { first, last };
+}
+
+/** [день тижня, пн=0][година] = кількість повідомлень; who = -1 для всіх */
+export function weekGrid(messages: Message[], authors: string[], who: number): number[][] {
+    const grid = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+    for (const m of messages) {
+        if (who >= 0 && authors.indexOf(m.author) !== who) continue;
+        grid[((m.day + 3) % 7 + 7) % 7][Math.floor(m.seconds / 3600)]++;
+    }
+    return grid;
+}
+
+/** Серії повідомлень, у яких пауза між сусідніми не перевищує maxGap секунд. */
+function series(messages: Message[], maxGap: number): Message[][] {
+    const result: Message[][] = [];
+    let run: Message[] = [];
+    for (const m of messages) {
+        if (run.length && absolute(m) - absolute(run[run.length - 1]) > maxGap) { result.push(run); run = []; }
+        run.push(m);
+    }
+    if (run.length) result.push(run);
+    return result;
+}
+
+/** Розмова, а не монолог: щонайменше 3 повідомлення щонайменше двох авторів. */
+const isDialog = (run: Message[]): boolean => run.length >= 3 && new Set(run.map(m => m.author)).size >= 2;
+
+export const LIVE_GAP = 300;   // секунд: пауза, більша за яку розриває живий діалог
+export interface Dialog { start: Message; count: number; seconds: number; }
+
+/**
+ * Живий діалог: розмова, де пауза між сусідніми повідомленнями не перевищує maxGap.
+ * Тривалість діалогу = від першого до останнього повідомлення.
+ * messages — весь чат. Діалог належить року, у якому почався, а його час — тим дням, коли він тривав,
+ * з поділом рівно опівночі. seconds — час саме у вибраному році.
+ */
+export function liveDialogs(messages: Message[], maxGap = LIVE_GAP, year?: number) {
+    const dialogs: Dialog[] = [], perDay = new Map<number, number>();
+    for (const run of series(messages, maxGap)) {
+        if (!isDialog(run)) continue;
+        const from = absolute(run[0]), to = absolute(run[run.length - 1]);
+        if (inYear(run[0].day, year)) dialogs.push({ start: run[0], count: run.length, seconds: to - from });
+        for (let day = run[0].day; day * 86400 < to; day++) {
+            const seconds = Math.min(to, (day + 1) * 86400) - Math.max(from, day * 86400);
+            if (inYear(day, year)) perDay.set(day, (perDay.get(day) || 0) + seconds);
+        }
+    }
+    return { dialogs, perDay, seconds: [...perDay.values()].reduce((sum, s) => sum + s, 0) };
+}
+
+export const NIGHT_GAP = 1800;   // секунд
+export const NIGHT_END = 5 * 3600;
+export interface NightPart { from: number; to: number; }     // секунди від півночі
+export interface Night { day: number; parts: NightPart[]; first: Message; last: Message; count: number; seconds: number; }
+
+/**
+ * Безсонна ніч дати day: розмова (пауза до maxGap) у проміжку 00:00–05:00 цієї дати.
+ * У проміжку має бути щонайменше 3 повідомлення двох авторів. Якщо розмова почалася до півночі,
+ * відлік іде від 00:00; якщо триває після 05:00, він закінчується о 05:00.
+ * Кілька розмов однієї дати складаються в одну ніч. messages — весь чат.
+ */
+export function nights(messages: Message[], maxGap = NIGHT_GAP, year?: number): Night[] {
+    const result = new Map<number, Night>();
+    for (const run of series(messages, maxGap)) {
+        const start = run[0], end = run[run.length - 1];
+        for (let day = start.day; day <= end.day; day++) {
+            if (!inYear(day, year)) continue;
+            const inside = run.filter(m => m.day === day && m.seconds < NIGHT_END);
+            if (!isDialog(inside)) continue;
+            const first = inside[0], last = inside[inside.length - 1];
+            const part = {
+                from: start.day < day ? 0 : first.seconds,
+                to: end.day > day || end.seconds >= NIGHT_END ? NIGHT_END : last.seconds
+            };
+            const night = result.get(day) || { day, parts: [], first, last, count: 0, seconds: 0 };
+            night.parts.push(part);
+            night.last = last;
+            night.count += inside.length;
+            night.seconds += part.to - part.from;
+            result.set(day, night);
+        }
+    }
+    return [...result.values()];
+}
+
+export interface Trait { key: string; icon: string; name: string; hint: string; raw: number[]; score: number[]; show: string[]; }
+
+/**
+ * Риси характеру: для кожного показника «бал» = частка від лідера (100 = лідер).
+ * messages — весь чат за часом; серія поспіль належить року, у якому почалася.
+ */
+export function traits(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Trait[] {
+    const rows = messages.filter(m => authors.indexOf(m.author) >= 0);
+    const n = authors.length, zeros = () => new Array<number>(n).fill(0);
+    const total = zeros(), chars = zeros(), texts = zeros(), emotions = zeros(), own = zeros(), night = zeros(), voices = zeros();
+    const runs = zeros(), runLength = zeros(), activeDays = authors.map(() => new Set<number>());
+    let previous = "", counted = false, first = 0, last = -1;
+    for (const m of rows) {
+        const i = authors.indexOf(m.author);
+        if (m.author !== previous) {
+            previous = m.author;
+            counted = inYear(m.day, year);
+            if (counted) runs[i]++;
+        }
+        if (counted) runLength[i]++;
+        if (!inYear(m.day, year)) continue;
+        if (last < 0) first = m.day;
+        last = m.day;
+        total[i]++;
+        activeDays[i].add(m.day);
+        if (m.seconds >= 22 * 3600 || m.seconds < 5 * 3600) night[i]++;
+        if (m.type === "voice_message" || m.type === "video_message") voices[i]++;
+        if (m.forwarded) continue;       // далі лише те, що людина написала сама
+        own[i]++;
+        if (emotional(m)) emotions[i]++;
+        if (m.type === "text") {
+            texts[i]++;
+            chars[i] += [...m.text].length;
+        }
+    }
+    const span = last - first + 1;
+    const data = pingPong(rows, authors, pauseHours, year);
+    const speed = data.replies.map(times => times.length ? median(times) : NaN);
+    const safe = (a: number, b: number) => b ? a / b : 0;
+    const pct = (v: number) => v.toFixed(0) + "%";
+    const high = (raw: number[]) => { const max = Math.max(...raw, 0); return raw.map(v => max ? 100 * v / max : 0); };
+    const result: Trait[] = [];
+    const add = (key: string, icon: string, name: string, hint: string, raw: number[], show: (v: number) => string, score?: number[]) =>
+        result.push({ key, icon, name, hint, raw, score: score || high(raw), show: raw.map(show) });
+
+    add("talk", "💬", "Балакучість", "Скільки всього повідомлень написано", total, v => v + " повід.");
+    add("long", "📜", "Розлогість", "Середня довжина власного текстового повідомлення", authors.map((_, i) => safe(chars[i], texts[i])), v => v.toFixed(0) + " знаків");
+    add("feel", "🥰", "Емоційність", "Скільки зі 100 власних повідомлень мають емодзі, «!», дужку-усмішку, стікер або GIF", authors.map((_, i) => 100 * safe(emotions[i], own[i])), v => v.toFixed(0) + " на 100");
+    add("owl", "🦉", "Не сонливість", "Частка повідомлень, написаних з 22:00 до 05:00", authors.map((_, i) => 100 * safe(night[i], total[i])), pct);
+    add("voice", "🎙️", "Голосистість", "Частка голосових і кружечків серед усіх повідомлень", authors.map((_, i) => 100 * safe(voices[i], total[i])), pct);
+    add("lead", "🚀", "Ініціативність", "Скільки розмов розпочато після паузи понад " + pauseHours + " год", data.starts, v => v + " розмов");
+    const fast = speed.map(v => isNaN(v) ? 0 : v);
+    const quickest = Math.min(...fast.filter(v => v > 0));
+    add("fast", "⚡", "Швидкість відповіді", "Медіана часу відповіді на повідомлення співрозмовника (швидше — більше)", fast,
+        v => v ? mmss(Math.round(v)) : "—", fast.map(v => v > 0 ? 100 * quickest / v : 0));
+    add("burst", "🔥", "Серійність", "Скільки повідомлень поспіль у середньому, перш ніж відповість інший", authors.map((_, i) => safe(runLength[i], runs[i])), v => v.toFixed(1) + " поспіль");
+    add("quiet", "🌙", "Відлюдкуватість", "Скільки днів без жодного повідомлення від цієї людини", authors.map((_, i) => span - activeDays[i].size), v => v + " днів");
+    return result;
+}

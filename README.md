@@ -37,9 +37,17 @@
 - Суми за `duration_seconds` тепер містять і дзвінки. Якщо потрібні лише голосові, фільтруй за `type`.
 - Фільтри за конкретним емодзі (наприклад, ❤) вибери ще раз: запис емодзі міг змінитися.
 
+## Візуал «Наш рік у чаті»
+
+Власний візуал Power BI для таблиці `messages`.
+
+- `NashRikUChati.pbiviz`: готовий файл для імпорту в Power BI Desktop.
+- `chatStory/`: код візуалу, автотести й опис екранів та розрахунків ([README](chatStory/README.md)).
+- `NashRikUChati-source.zip`: той самий код архівом.
+
 ## Тести
 
-`python -m unittest discover -s tests`
+Скрипт: `python -m unittest discover -s tests`. Візуал: `npm install` і `npm test` у папці `chatStory`.
 
 ## Приватність
 

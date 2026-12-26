@@ -1,0 +1,166 @@
+{
+  "dataRoles": [
+    {
+      "name": "messageId",
+      "displayName": "message_id",
+      "kind": "Grouping"
+    },
+    {
+      "name": "date",
+      "displayName": "date",
+      "kind": "Grouping"
+    },
+    {
+      "name": "time",
+      "displayName": "time",
+      "kind": "Grouping"
+    },
+    {
+      "name": "author",
+      "displayName": "author",
+      "kind": "Grouping"
+    },
+    {
+      "name": "type",
+      "displayName": "type",
+      "kind": "Grouping"
+    },
+    {
+      "name": "duration",
+      "displayName": "duration_seconds",
+      "kind": "Grouping"
+    },
+    {
+      "name": "text",
+      "displayName": "text",
+      "kind": "Grouping"
+    },
+    {
+      "name": "forwarded",
+      "displayName": "is_forwarded (необов'язково)",
+      "kind": "Grouping"
+    },
+    {
+      "name": "sticker",
+      "displayName": "sticker_emoji (необов'язково)",
+      "kind": "Grouping"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "conditions": [
+        {
+          "messageId": {
+            "max": 1
+          },
+          "date": {
+            "max": 1
+          },
+          "time": {
+            "max": 1
+          },
+          "author": {
+            "max": 1
+          },
+          "type": {
+            "max": 1
+          },
+          "duration": {
+            "max": 1
+          },
+          "text": {
+            "max": 1
+          },
+          "forwarded": {
+            "max": 1
+          },
+          "sticker": {
+            "max": 1
+          }
+        }
+      ],
+      "table": {
+        "rows": {
+          "select": [
+            {
+              "for": {
+                "in": "messageId"
+              }
+            },
+            {
+              "for": {
+                "in": "date"
+              }
+            },
+            {
+              "for": {
+                "in": "time"
+              }
+            },
+            {
+              "for": {
+                "in": "author"
+              }
+            },
+            {
+              "for": {
+                "in": "type"
+              }
+            },
+            {
+              "for": {
+                "in": "duration"
+              }
+            },
+            {
+              "for": {
+                "in": "text"
+              }
+            },
+            {
+              "for": {
+                "in": "forwarded"
+              }
+            },
+            {
+              "for": {
+                "in": "sticker"
+              }
+            }
+          ],
+          "dataReductionAlgorithm": {
+            "window": {
+              "count": 30000
+            }
+          }
+        }
+      }
+    }
+  ],
+  "privileges": [],
+  "objects": {
+    "settings": {
+      "displayName": "Налаштування розрахунків",
+      "properties": {
+        "liveGap": {
+          "displayName": "Живий діалог: пауза, хв",
+          "type": {
+            "numeric": true
+          }
+        },
+        "pauseHours": {
+          "displayName": "Нова розмова після паузи, год",
+          "type": {
+            "numeric": true
+          }
+        },
+        "pageChars": {
+          "displayName": "Символів на сторінці книги",
+          "type": {
+            "numeric": true
+          }
+        }
+      }
+    }
+  }
+}
