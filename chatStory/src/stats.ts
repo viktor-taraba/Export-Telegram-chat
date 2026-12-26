@@ -186,6 +186,35 @@ export function weeks(messages: Message[], authors: string[], year: number, [fir
     return result;
 }
 
+export interface Month { size: number; known: number; total: number; counts: number[]; }     // counts: автори й, останньою, решта людей
+
+/** 12 місяців року: size — днів у місяці, known — скільки з них у межах даних. messages — повідомлення цього року. */
+export function months(messages: Message[], authors: string[], year: number, [firstKnown, lastKnown]: Bounds): Month[] {
+    const result = Array.from({ length: 12 }, (_, m): Month => {
+        const from = Date.UTC(year, m, 1) / 86400000, to = Date.UTC(year, m + 1, 1) / 86400000 - 1;
+        return { size: to - from + 1, known: Math.max(0, Math.min(to, lastKnown) - Math.max(from, firstKnown) + 1),
+            total: 0, counts: new Array<number>(authors.length + 1).fill(0) };
+    });
+    for (const m of messages) {
+        const month = result[new Date(m.day * 86400000).getUTCMonth()], i = authors.indexOf(m.author);
+        month.total++;
+        month.counts[i < 0 ? authors.length : i]++;
+    }
+    return result;
+}
+
+/** Ділить parts частин пропорційно до counts. Хто має хоч щось, отримує щонайменше одну; сума завжди parts (якщо counts не всі нулі). */
+export function split(counts: number[], parts: number): number[] {
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (!total) return counts.map(() => 0);
+    const exact = counts.map(n => parts * n / total), result = exact.map((e, i) => counts[i] ? Math.max(1, Math.floor(e)) : 0);
+    for (let rest = parts - result.reduce((a, b) => a + b, 0); rest; rest -= Math.sign(rest)) {
+        const gaps = exact.map((e, i) => counts[i] && (rest > 0 || result[i] > 1) ? (e - result[i]) * Math.sign(rest) : -Infinity);
+        result[gaps.indexOf(Math.max(...gaps))] += Math.sign(rest);
+    }
+    return result;
+}
+
 /** Місце дати в році з 366 днів: 1 березня має той самий номер (60) і в звичайному, і у високосному році. */
 export const LEAP = 2024;
 export const slotOf = (day: number): number => {
