@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, weeks, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, split, weeks, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -15,6 +15,7 @@ const EVEN = "#c9a24a";
 const NOW = "#f2c66b";          // вибраний рік, як на кнопці року
 const OTHERS = "#aab8cc";      // повідомлення всіх, крім двох головних авторів
 const MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
+const MONTHS_LONG = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
 const ROLES = ["messageId", "date", "time", "author", "type", "duration", "text"];
 const OPTIONAL = ["forwarded", "sticker"];     // без цих полів візуал теж працює
 type SettingName = "liveGap" | "pauseHours" | "pageChars";
@@ -24,7 +25,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -241,7 +242,7 @@ export class Visual implements IVisual {
             html(item, "b", "", name);
         };
         if (SCREENS[this.screen] === "Ялинка") extra(EVEN, "порівну");
-        if (SCREENS[this.screen] === "Зоряне небо" && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
+        if (["Зоряне небо", "Салют року"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
         html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
 
         if (this.cut) html(this.root, "div", "warning",
@@ -251,7 +252,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1117,6 +1118,73 @@ export class Visual implements IVisual {
                 : late.length ? `Відсоток не рахуємо: дані за ${late[0].year} рік починаються лише з ${dayMonth(late[0].values.findIndex(v => v !== null))}`
                     : compare());
         this.notes(root, 440, ["Лінія росте на кількість повідомлень за день і закінчується там, де закінчуються дані."]);
+    }
+
+    // ---------- Салют року ----------
+    private salute(parent: Element, messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const list = months(messages, authors, this.year, this.bounds), max = Math.max(1, ...list.map(m => m.total));
+        const root = this.canvas(parent, 800, 480), most = 54;
+        root.setAttribute("preserveAspectRatio", "xMidYMax meet");
+        root.setAttribute("style", "overflow: visible");          // місто тягнеться на всю ширину екрана
+        this.town(root, 428);
+        const show = (n: number) => n.toLocaleString("uk-UA");
+        const words = (n: number) => `${show(n)} ${plural(n, "повідомлення", "повідомлення", "повідомлень")}`;
+
+        list.forEach((m, k) => {
+            const cx = 80 + k % 6 * 128, cy = (k < 6 ? 94 : 250) + k % 2 * 22;
+            if (m.total) {
+                // площа залпу пропорційна кількості повідомлень; найменший залп лишаємо помітним
+                const r = Math.max(8, most * Math.sqrt(m.total / max)), rays = Math.round(10 + 16 * r / most);
+                let ray = 0;
+                split(m.counts, rays).forEach((n, i) => {
+                    let lines = "", dots = "";
+                    for (const end = ray + n; ray < end; ray++) {
+                        const turn = (ray + 0.5) / rays, long = r * (ray % 2 ? 1 : 0.72);
+                        const [x1, y1] = polar(cx, cy, long * 0.28, turn), [x2, y2] = polar(cx, cy, long, turn);
+                        lines += `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+                        dots += `M${x2.toFixed(1)} ${y2.toFixed(1)}h0`;
+                    }
+                    if (!n) return;
+                    const stroke = i < authors.length ? COLORS[i] : OTHERS, size = 0.45 + 0.55 * r / most;
+                    svg(root, "path", { d: lines, stroke, "stroke-width": (2.6 * size).toFixed(2), class: "rays" });
+                    svg(root, "path", { d: dots, stroke, "stroke-width": (7 * size).toFixed(2), class: "sparks" });
+                });
+                svg(root, "circle", { cx, cy, r: Math.min(5, r * 0.3).toFixed(1), class: "core" });
+            } else (m.known ? ["без", "повідомлень"] : ["поза", "даними"]).forEach((line, i) =>
+                svg(root, "text", { x: cx, y: cy + i * 18, "text-anchor": "middle", class: "note silent" }, line));
+            const label = svg(root, "text", { x: cx, y: cy + most + 20, "text-anchor": "middle", class: "note" }, MONTHS[k]);
+            if (m.total) svg(label, "tspan", { class: "count" }, " " + show(m.total));
+            const spot = svg(root, "circle", { cx, cy, r: most + 6, fill: "transparent", class: "column" });
+            this.hover(spot, [`${MONTHS_LONG[k]} ${this.year}`, ...(!m.known ? [OUTSIDE_TEXT] : [
+                `Повідомлень: ${show(m.total)}`,
+                ...(m.total ? [...authors, "Інші"].map((a, i) => `${a}: ${show(m.counts[i])} (${(100 * m.counts[i] / m.total).toFixed(0)}%)`)
+                    .filter((_, i) => i < authors.length || m.counts[i]) : []),
+                ...(m.known < m.size ? [`Неповний місяць, днів із даними: ${m.known} з ${m.size}`] : [])])]);
+        });
+
+        const best = list.map((_, k) => k).filter(k => list[k].total === max), names = best.map(k => MONTHS_LONG[k].toLowerCase()).join(", ");
+        this.head(root, 24, best.length > 3 ? `Найгучніших місяців: ${best.length}, у кожному ${words(max)}`
+            : `${best.length > 1 ? "Найгучніші місяці" : "Найгучніший місяць"}: ${names}, ${words(max)}`);
+        const partial = MONTHS.filter((_, k) => list[k].known && list[k].known < list[k].size);
+        this.notes(root, 454, ["Один залп — один місяць: що більший, то більше повідомлень. Кольори променів — частка кожного.",
+            ...(partial.length ? [`Дані не за весь місяць: ${partial.join(", ")}.`] : [])]);
+    }
+
+    /** Нічне місто під салютом, лише для краси. ground — рівень землі. */
+    private town(root: SVGElement, ground: number) {
+        let walls = "", windows = "";
+        for (let x = -700, k = 0; x < 1500; k++) {
+            const width = 44 + 48 * noise(k, 3), height = 24 + 36 * noise(k, 4), top0 = ground - height;
+            walls += `M${x.toFixed(1)} ${ground}V${top0.toFixed(1)}h${(width + 0.5).toFixed(1)}V${ground}Z`;
+            for (let wx = 9, n = 0; wx < width - 12; wx += 13)
+                for (let wy = 9; wy < height - 12; wy += 14, n++)
+                    if (noise(k * 40 + n, 5) < 0.4) windows += `M${(x + wx).toFixed(1)} ${(top0 + wy).toFixed(1)}h6v8h-6Z`;
+            x += width;
+        }
+        svg(root, "path", { d: walls, class: "walls" });
+        svg(root, "path", { d: windows, class: "windows" });
+        svg(root, "path", { d: `M-3000 ${ground - 2}H3000V${ground + 8}H-3000Z`, class: "drift" });
     }
 
     // ---------- Випадковий спогад ----------
