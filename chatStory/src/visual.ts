@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -28,8 +28,10 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 ];
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
+const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
+const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
     sticker: ["🧩", "Стікер", "#9085e9"], photo: ["🖼️", "Фото", "#199e70"],
@@ -264,7 +266,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1582,11 +1584,7 @@ export class Visual implements IVisual {
         root.setAttribute("style", "overflow: visible");          // ліс унизу тягнеться на всю ширину екрана
         const span = 86400 - EVENING_START + NIGHT_END, midnight = 86400 - EVENING_START;
         const xOf = (n: number) => left + n * step, yOf = (late: number) => bottom - (bottom - top0) * late / span;
-        [1.6, 2.6, 4].forEach((size, i) => {
-            let stars = "";
-            for (let k = i; k < 150; k += 3) stars += `M${(-700 + 2200 * noise(k, 41)).toFixed(1)} ${(6 + 300 * noise(k, 43)).toFixed(1)}h0`;
-            svg(root, "path", { d: stars, "stroke-width": size, class: "far-stars" });
-        });
+        this.farStars(root, 300);
         this.shadeOutside(root, xOf, top0, bottom);
         [0, 3, 6, 8].forEach(h => {
             const y = yOf(h * 3600);
@@ -1657,6 +1655,38 @@ export class Visual implements IVisual {
         this.notes(root, 464, ["Білі цятки — останнє повідомлення кожного вечора, з 21:00 до 05:00. Завіса — середнє сусідніх днів."]);
     }
 
+    /** Далекі зірки на всю ширину екрана до глибини depth, лише для краси. */
+    private farStars(root: SVGElement, depth: number) {
+        [1.6, 2.6, 4].forEach((size, i) => {
+            let stars = "";
+            for (let k = i; k < 150; k += 3) stars += `M${(-700 + 2200 * noise(k, 41)).toFixed(1)} ${(6 + depth * noise(k, 43)).toFixed(1)}h0`;
+            svg(root, "path", { d: stars, "stroke-width": size, class: "far-stars" });
+        });
+    }
+
+    /** Вертикальний перехід кольорів від y1 до y2: [місце 0..1, колір, прозорість]. Повертає значення для fill. */
+    private fade(root: SVGElement, id: string, y1: number, y2: number, stops: [number, string, number][]): string {
+        const shade = svg(svg(root, "defs"), "linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: y1.toFixed(1), y2: y2.toFixed(1) });
+        stops.forEach(([offset, color, opacity]) => svg(shade, "stop", { offset, "stop-color": color, "stop-opacity": opacity }));
+        return `url(#${id})`;
+    }
+
+    /** Світний контур: широкий тьмяний слід, вужчий яскравіший і тонка біла лінія. */
+    private crest(root: SVGElement, line: string, color: string) {
+        [[12, 0.12], [6, 0.24]].forEach(([wide, opacity]) => svg(root, "path", { d: line, stroke: color, "stroke-width": wide, opacity, class: "crest" }));
+        svg(root, "path", { d: line, stroke: "#ffffff", "stroke-width": 1.7, opacity: 0.8, class: "crest" });
+    }
+
+    /** Тонкі промені світла від контуру points углиб, до рівня base. Довжина випадкова, лише для краси. */
+    private streaks(root: SVGElement, points: [number, number][], base: number, salt: number) {
+        const light = ["", "", ""];
+        points.forEach(([x, y], k) => {
+            if (noise(k, salt) > 0.5) return;
+            light[k % 3] += `M${x.toFixed(1)} ${y.toFixed(1)}V${(y + (base - y) * (0.25 + 0.6 * noise(k, salt + 1))).toFixed(1)}`;
+        });
+        light.forEach((d, i) => svg(root, "path", { d, opacity: 0.07 + 0.05 * i, class: "streaks" }));
+    }
+
     /** Темний ліс під сяйвом, лише для краси. ground — рівень землі. */
     private forest(root: SVGElement, ground: number) {
         let trees = `M-3000 ${ground - 5}H3000V${ground + 4}H-3000Z`;
@@ -1665,6 +1695,64 @@ export class Visual implements IVisual {
             trees += `M${(x - 7).toFixed(1)} ${ground}L${x.toFixed(1)} ${(ground - height).toFixed(1)}L${(x + 7).toFixed(1)} ${ground}Z`;
         }
         svg(root, "path", { d: trees, class: "forest" });
+    }
+
+    // ---------- Гори в тумані ----------
+    private mist(parent: Element, messages: Message[], authors: string[]) {
+        const list = around(this.messages, this.year, this.bounds, MIST_REACH, DAY_PARTS.length, m => dayPart(m.seconds));
+        const root = this.canvas(parent, 800, 480), left = 112, right = 790, top0 = 74, bottom = 398, [first, size] = yearSpan(this.year);
+        const xOf = (n: number) => left + (right - left) * n / size, show = (n: number) => n.toLocaleString("uk-UA");
+        const hoursOf = ({ from, to }: { from: number; to: number }) => `${clock(from * 3600)}–${clock(to * 3600)}`;
+        this.farStars(root, 170);
+        svg(root, "circle", { cx: 744, cy: 100, r: 21, class: "moon" });
+        this.shadeOutside(root, xOf, top0, bottom);
+
+        // Висота — повідомлень на день, масштаб у всіх хребтів спільний. Хребти стоять один перед одним, тож підніжжя розсуваємо
+        // рівно настільки, щоб ближчий гребінь ніде не піднявся вище за дальший: тоді всі чотири лінії видно весь рік
+        const heights = DAY_PARTS.map((_, i) => list.map(a => a.mean[i]));
+        const room = heights.map((own, i) => i ? Math.max(...own.map((v, k) => v - heights[i - 1][k])) : Math.max(...own));
+        const gaps = (unit: number) => room.map((v, i) => i ? Math.max(46, 20 + unit * v) : unit * v);
+        let low = 0, high = (bottom - top0) / Math.max(1e-9, ...heights.flat());
+        for (let step = 0; step < 40; step++) {
+            const unit = (low + high) / 2;
+            if (gaps(unit).reduce((a, b) => a + b, 0) <= bottom - top0) low = unit; else high = unit;
+        }
+        const drops = gaps(low), full = drops.reduce((a, b) => a + b, 0);
+        let base = bottom - full;
+        DAY_PARTS.forEach((part, i) => {
+            base += drops[i];
+            const [light, deep] = RIDGES[i], last = i === DAY_PARTS.length - 1, foot = last ? base : base + drops[i + 1];
+            const points = list.map((a, k): [number, number] => [xOf(a.day - first + 0.5), base - low * heights[i][k]]);
+            // крайні дні тягнемо до краю даних, щоб хребет не обривався посеред дня
+            const edge: [number, number][] = [[xOf(list[0].day - first), points[0][1]], ...points, [xOf(list[list.length - 1].day + 1 - first), points[points.length - 1][1]]];
+            const line = "M" + edge.map(p => p.map(v => v.toFixed(1)).join(" ")).join("L"), peak = Math.min(...points.map(p => p[1]));
+            const slope = Math.min(0.95, (base - peak) / (foot - peak));
+            svg(root, "path", { d: `${line}V${foot.toFixed(1)}H${edge[0][0].toFixed(1)}Z`, class: "slope",
+                fill: this.fade(root, "mist" + i, peak, foot, last ? [[0, light, 1], [1, deep, 1]] : [[0, light, 1], [slope, deep, 0.75], [1, deep, 0]]) });
+            this.streaks(root, points, base, 61 + 2 * i);
+            svg(root, "line", { x1: left, x2: right, y1: base.toFixed(1), y2: base.toFixed(1), class: "foot" });
+            this.crest(root, line, light);
+            svg(root, "text", { x: left - 10, y: (base - 18).toFixed(1), "text-anchor": "end", style: `fill:${light}`, class: "part" }, part.name);
+            svg(root, "text", { x: left - 10, y: (base - 1).toFixed(1), "text-anchor": "end", class: "note" }, hoursOf(part));
+        });
+
+        list.forEach(a => {
+            const spot = svg(root, "rect", { x: xOf(a.day - first), y: top0, width: xOf(1) - left, height: bottom - top0, fill: "transparent", class: "column" });
+            const total = Math.max(1, a.counts.reduce((x, y) => x + y, 0)), length = a.to - a.from + 1;
+            this.hover(spot, [date(a.day), `Разом за ${length} ${plural(length, "день", "дні", "днів")} навколо:`,
+                ...DAY_PARTS.map((part, i) => `${part.name} (${hoursOf(part)}): ${show(a.counts[i])} (${(100 * a.counts[i] / total).toFixed(0)}%)`)]);
+        });
+        this.monthAxis(root, bottom + 24, xOf);
+
+        const sums = DAY_PARTS.map(() => 0), night = months(messages.filter(m => !dayPart(m.seconds)), authors, this.year, this.bounds).map(m => m.total);
+        messages.forEach(m => sums[dayPart(m.seconds)]++);
+        const most = Math.max(...sums), leaders = DAY_PARTS.filter((_, i) => sums[i] === most).map(part => part.name), dark = Math.max(...night);
+        const share = split(sums, 100);
+        this.head(root, 26, leaders.length > 1 ? `Порівну: ${leaders.join(", ")}` : `Ваша пора — ${leaders[0]}: ${share[sums.indexOf(most)]}% повідомлень`);
+        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, DAY_PARTS.map((part, i) => `${part.name} ${share[i]}%`).join(", ")
+            + (dark ? `. Найбільше нічних: ${MONTHS_LONG[night.indexOf(dark)].toLowerCase()}, ${show(dark)}` : ""));
+        this.notes(root, 446, ["Висота — повідомлень на день, у середньому за три тижні навколо; масштаб спільний.",
+            "Кожен хребет росте від свого підніжжя, позначеного пунктиром."]);
     }
 
     // ---------- Чек року ----------
