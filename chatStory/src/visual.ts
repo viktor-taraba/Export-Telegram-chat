@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -35,6 +35,7 @@ const MIST_REACH = 10;          // «Гори в тумані»: стільки 
 const SHORES: [string, string, string][] = [["#ffc2a8", "#e8736c", "#5b2b4a"], ["#a8d8ff", "#5aa2ee", "#1f3f74"]];     // від гребеня до води: берег першого автора й відображення другого
 const GALAXY_STARS = 6000;          // «Дві галактики»: стільки зірок в одній галактиці щонайбільше
 const LAKE_REACH = 2;          // «Озеро»: стільки днів до і після згладжує лінію
+const POURS = ["За кількістю повідомлень", "За тривалістю голосових", "Текст і голос разом"];      // «Тост року»: що показує рівень у келиху
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
     sticker: ["🧩", "Стікер", "#9085e9"], photo: ["🖼️", "Фото", "#199e70"],
@@ -115,6 +116,7 @@ export class Visual implements IVisual {
     private messages: Message[] = [];
     private records: Message[] = [];
     private who = -1;
+    private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
     private picked: Message | null = null;
     private pastDay = "";
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
@@ -1240,11 +1242,15 @@ export class Visual implements IVisual {
 
     // ---------- Тост року ----------
     private toast(parent: Element, messages: Message[], authors: string[]) {
-        this.snow(parent as HTMLElement);
-        const counts = authors.map(a => messages.filter(m => m.author === a).length), total = messages.length;
-        const max = Math.max(1, ...counts), others = total - counts.reduce((a, b) => a + b, 0), alone = authors.length < 2;
-        const show = (n: number) => n.toLocaleString("uk-UA"), share = (n: number) => `${(100 * n / total).toFixed(0)}%`;
-        const root = this.canvas(parent, 800, 480);
+        const controls = html(parent, "div", "controls"), wrap = html(parent, "div", "snowwrap");
+        POURS.forEach((name, i) => {
+            html(controls, "button", i === this.pour ? "on" : "", name).onclick = () => { this.pour = i; this.render(); };
+        });
+        const all = talk(messages, authors), values = all.map(t => [t.count, t.voice, t.text + t.voice][this.pour]);
+        const counts = values.slice(0, authors.length), others = values[authors.length], total = values.reduce((a, b) => a + b, 0);
+        const max = Math.max(...counts) || 1, alone = authors.length < 2, timed = this.pour > 0;
+        const show = (n: number) => timed ? length(n) : n.toLocaleString("uk-UA"), share = (n: number) => `${(100 * n / (total || 1)).toFixed(0)}%`;
+        const root = this.canvas(wrap, 800, 500);
         // келих у власних координатах: x = 0 — вісь, вино стоїть між bottom і full, вінця — rim
         const rim = 0, full = 18, bottom = 226, foot = 310;
         const half = (y: number) => {                      // півширина келиха на висоті y; дно заокруглене
@@ -1263,7 +1269,7 @@ export class Visual implements IVisual {
         authors.forEach((author, i) => {
             const cx = alone ? 400 : i ? 486 : 314, tilt = alone ? 0 : i ? -9 : 9;
             const glass = svg(root, "g", { transform: `translate(${cx} 102) rotate(${tilt} 0 ${foot})` });
-            // рівень рахуємо від дна, тож висота вина прямо пропорційна кількості повідомлень
+            // рівень рахуємо від дна, тож висота вина прямо пропорційна тому, що вибрано кнопкою
             const depth = counts[i] ? Math.max(3, (bottom - full) * counts[i] / max) : 0, level = bottom - depth;
             if (depth) {
                 svg(glass, "path", { d: outline(level) + "Z", fill: COLORS[i], class: "wine" });
@@ -1278,13 +1284,16 @@ export class Visual implements IVisual {
             }
             svg(glass, "path", { d: outline(rim), class: "glass" });
             svg(glass, "path", { d: `M0 ${bottom}V${foot - 2}M-36 ${foot}H36`, class: "glass" });
-            const lines = [author, `Повідомлень: ${show(counts[i])} (${share(counts[i])})`,
+            const lines = [author, `${["Повідомлень", "Голосовими", "Разом"][this.pour]}: ${show(counts[i])} (${share(counts[i])})`,
+                ...(this.pour === 2 ? [`Текст уголос: ${show(all[i].text)}`, `Голосові: ${show(all[i].voice)}`] : []),
                 ...(alone || counts[i] === max ? [] : [`На ${show(max - counts[i])} менше, ніж ${authors[1 - i]}`])];
             this.hover(svg(glass, "path", { d: `M-40 ${rim}H40L24 ${foot}H-24Z`, fill: "transparent", class: "column" }), lines);
             const x = alone ? 560 : i ? 662 : 138, anchor = { x, "text-anchor": "middle" };
-            const number = svg(root, "text", { ...anchor, y: 236, class: "score", style: `fill: ${COLORS[i]}` }, show(counts[i]));
+            const number = svg(root, "text", { ...anchor, y: 236, class: "score", style: `fill: ${COLORS[i]}; font-size: ${Math.min(44, Math.floor(390 / show(counts[i]).length))}px` }, show(counts[i]));
             svg(root, "text", { ...anchor, y: 268, class: "label" }, brief(author));
-            svg(root, "text", { ...anchor, y: 292, class: "note" }, `${share(counts[i])} повідомлень`);
+            svg(root, "text", { ...anchor, y: 292, class: "note" }, `${share(counts[i])} ${["повідомлень", "часу голосових", "усього часу"][this.pour]}`);
+            if (this.pour === 2) [`текст ${show(all[i].text)}`, `голос ${show(all[i].voice)}`].forEach((line, k) =>
+                svg(root, "text", { ...anchor, y: 318 + k * 20, class: "note" }, line));
             this.hover(number, lines);
         });
         // іскри там, де келихи цокаються
@@ -1293,9 +1302,10 @@ export class Visual implements IVisual {
             return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
         }).join("") });
         svg(root, "text", { x: 400, y: 450, "text-anchor": "middle", class: "label cheers" },
-            `Разом ${show(total)} ${plural(total, "повідомлення", "повідомлення", "повідомлень")}${others ? `, з них ${show(others)} від інших` : ""}. Будьмо!`);
+            !total ? "Голосових за цей рік немає" : `Разом ${show(total)}${[" " + plural(total, "повідомлення", "повідомлення", "повідомлень"), " голосових", " розмов"][this.pour]}${others ? `, з них ${show(others)} від інших` : ""}. Будьмо!`);
         this.notes(root, 473, [alone ? "У чаті лише один автор, тому келих повний."
-            : "Рівень росте від дна пропорційно до кількості повідомлень, повний келих у лідера."]);
+            : `Рівень росте від дна пропорційно до ${["кількості повідомлень", "тривалості голосових", "часу"][this.pour]}, повний келих у лідера.`,
+        ...(this.pour === 2 ? [`Текст рахуємо як сказаний уголос, ${SPEECH} символів за хвилину, і додаємо тривалість голосових.`] : [])]);
     }
 
     // ---------- Гірлянда емодзі ----------

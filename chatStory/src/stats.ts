@@ -370,6 +370,21 @@ export function mmss(seconds: number): string {
     return (h ? h + ":" : "") + two(Math.floor(total / 60) % 60) + ":" + two(total % 60);
 }
 
+export const SPEECH = 900;            // символів тексту за хвилину вголос: спокійна розмова, приблизно 140 слів
+export interface Talk { count: number; text: number; voice: number; }      // text і voice — секунди
+
+/** Скільки наговорив кожен з authors, останнім — усі інші. Текст переводимо в час, за який його можна сказати вголос. */
+export function talk(messages: Message[], authors: string[]): Talk[] {
+    const result = [...authors, ""].map((): Talk => ({ count: 0, text: 0, voice: 0 }));
+    for (const m of messages) {
+        const i = authors.indexOf(m.author), own = result[i < 0 ? authors.length : i];
+        own.count++;
+        if (m.type === "voice_message" && m.duration > 0) own.voice += m.duration;
+        if (m.text && !m.forwarded) own.text += [...withoutLinks(m.text)].length / SPEECH * 60;
+    }
+    return result;
+}
+
 /**
  * Для кожного дня: хто першим написав зранку (05:00–12:00) і хто останнім увечері/вночі (21:00–05:00).
  * messages — весь чат: вечір 31 грудня може закінчитися вже 1 січня.
