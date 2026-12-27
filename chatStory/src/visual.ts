@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, split, topEmojis, weeks, journey, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, split, topEmojis, weeks, journey, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -25,7 +25,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -245,7 +245,7 @@ export class Visual implements IVisual {
             html(item, "i").style.background = color;
             html(item, "b", "", name);
         };
-        if (["Ялинка", "Гірлянда емодзі"].includes(SCREENS[this.screen])) extra(EVEN, "порівну");
+        if (["Ялинка", "Гірлянда емодзі", "Зимові гори"].includes(SCREENS[this.screen])) extra(EVEN, "порівну");
         if (["Зоряне небо", "Салют року", "Гірлянда емодзі"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
         html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
 
@@ -256,7 +256,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1359,6 +1359,76 @@ export class Visual implements IVisual {
         });
         this.notes(root, 482, ["Золота зупинка — місяць із подією. Дати й подробиці — у підказці.",
             ...(list.some(m => !m.known) ? ["Темна зупинка — місяць поза даними."] : [])]);
+    }
+
+    // ---------- Зимові гори ----------
+    private peaks(parent: Element, messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const before = this.year - 1, show = (n: number) => n.toLocaleString("uk-UA");
+        const list = months(messages, authors, this.year, this.bounds);
+        const past = months(this.messages.filter(m => yearOf(m.day) === before), authors, before, this.bounds), hasPast = past.some(m => m.total);
+        const top0 = Math.max(...list.map(m => m.total)), max = Math.max(1, top0, ...past.map(m => m.total));
+        const root = this.canvas(parent, 800, 480), ground = 404, tall = 252, step = 800 / 12;
+        root.setAttribute("preserveAspectRatio", "xMidYMax meet");
+        root.setAttribute("style", "overflow: visible");          // сніг унизу тягнеться на всю ширину екрана
+        svg(root, "circle", { cx: 756, cy: 44, r: 20, class: "moon" });
+
+        // висота обох хребтів в одному масштабі від землі, тож роки можна порівнювати на око
+        const at = (n: number) => n ? Math.max(5, tall * n / max) : 0;
+        const ridge = (values: number[]) => {
+            const tops = values.map((n, k): [number, number] => [(k + 0.5) * step, ground - at(n)]);
+            const low = (k: number): [number, number] => k < 0 ? [-26, ground] : k > 10 ? [826, ground]
+                : [(k + 1) * step, ground - 0.3 * Math.min(at(values[k]), at(values[k + 1]))];
+            const text = (p: [number, number]) => p.map(v => v.toFixed(1)).join(" ");
+            return { tops, low, line: `M${text(low(-1))}` + tops.map((p, k) => `L${text(p)}L${text(low(k))}`).join("") };
+        };
+        const back = ridge(past.map(m => m.total)), front = ridge(list.map(m => m.total));
+        if (hasPast) svg(root, "path", { d: back.line + "Z", class: "ridge-back" });
+        svg(root, "path", { d: front.line + "Z", class: "ridge" });
+        let caps = "";
+        front.tops.forEach(([x, y], k) => {
+            if (at(list[k].total) < 16) return;
+            const toward = ([px, py]: [number, number], u: number): [number, number] => [x + (px - x) * u, y + (py - y) * u];
+            const a = toward(front.low(k - 1), 0.36), b = toward(front.low(k), 0.36), deep = Math.max(a[1], b[1]) - y;
+            caps += `M${[[x, y], b, [x + (b[0] - x) * 0.4, y + deep * 0.72], [x, y + deep * 1.05], [x + (a[0] - x) * 0.45, y + deep * 0.7], a]
+                .map(p => p.map(v => v.toFixed(1)).join(" ")).join("L")}Z`;
+        });
+        svg(root, "path", { d: caps, class: "snowcap" });
+        if (hasPast) svg(root, "path", { d: back.line, class: "ridge-line" });         // торішній хребет видно й там, де він нижчий
+
+        list.forEach((m, k) => {
+            const [x, y] = front.tops[k], [a, b] = [m.counts[0] || 0, m.counts[1] || 0], main = a + b;
+            if (m.total) {
+                const color = !main ? OTHERS : a === b ? EVEN : a > b ? COLORS[0] : COLORS[1];
+                svg(root, "path", { d: `M${x.toFixed(1)} ${y.toFixed(1)}v-20`, class: "pole" });
+                svg(root, "path", { d: `M${x.toFixed(1)} ${(y - 20).toFixed(1)}l15 5l-15 6Z`, fill: color, class: "flag" });
+                svg(root, "text", { x: x.toFixed(1), y: (y - 26).toFixed(1), "text-anchor": "middle", class: "summit" }, show(m.total));
+            }
+            svg(root, "text", { x: x.toFixed(1), y: ground + 26, "text-anchor": "middle", class: m.known ? "note" : "note silent" }, MONTHS[k]);
+            const spot = svg(root, "rect", { x: (k * step).toFixed(1), y: 66, width: step.toFixed(1), height: ground - 34, fill: "transparent", class: "column" });
+            const was = past[k], full = m.known === m.size && was.known === was.size, change = was.total ? Math.round(100 * (m.total - was.total) / was.total) : NaN;
+            this.hover(spot, [`${MONTHS_LONG[k]} ${this.year}`, ...(!m.known ? [OUTSIDE_TEXT] : [`Повідомлень: ${show(m.total)}`,
+                ...(m.total ? [...authors, "Інші"].map((name, i) => `${name}: ${show(m.counts[i])} (${(100 * m.counts[i] / m.total).toFixed(0)}%)`)
+                    .filter((_, i) => i < authors.length || m.counts[i]) : []),
+                ...(m.known < m.size ? [`Неповний місяць, днів із даними: ${m.known} з ${m.size}`] : [])]),
+            ...(!was.known ? [] : [`${MONTHS_LONG[k]} ${before}: ${show(was.total)}${full && !isNaN(change) ? change ? ` (${change > 0 ? "+" : "−"}${show(Math.abs(change))}%)` : " (майже порівну)" : ""}`])]);
+        });
+        svg(root, "path", { d: `M-3000 ${ground - 2}H3000V${ground + 8}H-3000Z`, class: "drift" });
+
+        const best = MONTHS_LONG.filter((_, k) => list[k].total === top0).map(name => name.toLowerCase());
+        const words = `${show(top0)} ${plural(top0, "повідомлення", "повідомлення", "повідомлень")}`;
+        this.head(root, 24, best.length > 3 ? `Найвищих вершин: ${best.length}, у кожній ${words}`
+            : `${best.length > 1 ? "Найвищі вершини" : "Найвища вершина"}: ${best.join(", ")}, ${words}`);
+        // порівнюємо лише місяці, за які обидва роки мають усі дні
+        const pairs = list.map((m, k): [Month, Month] => [m, past[k]]).filter(p => p.every(m => m.known === m.size));
+        const higher = pairs.filter(([now, was]) => now.total > was.total).length;
+        svg(root, "text", { x: 400, y: 50, "text-anchor": "middle" }, !hasPast ? `За ${before} рік повідомлень немає, тому гір позаду немає`
+            : pairs.length ? `Вище, ніж торік: ${higher} з ${pairs.length} ${plural(pairs.length, "повного місяця", "повних місяців", "повних місяців")}`
+                : "Повних місяців, які є в обох роках, ще немає");
+        const partial = MONTHS.filter((_, k) => list[k].known && list[k].known < list[k].size);
+        this.notes(root, 456, [`Висота — повідомлення за місяць${authors.length > 1 ? ", прапорець — хто писав більше" : ""}${hasPast ? `, пунктир — ${before} рік` : ""}.`,
+            [...(partial.length ? [`Дані не за весь місяць: ${partial.join(", ")}.`] : []),
+                ...(list.some(m => !m.known) ? ["Сірі назви — місяці поза даними."] : [])].join(" ")]);
     }
 
     // ---------- Випадковий спогад ----------
