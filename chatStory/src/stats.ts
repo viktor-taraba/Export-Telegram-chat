@@ -726,22 +726,16 @@ export interface Trait { key: string; icon: string; name: string; hint: string; 
 
 /**
  * Риси характеру: для кожного показника «бал» = частка від лідера (100 = лідер).
- * messages — весь чат за часом; серія поспіль належить року, у якому почалася.
+ * messages — весь чат за часом: розмова, що почалася торік, має лишитися цілою.
  */
 export function traits(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Trait[] {
     const rows = messages.filter(m => authors.indexOf(m.author) >= 0);
     const n = authors.length, zeros = () => new Array<number>(n).fill(0);
-    const total = zeros(), chars = zeros(), texts = zeros(), emotions = zeros(), own = zeros(), night = zeros(), voices = zeros();
-    const runs = zeros(), runLength = zeros(), activeDays = authors.map(() => new Set<number>());
-    let previous = "", counted = false, first = 0, last = -1;
+    const total = zeros(), photos = zeros(), emotions = zeros(), own = zeros(), night = zeros(), voices = zeros();
+    const airtime = zeros(), activeDays = authors.map(() => new Set<number>());
+    let first = 0, last = -1;
     for (const m of rows) {
         const i = authors.indexOf(m.author);
-        if (m.author !== previous) {
-            previous = m.author;
-            counted = inYear(m.day, year);
-            if (counted) runs[i]++;
-        }
-        if (counted) runLength[i]++;
         if (!inYear(m.day, year)) continue;
         if (last < 0) first = m.day;
         last = m.day;
@@ -749,13 +743,11 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
         activeDays[i].add(m.day);
         if (m.seconds >= 22 * 3600 || m.seconds < 5 * 3600) night[i]++;
         if (m.type === "voice_message" || m.type === "video_message") voices[i]++;
+        if (m.type === "voice_message" && m.duration > 0) airtime[i] += m.duration;
+        if (m.type === "photo") photos[i]++;
         if (m.forwarded) continue;       // далі лише те, що людина написала сама
         own[i]++;
         if (emotional(m)) emotions[i]++;
-        if (m.type === "text") {
-            texts[i]++;
-            chars[i] += [...m.text].length;
-        }
     }
     const span = last - first + 1;
     const data = pingPong(rows, authors, pauseHours, year);
@@ -768,7 +760,7 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
         result.push({ key, icon, name, hint, raw, score: score || high(raw), show: raw.map(show) });
 
     add("talk", "💬", "Балакучість", "Скільки всього повідомлень написано", total, v => v + " повід.");
-    add("long", "📜", "Розлогість", "Середня довжина власного текстового повідомлення", authors.map((_, i) => safe(chars[i], texts[i])), v => v.toFixed(0) + " знаків");
+    add("photo", "📸", "Модель", "Скільки фото надіслано за рік", photos, v => v + " фото");
     add("feel", "🥰", "Емоційність", "Скільки зі 100 власних повідомлень мають емодзі, «!», дужку-усмішку, стікер або GIF", authors.map((_, i) => 100 * safe(emotions[i], own[i])), v => v.toFixed(0) + " на 100");
     add("owl", "🦉", "Не сонливість", "Частка повідомлень, написаних з 22:00 до 05:00", authors.map((_, i) => 100 * safe(night[i], total[i])), pct);
     add("voice", "🎙️", "Голосистість", "Частка голосових і кружечків серед усіх повідомлень", authors.map((_, i) => 100 * safe(voices[i], total[i])), pct);
@@ -777,7 +769,7 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
     const quickest = Math.min(...fast.filter(v => v > 0));
     add("fast", "⚡", "Швидкість відповіді", "Медіана часу відповіді на повідомлення співрозмовника (швидше — більше)", fast,
         v => v ? mmss(Math.round(v)) : "—", fast.map(v => v > 0 ? 100 * quickest / v : 0));
-    add("burst", "🔥", "Серійність", "Скільки повідомлень поспіль у середньому, перш ніж відповість інший", authors.map((_, i) => safe(runLength[i], runs[i])), v => v.toFixed(1) + " поспіль");
+    add("long", "🎧", "Ефірний час", "Скільки разом тривають усі голосові за рік", airtime, v => v ? length(v) : "—");
     add("quiet", "🌙", "Відлюдкуватість", "Скільки днів без жодного повідомлення від цієї людини", authors.map((_, i) => span - activeDays[i].size), v => v + " днів");
     return result;
 }
