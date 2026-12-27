@@ -1172,7 +1172,9 @@ export class Visual implements IVisual {
     private salute(parent: Element, messages: Message[], authors: string[]) {
         this.snow(parent as HTMLElement);
         const list = months(messages, authors, this.year, this.bounds), max = Math.max(1, ...list.map(m => m.total));
-        const root = this.canvas(parent, 800, 480), most = 54;
+        const [root, wide] = this.broad(parent, 480), most = 54;
+        // на широкому екрані залпи розходяться, а ряди трохи зсуваються, щоб салют не стояв рівною сіткою
+        const pitch = 128 + 0.16 * (wide - 800), slide = 0.25 * (pitch - 128);
         root.setAttribute("preserveAspectRatio", "xMidYMax meet");
         root.setAttribute("style", "overflow: visible");          // місто тягнеться на всю ширину екрана
         this.town(root, 428);
@@ -1180,7 +1182,7 @@ export class Visual implements IVisual {
         const words = (n: number) => `${show(n)} ${plural(n, "повідомлення", "повідомлення", "повідомлень")}`;
 
         list.forEach((m, k) => {
-            const cx = 80 + k % 6 * 128, cy = (k < 6 ? 94 : 250) + k % 2 * 22;
+            const cx = wide / 2 + (k % 6 - 2.5) * pitch + (k < 6 ? -slide : slide), cy = (k < 6 ? 94 : 250) + k % 2 * 22;
             if (m.total) {
                 // площа залпу пропорційна кількості повідомлень; найменший залп лишаємо помітним
                 const r = Math.max(8, most * Math.sqrt(m.total / max)), rays = Math.round(10 + 16 * r / most);
@@ -1221,8 +1223,9 @@ export class Visual implements IVisual {
 
     /** Нічне місто під салютом, лише для краси. ground — рівень землі. */
     private town(root: SVGElement, ground: number) {
+        const end = 2 * this.middle(root) + 700;
         let walls = "", windows = "";
-        for (let x = -700, k = 0; x < 1500; k++) {
+        for (let x = -700, k = 0; x < end; k++) {
             const width = 44 + 48 * noise(k, 3), height = 24 + 36 * noise(k, 4), top0 = ground - height;
             walls += `M${x.toFixed(1)} ${ground}V${top0.toFixed(1)}h${(width + 0.5).toFixed(1)}V${ground}Z`;
             for (let wx = 9, n = 0; wx < width - 12; wx += 13)
