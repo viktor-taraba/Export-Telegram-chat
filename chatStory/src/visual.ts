@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, longing, Pause, PAUSE_FROM, USUAL_SILENCE, SAME_HOURS, LONG_PAUSES, spread, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, longing, Pause, PAUSE_FROM, USUAL_SILENCE, SAME_HOURS, LONG_PAUSES, spread, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -28,12 +28,13 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 ];
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Ефект скучання", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Ефект скучання", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
 const SHORES: [string, string, string][] = [["#ffc2a8", "#e8736c", "#5b2b4a"], ["#a8d8ff", "#5aa2ee", "#1f3f74"]];     // від гребеня до води: берег першого автора й відображення другого
 const AURORA: [number, string, number][] = [[0.45, "#5b4fa8", 0.22], [0.35, "#5b4fa8", 0.3], [0.25, "#3f8fa0", 0.36], [0.15, "#46c79a", 0.4], [0.08, "#7fe3bd", 0.5], [0.02, "#e4fff2", 0.85]];     // «Ефект скучання»: смуга від медіани на таку частку пауз в обидва боки, колір, прозорість
+const GALAXY_STARS = 6000;          // «Дві галактики»: стільки зірок в одній галактиці щонайбільше
 const LAKE_REACH = 2;          // «Озеро»: стільки днів до і після згладжує лінію
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -272,7 +273,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.longing, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.longing, this.galaxies, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1982,6 +1983,71 @@ export class Visual implements IVisual {
         this.notes(root, 440, [`Точка — пауза від ${PAUSE_FROM} годин, колір того, хто озвався першим. Світла смуга — типова пауза.`,
             `Висота — повідомлення за першу годину. ×1 — як після перерви ${USUAL_SILENCE.join("–")} годин о тій самій порі доби.`]);
         if (unmatched) svg(root, "text", { x: 400, y: 478, "text-anchor": "middle", class: "note" }, `Ще ${unmatched} ${plural(unmatched, "паузу", "паузи", "пауз")} немає з чим порівняти: о цій порі ви зазвичай майже не пишете.`);
+    }
+
+    // ---------- Дві галактики ----------
+    private galaxies(parent: Element, messages: Message[], authors: string[]) {
+        const { list, easier } = habits(messages, authors), [first, size] = yearSpan(this.year), show = (n: number) => n.toLocaleString("uk-UA");
+        const root = this.canvas(parent, 800, 504), cy = 236, inner = 44, outer = 146, alone = authors.length < 2;
+        const rOf = (n: number) => inner + (outer - inner) * n / size;
+        const from = Math.max(0, Math.min(size, this.bounds[0] - first)), to = Math.max(0, Math.min(size, this.bounds[1] + 1 - first));
+        const span = (h: number) => `${clock(h * 3600)}–${clock((h + 1) % 24 * 3600)}`;
+        this.farStars(root, 470);
+
+        const densest = Math.max(...list.map(h => Math.max(...h.hours) / Math.max(1, h.total)));     // спільний масштаб яскравості
+        let step = 1;
+        authors.forEach((name, i) => {
+            const cx = alone ? 400 : i ? 598 : 202, habit = list[i], own = messages.filter(m => m.author === name);
+            const best = habit.hours.indexOf(Math.max(...habit.hours)), glow = ["#ff958c", "#7fbcff"][i], light = ["#ffd9d2", "#d4eaff"][i];
+            [[0, from], [to, size]].filter(([a, b]) => b - a > 0.5).forEach(([a, b]) => svg(root, "circle", { cx, cy, r: rOf((a + b) / 2).toFixed(1), "stroke-width": (rOf(b) - rOf(a)).toFixed(1), class: "void" }));
+            // сектор години світиться тим яскравіше, чим більша її частка: видно й там, де зірки зливаються
+            const sector = (h: number, near = inner, far = outer) => {
+                const p = [[near, h], [far, h], [far, h + 1], [near, h + 1]].map(([r, turn]) => polar(cx, cy, r, turn / 24).map(v => v.toFixed(1)).join(" "));
+                return `M${p[0]}L${p[1]}A${far.toFixed(1)} ${far.toFixed(1)} 0 0 1 ${p[2]}L${p[3]}A${near.toFixed(1)} ${near.toFixed(1)} 0 0 0 ${p[0]}Z`;
+            };
+            habit.hours.forEach((n, h) => {
+                if (n) svg(root, "path", { d: sector(h, rOf(from), rOf(to)), fill: COLORS[i], opacity: (0.3 * Math.sqrt(n / habit.total / densest)).toFixed(3), class: "ray" });
+            });
+            [0, 1 / 3, 2 / 3, 1].forEach(v => svg(root, "circle", { cx, cy, r: rOf(v * size).toFixed(1), class: "grid" }));
+
+            // зірок однієї людини може бути десятки тисяч: тоді малюємо кожну step-ту, а відсоток рахуємо за всіма.
+            // Окремий вузол на зірку гальмував би екран, тому вся галактика — кілька контурів із відрізків нульової довжини
+            const every = Math.ceil(own.length / GALAXY_STARS), stars = ["", "", "", ""];
+            step = Math.max(step, every);
+            own.filter((_, k) => k % every === 0).forEach((m, k) => {
+                const [x, y] = polar(cx, cy, rOf(m.day - first + 0.1 + 0.8 * noise(m.id, 91)), m.seconds / 86400);
+                stars[k % 4] += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+            });
+            const scale = Math.max(0.75, Math.min(1.7, Math.sqrt(3000 / Math.max(1, own.length))));
+            svg(root, "path", { d: stars.join(""), stroke: glow, "stroke-width": (5.5 * scale).toFixed(2), opacity: 0.13, class: "stars" });
+            stars.forEach((d, k) => { if (d) svg(root, "path", { d, stroke: k % 2 ? light : glow, "stroke-width": ([1.5, 1.7, 2, 2.3][k] * scale).toFixed(2), opacity: 0.75, class: "stars star" }); });
+
+            [0, 6, 12, 18].forEach(h => {
+                const [x, y] = polar(cx, cy, outer + 17, h / 24);
+                svg(root, "text", { x: x.toFixed(1), y: (y + 5).toFixed(1), "text-anchor": "middle", class: "note" }, String(h));
+            });
+            svg(root, "text", { x: cx, y: cy + 10, "text-anchor": "middle", class: "big" }, isNaN(habit.score) ? "?" : `${habit.score.toFixed(0)}%`);
+            svg(root, "text", { x: cx, y: 432, "text-anchor": "middle", style: `fill:${glow}`, class: "part" }, brief(name));
+            const share = 100 * habit.hours[best] / Math.max(1, habit.total);
+            svg(root, "text", { x: cx, y: 453, "text-anchor": "middle", class: "note" }, !habit.total ? "Цього року повідомлень немає"
+                : isNaN(habit.score) ? `Замало: ${this.few(habit)}` : `Найчастіше ${span(best)}, ${share.toFixed(0)}% повідомлень`);
+
+            habit.hours.forEach((n, h) => this.hover(svg(root, "path", { d: sector(h), fill: "transparent", class: "column" }),
+                [`${name}, ${span(h)}`, `Повідомлень: ${show(n)} (${(100 * n / Math.max(1, habit.total)).toFixed(1).replace(".", ",")}%)`]));
+        });
+
+        const ready = list.filter(h => !isNaN(h.score)), strangers = messages.length - list.reduce((sum, h) => sum + h.total, 0);
+        this.head(root, 26, !ready.length ? "Замало даних, щоб судити про звички"
+            : alone || ready.length < list.length ? "Наскільки легко вгадати годину, коли людина напише"
+                : easier < 0 ? "Вгадати, коли ви напишете, однаково легко" : `Легше вгадати, коли напише ${brief(authors[easier])}`);
+        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, "100% — завжди та сама година, 0% — будь-яка");
+        this.notes(root, 478, ["Кут — година, від центру до краю — від січня до грудня. Одна зірка — одне повідомлення.",
+            [step > 1 ? "Показано не всі зірки, відсоток — за всіма." : "", strangers ? `Без інших людей: ${show(strangers)}.` : ""].filter(s => s).join(" ")]);
+    }
+
+    /** Чого бракує для відсотка передбачуваності. */
+    private few({ total, days }: Habit): string {
+        return total < HABIT_MESSAGES ? `повідомлень ${total}, треба ${HABIT_MESSAGES}` : `днів ${days}, треба ${HABIT_DAYS}`;
     }
 
     // ---------- Чек року ----------
