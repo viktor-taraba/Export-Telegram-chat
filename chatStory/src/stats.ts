@@ -522,6 +522,23 @@ export function nights(messages: Message[], maxGap = NIGHT_GAP, year?: number): 
     return [...result.values()];
 }
 
+export interface VoiceDay { seconds: number[]; counts: number[]; total: number; }     // автори й, останньою, решта людей
+
+/** Голосові за днями: тривалість і кількість. Кружечки й голосові без тривалості не рахуються, як і на екрані «Голосові». */
+export function voiceDays(messages: Message[], authors: string[]): Map<number, VoiceDay> {
+    const result = new Map<number, VoiceDay>(), zeros = () => new Array<number>(authors.length + 1).fill(0);
+    for (const m of messages) {
+        if (m.type !== "voice_message" || !(m.duration > 0)) continue;
+        const i = authors.indexOf(m.author), who = i < 0 ? authors.length : i;
+        let day = result.get(m.day);
+        if (!day) result.set(m.day, day = { seconds: zeros(), counts: zeros(), total: 0 });
+        day.seconds[who] += m.duration;
+        day.counts[who]++;
+        day.total += m.duration;
+    }
+    return result;
+}
+
 export interface Trait { key: string; icon: string; name: string; hint: string; raw: number[]; score: number[]; show: string[]; }
 
 /**
