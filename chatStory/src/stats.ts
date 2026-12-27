@@ -733,6 +733,47 @@ export function spread(pauses: Pause[], hours: number, shares: number[]): number
     return shares.map(share => quantile(values, share));
 }
 
+export const HABIT_MESSAGES = 100, HABIT_DAYS = 14;            // менше даних — відсотка немає
+const HABIT_GROUPS = 10;
+export interface Habit { hours: number[]; total: number; days: number; score: number; }     // score — передбачуваність 0..100 або NaN
+
+/** Передбачуваність: 100 — завжди та сама година, 0 — усі 24 години однаково часті. 1 − ентропія / ln 24. */
+export function predictability(hours: number[]): number {
+    const total = hours.reduce((a, b) => a + b, 0), used = hours.filter(n => n);
+    if (!total) return NaN;
+    // з малої кількості повідомлень ентропія виходить занижена, а людина — передбачуванішою, ніж є: поправка Міллера — Медоу
+    const entropy = used.reduce((sum, n) => sum - n / total * Math.log(n / total), 0) + (used.length - 1) / (2 * total);
+    return 100 * Math.max(0, 1 - entropy / Math.log(24));
+}
+
+/**
+ * Наскільки легко вгадати годину, коли людина напише. messages — повідомлення року.
+ * easier — кого вгадати легше: -1, якщо різницю може пояснити випадок. Повідомлення однієї розмови стоять поруч, тож похибку
+ * рахуємо не за ними, а за днями: десять разів без кожного десятого дня (jackknife).
+ */
+export function habits(messages: Message[], authors: string[]): { list: Habit[]; easier: number } {
+    const groups = authors.map(() => Array.from({ length: HABIT_GROUPS }, () => new Array<number>(24).fill(0))), seen = authors.map(() => new Map<number, number>());
+    for (const m of messages) {
+        const i = authors.indexOf(m.author);
+        if (i < 0) continue;
+        let k = seen[i].get(m.day);
+        if (k === undefined) seen[i].set(m.day, k = seen[i].size % HABIT_GROUPS);
+        groups[i][k][Math.floor(m.seconds / HOUR)]++;
+    }
+    const without = (i: number, skip: number) => Array.from({ length: 24 }, (_, h) => groups[i].reduce((sum, g, k) => sum + (k === skip ? 0 : g[h]), 0));
+    const list = authors.map((_, i): Habit => {
+        const hours = without(i, -1), total = hours.reduce((a, b) => a + b, 0), days = seen[i].size;
+        return { hours, total, days, score: total >= HABIT_MESSAGES && days >= HABIT_DAYS ? predictability(hours) : NaN };
+    });
+    if (list.length < 2 || list.some(h => isNaN(h.score))) return { list, easier: -1 };
+    const error = authors.map((_, i) => {
+        const parts = Array.from({ length: HABIT_GROUPS }, (_, k) => predictability(without(i, k))), mean = parts.reduce((a, b) => a + b, 0) / HABIT_GROUPS;
+        return (HABIT_GROUPS - 1) / HABIT_GROUPS * parts.reduce((sum, v) => sum + (v - mean) ** 2, 0);
+    });
+    const gap = list[0].score - list[1].score;
+    return { list, easier: Math.abs(gap) >= 2 && Math.abs(gap) > 2.26 * Math.sqrt(error[0] + error[1]) ? gap > 0 ? 0 : 1 : -1 };     // 2,26 — 5% для десяти груп
+}
+
 export const FORECAST_DAYS = 30, FORECAST_MESSAGES = 100;      // менше даних — прогнозу немає
 const FORECAST_VOICES = 20;
 export interface Target { number: number; day: number; now: number; pace: number; }     // number-не станеться в день day; now — скільки є зараз, pace — на день
