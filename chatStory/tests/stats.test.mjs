@@ -118,7 +118,8 @@ test("6: Роза вітрів і Пінг-понг рахують ту саму
 });
 test("Роза вітрів за рік рахує лише повідомлення року", () => {
     const raw = key => S.traits(party, AB, 6, 2026).find(t => t.key === key).raw;
-    assert.deepEqual(raw("talk"), [13, 12]);
+    assert.deepEqual(raw("write"), S.writing(party.filter(m => S.yearOf(m.day) === 2026), AB).map(w => w.chars));
+    assert.ok(raw("write").every(n => n > 0));
     assert.deepEqual(raw("quiet"), [0, 0]);
 });
 
@@ -135,7 +136,8 @@ test("8: переслане не входить у текстові показн
     const [a] = S.writing(list, AB);
     assert.deepEqual([a.chars, a.words, a.questions, a.exclamations], [20, 1, 0, 0]);
     const find = key => S.traits(list, AB).find(t => t.key === key).raw;
-    assert.deepEqual(find("talk"), [2, 1]);
+    assert.deepEqual(find("write"), [20, 2]);
+    assert.deepEqual(S.days(list, AB)[0].byAuthor, [2, 1]);
     assert.deepEqual(find("feel"), [0, 0]);
     assert.deepEqual(S.days([say("A", "😂", { forwarded: true }), say("A", "🔥")], AB)[0].emojis, [["🔥", 1]]);
 });
@@ -192,5 +194,22 @@ test("роза: «Модель» рахує фото вибраного року
     const list = [photo("A", { day: S.toDay("2025-05-01") }), photo("A"), photo("A", { forwarded: true }), photo("B"), say("B", "", { type: "video_file" })];
     assert.deepEqual(trait(list, "photo", 2026).raw, [2, 1]);
     assert.deepEqual(trait(list, "photo", 2026).show, ["2 фото", "1 фото"]);
-    assert.deepEqual(S.traits(list, AB).map(t => t.name), ["Балакучість", "Модель", "Емоційність", "Не сонливість", "Голосистість", "Ініціативність", "Швидкість відповіді", "Ефірний час", "Відлюдкуватість"]);
+    assert.deepEqual(S.traits(list, AB).map(t => t.name), ["Письменник", "Модель", "Емоційність", "Не сонливість", "Голосистість", "Ініціативність", "Швидкість відповіді", "Ефірний час", "Відлюдкуватість"]);
+});
+
+// ---------- 1.40: «Письменник» ----------
+test("роза: «Письменник» — сума символів за рік, без посилань, пересланого й чужих років", () => {
+    const list = [say("A", "а".repeat(30)), say("A", "😂я"), say("A", "ок https://a.example/dovhe"), say("A", "п".repeat(500), { forwarded: true }), voice("A", 60),
+        say("A", "т".repeat(700), { day: S.toDay("2025-05-01") }), say("B", "б".repeat(8)), say("B", "підпис", { type: "photo" })];
+    const { raw, show, score } = trait(list, "write", 2026);
+    assert.deepEqual(raw, S.writing(list.filter(m => S.yearOf(m.day) === 2026), AB).map(w => w.chars));   // те саме число, що й у «Книзі»
+    assert.ok(raw[0] >= 34 && raw[0] <= 36 && raw[1] === 14, raw.join());
+    assert.deepEqual([score[0], show[1]], [100, "14 зн."]);
+    assert.deepEqual(trait([voice("A", 5), voice("B", 5)], "write").score, [0, 0]);
+});
+test("роза: великі числа «Письменника» читаються і вміщаються в колонку", () => {
+    // повідомлення по 100 знаків, як у чаті: вираз для посилань на одному слові з мільйона літер був би дуже повільним
+    const show = n => trait([...Array(Math.floor(n / 100)).fill(say("A", "добре, так ".repeat(10).slice(0, 99) + "я")), say("A", "а".repeat(n % 100)), say("B", "б")], "write")
+        .show[0].replace(/\s/g, " ");
+    assert.deepEqual([show(950), show(125430), show(999999), show(1234567)], ["950 зн.", "125 430 зн.", "999 999 зн.", "1,23 млн зн."]);
 });

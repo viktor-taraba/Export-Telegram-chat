@@ -739,6 +739,9 @@ export function forecast(messages: Message[], year: number, [firstKnown, lastKno
 
 export interface Trait { key: string; icon: string; name: string; hint: string; raw: number[]; score: number[]; show: string[]; }
 
+/** Кількість символів коротко, щоб умістилася в таблицю: «125 430 зн.», від мільйона — «1,23 млн зн.». */
+const characters = (n: number): string => (n < 1e6 ? n.toLocaleString("uk-UA") : (n / 1e6).toLocaleString("uk-UA", { maximumFractionDigits: 2 }) + " млн") + " зн.";
+
 /**
  * Риси характеру: для кожного показника «бал» = частка від лідера (100 = лідер).
  * messages — весь чат за часом: розмова, що почалася торік, має лишитися цілою.
@@ -746,6 +749,7 @@ export interface Trait { key: string; icon: string; name: string; hint: string; 
 export function traits(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Trait[] {
     const rows = messages.filter(m => authors.indexOf(m.author) >= 0);
     const n = authors.length, zeros = () => new Array<number>(n).fill(0);
+    const chars = writing(rows.filter(m => inYear(m.day, year)), authors).map(w => w.chars);
     const total = zeros(), photos = zeros(), emotions = zeros(), own = zeros(), night = zeros(), voices = zeros();
     const airtime = zeros(), activeDays = authors.map(() => new Set<number>());
     let first = 0, last = -1;
@@ -774,7 +778,7 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
     const add = (key: string, icon: string, name: string, hint: string, raw: number[], show: (v: number) => string, score?: number[]) =>
         result.push({ key, icon, name, hint, raw, score: score || high(raw), show: raw.map(show) });
 
-    add("talk", "💬", "Балакучість", "Скільки всього повідомлень написано", total, v => v + " повід.");
+    add("write", "📝", "Письменник", "Скільки символів у власних повідомленнях за рік, без посилань і пересланого", chars, characters);
     add("photo", "📸", "Модель", "Скільки фото надіслано за рік", photos, v => v + " фото");
     add("feel", "🥰", "Емоційність", "Скільки зі 100 власних повідомлень мають емодзі, «!», дужку-усмішку, стікер або GIF", authors.map((_, i) => 100 * safe(emotions[i], own[i])), v => v.toFixed(0) + " на 100");
     add("owl", "🦉", "Не сонливість", "Частка повідомлень, написаних з 22:00 до 05:00", authors.map((_, i) => 100 * safe(night[i], total[i])), pct);
