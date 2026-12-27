@@ -560,6 +560,46 @@ export function evenings(messages: Message[], year: number, known: Bounds): Map<
     return result;
 }
 
+/** Частини доби. Межі ті самі, що й на інших екранах: ніч — як у «сови» (22:00–05:00), ранок — як у «першим зранку» (05:00–12:00). */
+export const DAY_PARTS: { name: string; from: number; to: number }[] = [{ name: "ніч", from: 22, to: 5 }, { name: "ранок", from: 5, to: 12 },
+    { name: "день", from: 12, to: 18 }, { name: "вечір", from: 18, to: 22 }];
+export const dayPart = (seconds: number): number => {
+    const hour = seconds / 3600;
+    return hour < 5 || hour >= 22 ? 0 : hour < 12 ? 1 : hour < 18 ? 2 : 3;
+};
+
+export interface Around { day: number; from: number; to: number; counts: number[]; mean: number[]; }     // counts — разом за дні from..to, mean — на день
+
+/**
+ * Для кожного дня року в межах даних: скільки повідомлень кожного виду було за reach днів до нього, сам день і reach днів після.
+ * messages — весь чат, тож на початку січня враховано й кінець грудня. kindOf повертає номер виду від 0, -1 — не рахувати.
+ * mean — зважене середнє: що ближчий день, то більше важить (сам день — reach + 1, найдальші — 1), тому лінія плавна.
+ * Біля краю даних днів менше: їх видно з from і to.
+ */
+export function around(messages: Message[], year: number, [firstKnown, lastKnown]: Bounds, reach: number, kinds: number, kindOf: (m: Message) => number): Around[] {
+    const start = Math.max(firstKnown, Date.UTC(year, 0, 1) / 86400000), end = Math.min(lastKnown, Date.UTC(year, 11, 31) / 86400000);
+    const perDay = new Map<number, number[]>(), result: Around[] = [];
+    for (const m of messages) {
+        if (m.day < start - reach || m.day > end + reach) continue;
+        const kind = kindOf(m);
+        if (kind < 0) continue;
+        let day = perDay.get(m.day);
+        if (!day) perDay.set(m.day, day = new Array<number>(kinds).fill(0));
+        day[kind]++;
+    }
+    for (let day = start; day <= end; day++) {
+        const from = Math.max(firstKnown, day - reach), to = Math.min(lastKnown, day + reach), counts = new Array<number>(kinds).fill(0), mean = [...counts];
+        let all = 0;
+        for (let d = from; d <= to; d++) {
+            const weight = reach + 1 - Math.abs(d - day);
+            all += weight;
+            perDay.get(d)?.forEach((n, i) => { counts[i] += n; mean[i] += weight * n; });
+        }
+        result.push({ day, from, to, counts, mean: mean.map(v => v / all) });
+    }
+    return result;
+}
+
 export interface VoiceDay { seconds: number[]; counts: number[]; total: number; }     // автори й, останньою, решта людей
 
 /** Голосові за днями: тривалість і кількість. Кружечки й голосові без тривалості не рахуються, як і на екрані «Голосові». */
