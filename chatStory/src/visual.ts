@@ -28,7 +28,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 ];
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
@@ -103,6 +103,7 @@ const smooth = (points: [number, number][]): string => points.map(([x, y], i) =>
 }).join("");
 /** Довге ім'я в малюнку вкорочуємо; повне є в легенді й підказці. */
 const brief = (name: string, limit = 16): string => [...name].length > limit ? [...name].slice(0, limit - 1).join("") + "…" : name;
+const isVoice = (m: Message): boolean => m.type === "voice_message" && m.duration > 0;
 const polar = (cx: number, cy: number, r: number, turn: number): [number, number] =>
     [cx + r * Math.sin(turn * 2 * Math.PI), cy - r * Math.cos(turn * 2 * Math.PI)];
 
@@ -259,6 +260,7 @@ export class Visual implements IVisual {
         };
         if (["Ялинка", "Гірлянда емодзі", "Зимові гори"].includes(SCREENS[this.screen])) extra(EVEN, "порівну");
         if (["Зоряне небо", "Салют року", "Гірлянда емодзі"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
+        if (SCREENS[this.screen] === "Метеорний дощ" && messages.some(m => isVoice(m) && !authors.includes(m.author))) extra(OTHERS, "інші");
         html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
 
         if (this.cut) html(this.root, "div", "warning",
@@ -268,7 +270,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -408,7 +410,7 @@ export class Visual implements IVisual {
 
     // ---------- 4. Голосові ----------
     private voices(parent: Element, messages: Message[], authors: string[]) {
-        const list = messages.filter(m => m.type === "voice_message" && m.duration > 0);
+        const list = messages.filter(isVoice);
         if (!list.length) { html(parent, "div", "empty", "За цей рік голосових немає."); return; }
         const total = list.reduce((s, m) => s + m.duration, 0);
         const films = total / 7200;
@@ -1812,6 +1814,90 @@ export class Visual implements IVisual {
             : `${authors.map((name, i) => `${brief(name)} ${show(own[i])}`).join(", ")}${rest ? `, інші ${show(rest)} (на озері їх немає)` : ""}`);
         this.notes(root, 446, ["Відстань від води — повідомлень на день, згладжено за п'ять днів; масштаб спільний.",
             alone ? "" : "100% схожості — щодня писали порівну, 0% — щодня писав лише хтось один."]);
+    }
+
+    // ---------- Метеорний дощ ----------
+    private meteors(parent: Element, messages: Message[], authors: string[]) {
+        const list = messages.filter(isVoice), [first, size] = yearSpan(this.year);
+        const root = this.canvas(parent, 800, 480), left = 58, right = 780, top0 = 76, bottom = 392;
+        root.setAttribute("preserveAspectRatio", "xMidYMax meet");
+        root.setAttribute("style", "overflow: visible");          // ліс унизу тягнеться на всю ширину екрана
+        const xOf = (n: number) => left + (right - left) * n / size;
+        // доба починається о 05:00, тож вечір і ніч стоять поруч, а година після півночі внизу
+        const yOf = (seconds: number) => top0 + (bottom - top0) * ((seconds - NIGHT_END + 86400) % 86400) / 86400;
+        this.farStars(root, 330);
+        this.shadeOutside(root, xOf, top0, bottom);
+        [6, 12, 18, 0].forEach(h => {
+            const y = yOf(h * 3600);
+            svg(root, "line", { x1: left, x2: right, y1: y, y2: y, class: h ? "gridline" : "twelve" });
+            svg(root, "text", { x: left - 8, y: y + 5, "text-anchor": "end", class: "note" }, clock(h * 3600));
+        });
+
+        // хвіст росте як корінь із тривалості: інакше одне дуже довге голосове зробило б решту цятками.
+        // Що більше голосових, то дрібніші метеори, щоб небо лишалося читабельним
+        const longest = list.reduce<Message | null>((a, m) => !a || m.duration > a.duration ? m : a, null);
+        const crowd = Math.max(0.45, Math.min(1, Math.sqrt(160 / Math.max(1, list.length)))), reach = 150 * crowd;
+        const SLOPE = [0.86, -0.5], PARTS = 6;
+        const flights = list.map(m => {
+            const tail = Math.max(8, reach * Math.sqrt(m.duration / (longest?.duration || 1)));
+            return { m, x: xOf(m.day - first + m.seconds / 86400), y: yOf(m.seconds), dx: SLOPE[0] * tail, dy: SLOPE[1] * tail };
+        });
+        // окремий вузол на кожен відрізок гальмував би екран, тому однакові відрізки одного автора — це один контур
+        const paint = (group: typeof flights, color: string, tint: string, scale: number, kind: string) => {
+            if (!group.length) return;
+            const place = (v: number) => v.toFixed(1);
+            for (let k = PARTS - 1; k >= 0; k--) svg(root, "path", {
+                d: group.map(f => `M${place(f.x + f.dx * k / PARTS)} ${place(f.y + f.dy * k / PARTS)}L${place(f.x + f.dx * (k + 1) / PARTS)} ${place(f.y + f.dy * (k + 1) / PARTS)}`).join(""),
+                stroke: tint, "stroke-width": (scale * (4.2 - 0.55 * k)).toFixed(2), opacity: (0.85 * (1 - k / PARTS) ** 1.4).toFixed(2), class: "trail " + kind
+            });
+            const heads = group.map(f => `M${place(f.x)} ${place(f.y)}h0`).join("");
+            svg(root, "path", { d: heads, stroke: color, "stroke-width": (scale * 13).toFixed(1), opacity: 0.35, class: "stars" });
+            svg(root, "path", { d: heads, stroke: "#ffffff", "stroke-width": (scale * 5).toFixed(1), class: "stars heads" });
+        };
+        const plain = flights.filter(f => f.m !== longest);
+        [...authors, null].forEach((name, i) => paint(plain.filter(f => name === null ? !authors.includes(f.m.author) : f.m.author === name),
+            name === null ? OTHERS : COLORS[i], name === null ? OTHERS : ["#ff958c", "#7fbcff"][i], crowd, name === null ? "others" : "by" + i));
+        const record = flights.filter(f => f.m === longest);
+        record.forEach(f => {
+            paint([f], COLORS[authors.indexOf(f.m.author)] || OTHERS, "#ffd98a", Math.max(1, 1.2 * crowd), "longest");
+            const text = `${length(f.m.duration)}, ${dayOf(f.m.day)}`, wide = 8.4 * text.length + 12, x = Math.max(left + wide / 2, Math.min(right - wide / 2, f.x));
+            // підпис стоїть над метеором або під ним — там, де закриває менше інших
+            const hidden = (y: number) => plain.filter(o => Math.abs(o.x - x) < wide / 2 + 4 && o.y > y - 4 && o.y < y + 28).length;
+            const y = [f.y + 12, f.y - 36].filter(v => v > top0 && v < bottom - 20).reduce((a, b) => hidden(b) < hidden(a) ? b : a);
+            svg(root, "rect", { x: (x - wide / 2).toFixed(1), y: y.toFixed(1), width: wide, height: 24, rx: 8, class: "plate" });
+            svg(root, "text", { x: x.toFixed(1), y: (y + 18).toFixed(1), "text-anchor": "middle", class: "longest" }, text);
+        });
+        this.forest(root, bottom + 30);
+        this.monthAxis(root, bottom + 54, xOf);
+
+        // підказка: найближчий метеор разом із хвостом, а якщо поруч порожньо — підсумок дня
+        const perDay = voiceDays(messages, authors);
+        const sheet = svg(root, "rect", { x: left, y: top0, width: right - left, height: bottom - top0, fill: "transparent", class: "sheet" });
+        this.hover(sheet, event => {
+            const box = sheet.getBoundingClientRect();
+            const px = left + (right - left) * (event.clientX - box.left) / (box.width || 1), py = top0 + (bottom - top0) * (event.clientY - box.top) / (box.height || 1);
+            let near = 10, found: Message | null = null;
+            for (const f of flights) {
+                const along = Math.max(0, Math.min(1, ((px - f.x) * f.dx + (py - f.y) * f.dy) / (f.dx ** 2 + f.dy ** 2)));
+                // голова важливіша за хвіст: у тисняві перемагає метеор, на який показують
+                const away = Math.hypot(px - f.x - along * f.dx, py - f.y - along * f.dy) + 5 * along;
+                if (away < near) { near = away; found = f.m; }
+            }
+            if (found) return [found.author, `${date(found.day)}, ${clock(found.seconds)}`, `Тривалість: ${length(found.duration)}`];
+            const day = first + Math.max(0, Math.min(size - 1, Math.floor((px - left) / (right - left) * size))), own = perDay.get(day);
+            return [date(day), !covered(day, this.bounds) ? OUTSIDE_TEXT : own ? `Голосових за день: ${own.counts.reduce((a, b) => a + b, 0)}, разом ${length(own.total)}` : "Голосових немає"];
+        });
+
+        if (!longest) {
+            this.head(root, 26, `Голосових за ${this.year} рік немає, небо спокійне`);
+            return;
+        }
+        const total = list.reduce((sum, m) => sum + m.duration, 0), show = (n: number) => n.toLocaleString("uk-UA");
+        this.head(root, 26, `Голосових: ${show(list.length)}, разом ${length(total)}`);
+        const others = list.filter(m => !authors.includes(m.author)).length;
+        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, [...authors.map(name => `${brief(name)} ${show(list.filter(m => m.author === name).length)}`),
+            ...(others ? [`інші ${show(others)}`] : [])].join(", "));
+        this.notes(root, 468, ["Один метеор — одне голосове, довший хвіст у довшого. Золотий — найдовше. Після півночі — внизу."]);
     }
 
     // ---------- Чек року ----------
