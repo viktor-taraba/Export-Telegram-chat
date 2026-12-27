@@ -600,6 +600,22 @@ export function around(messages: Message[], year: number, [firstKnown, lastKnown
     return result;
 }
 
+/**
+ * Наскільки схожі двоє день за днем, у відсотках: сума меншого за кожен день, поділена на суму більшого.
+ * 100 — щодня писали порівну, 0 — щодня писав лише хтось один. NaN, якщо жоден не писав.
+ */
+export function likeness(messages: Message[], [a, b]: string[]): number {
+    const perDay = new Map<number, [number, number]>();
+    for (const m of messages) {
+        if (m.author !== a && m.author !== b) continue;
+        const day = perDay.get(m.day) || [0, 0];
+        day[m.author === a ? 0 : 1]++;
+        perDay.set(m.day, day);
+    }
+    const list = [...perDay.values()], sum = (pick: (x: number, y: number) => number) => list.reduce((all, [x, y]) => all + pick(x, y), 0);
+    return 100 * sum(Math.min) / sum(Math.max);
+}
+
 export interface VoiceDay { seconds: number[]; counts: number[]; total: number; }     // автори й, останньою, решта людей
 
 /** Голосові за днями: тривалість і кількість. Кружечки й голосові без тривалості не рахуються, як і на екрані «Голосові». */

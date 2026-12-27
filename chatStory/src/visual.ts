@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -28,10 +28,12 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 ];
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
+const SHORES: [string, string, string][] = [["#ffc2a8", "#e8736c", "#5b2b4a"], ["#a8d8ff", "#5aa2ee", "#1f3f74"]];     // від гребеня до води: берег першого автора й відображення другого
+const LAKE_REACH = 2;          // «Озеро»: стільки днів до і після згладжує лінію
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
     sticker: ["🧩", "Стікер", "#9085e9"], photo: ["🖼️", "Фото", "#199e70"],
@@ -266,7 +268,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1753,6 +1755,63 @@ export class Visual implements IVisual {
             + (dark ? `. Найбільше нічних: ${MONTHS_LONG[night.indexOf(dark)].toLowerCase()}, ${show(dark)}` : ""));
         this.notes(root, 446, ["Висота — повідомлень на день, у середньому за три тижні навколо; масштаб спільний.",
             "Кожен хребет росте від свого підніжжя, позначеного пунктиром."]);
+    }
+
+    // ---------- Озеро ----------
+    private lake(parent: Element, messages: Message[], authors: string[]) {
+        const list = around(this.messages, this.year, this.bounds, LAKE_REACH, authors.length, m => authors.indexOf(m.author));
+        const root = this.canvas(parent, 800, 480), left = 112, right = 762, top0 = 74, bottom = 398, water = (top0 + bottom) / 2, [first, size] = yearSpan(this.year);
+        const xOf = (n: number) => left + (right - left) * n / size, show = (n: number) => n.toLocaleString("uk-UA");
+        const alone = authors.length < 2;         // одному авторові вода показує його ж відображення
+        this.farStars(root, 130);
+        svg(root, "circle", { cx: 716, cy: 96, r: 19, class: "moon" });
+        this.shadeOutside(root, xOf, top0, bottom);
+
+        // масштаб в обох половин спільний: однакова відстань від води — однакова кількість повідомлень
+        const max = Math.max(1e-9, ...list.flatMap(a => a.mean)), unit = (water - top0) / max;
+        const found = new Map(days(messages, authors).map(d => [d.day, d]));
+        [0, 1].forEach(i => {
+            const who = alone ? 0 : i, side = i ? 1 : -1, [light, middle, deep] = SHORES[who];
+            const points = list.map((a): [number, number] => [xOf(a.day - first + 0.5), water + side * unit * a.mean[who]]);
+            // крайні дні тягнемо до краю даних, щоб берег не обривався посеред дня
+            const edge: [number, number][] = [[xOf(list[0].day - first), points[0][1]], ...points, [xOf(list[list.length - 1].day + 1 - first), points[points.length - 1][1]]];
+            const line = "M" + edge.map(p => p.map(v => v.toFixed(1)).join(" ")).join("L");
+            const half = svg(root, "g", { opacity: i ? alone ? 0.4 : 0.85 : 1, class: "shore" });
+            svg(half, "path", { d: `${line}V${water}H${edge[0][0].toFixed(1)}Z`, class: "slope",
+                fill: this.fade(root, "lake" + i, water + side * (water - top0), water, [[0, light, 1], [0.45, middle, 1], [1, deep, 0.7]]) });
+            this.streaks(half, points, water, 71 + 2 * i);
+            this.crest(half, line, middle);
+            if (!alone || !i) svg(root, "text", { x: left - 12, y: water + side * 62 + 6, "text-anchor": "end", style: `fill:${middle}`, class: "part" }, brief(authors[who], 9));
+        });
+        // брижі темні, як небо, тож поза відображенням їх не видно
+        let ripples = "";
+        for (let k = 0; k < 34; k++)
+            ripples += `M${(left + (right - left - 70) * noise(k, 81)).toFixed(1)} ${(water + 10 + (bottom - water - 14) * noise(k, 82)).toFixed(1)}h${(20 + 50 * noise(k, 83)).toFixed(1)}`;
+        svg(root, "path", { d: ripples, class: "ripples" });
+        // поділки по обидва боки від води показують, що масштаб спільний
+        ticks(max, 2).filter(n => n).forEach(n => (alone ? [-1] : [-1, 1]).forEach(side => {
+            const y = (water + side * unit * n).toFixed(1);
+            svg(root, "line", { x1: left, x2: right, y1: y, y2: y, class: "foot" });
+            svg(root, "text", { x: right + 6, y: +y + 5, class: "note" }, show(n));
+        }));
+        svg(root, "line", { x1: left, x2: right, y1: water, y2: water, class: "waterline" });
+
+        list.forEach(a => {
+            const spot = svg(root, "rect", { x: xOf(a.day - first), y: top0, width: xOf(1) - left, height: bottom - top0, fill: "transparent", class: "column" });
+            const d = found.get(a.day), strangers = d ? d.total - d.byAuthor.reduce((x, y) => x + y, 0) : 0;
+            this.hover(spot, [date(a.day), ...authors.map((name, i) => `${name}: ${d ? d.byAuthor[i] : 0}`), ...(strangers ? [`Інші: ${strangers}`] : []),
+                `У середньому з сусідніми днями: ${a.mean.map(n => n.toLocaleString("uk-UA", { maximumFractionDigits: 1 })).join(" і ")}`]);
+        });
+        this.monthAxis(root, bottom + 24, xOf);
+
+        const own = authors.map(name => messages.filter(m => m.author === name).length), rest = messages.length - own.reduce((x, y) => x + y, 0);
+        const alike = alone ? NaN : likeness(messages, authors);
+        this.head(root, 26, alone ? `${brief(authors[0])}: ${show(own[0])} ${plural(own[0], "повідомлення", "повідомлення", "повідомлень")}`
+            : isNaN(alike) ? "Цього року писали лише інші люди" : `Відображення схоже на ${Math.floor(alike)}%`);
+        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, alone ? "У чаті один автор, тож у воді його власне відображення"
+            : `${authors.map((name, i) => `${brief(name)} ${show(own[i])}`).join(", ")}${rest ? `, інші ${show(rest)} (на озері їх немає)` : ""}`);
+        this.notes(root, 446, ["Відстань від води — повідомлень на день, згладжено за п'ять днів; масштаб спільний.",
+            alone ? "" : "100% схожості — щодня писали порівну, 0% — щодня писав лише хтось один."]);
     }
 
     // ---------- Чек року ----------
