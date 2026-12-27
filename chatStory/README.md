@@ -85,4 +85,4 @@ Power BI Desktop → панель Visualizations → «…» → Import a visual
 
 Для `npm test` потрібен Node 22.18 або новіший.
 
-Код: `src/stats.ts` (розрахунки), `src/visual.ts` (малювання), `src/tree.ts` (форма ялинки), `style/visual.less` (стиль), `tests` (автотести).
+Код: `src/stats.ts` (розрахунки), `src/visual.ts` (малювання), `src/tree.ts` (форма ялинки), `style/visual.less` (стиль), `tests` (автотести), `assets/icon.svg` (вихідний малюнок іконки; Power BI бере `icon.png`, 20 × 20 px).
