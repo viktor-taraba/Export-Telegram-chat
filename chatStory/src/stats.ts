@@ -522,6 +522,24 @@ export function nights(messages: Message[], maxGap = NIGHT_GAP, year?: number): 
     return [...result.values()];
 }
 
+export interface Item { name: string; counts: number[]; total: number; }     // counts: автори й, останньою, решта людей
+
+const ITEMS: [string, string[]][] = [["Тексти", ["text"]], ["Фото й відео", ["photo", "video_file"]], ["Стікери", ["sticker"]],
+    ["Голосові", ["voice_message"]], ["Кружечки", ["video_message"]], ["GIF", ["animation"]]];
+
+/** Рядки чека: кожне повідомлення рівно в одному, тож сума рядків дорівнює кількості повідомлень. Порожніх немає, «Інше» останнє. */
+export function receipt(messages: Message[], authors: string[]): Item[] {
+    const list = [...ITEMS.map(item => item[0]), "Інше"].map((name): Item => ({ name, counts: new Array<number>(authors.length + 1).fill(0), total: 0 }));
+    for (const m of messages) {
+        const k = ITEMS.findIndex(item => item[1].includes(m.type)), i = authors.indexOf(m.author);
+        const item = list[k < 0 ? ITEMS.length : k];
+        item.total++;
+        item.counts[i < 0 ? authors.length : i]++;
+    }
+    const other = list.pop();
+    return [...list.sort((a, b) => b.total - a.total), other].filter(item => item.total);
+}
+
 export const EVENING_START = 21 * 3600;
 export interface Evening { last: Message; late: number; count: number; }     // late — секунд від 21:00 до останнього повідомлення
 
