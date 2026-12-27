@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -25,8 +25,9 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pauseHours", title: "Нова розмова після паузи, год", fallback: 6, min: 1, max: 48 },
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
+const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -229,7 +230,7 @@ export class Visual implements IVisual {
 
         const bar = html(this.root, "div", "bar");
         SCREENS.forEach((name, i) => {
-            const button = html(bar, "button", i === this.screen ? "on" : "", name);
+            const button = html(bar, "button", i === this.screen ? "on" : "", name === GLOBE ? `${GLOBE} на ${this.year + 1} рік` : name);
             button.onclick = () => { this.screen = i; this.render(); };
         });
 
@@ -262,7 +263,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1501,6 +1502,71 @@ export class Visual implements IVisual {
         });
         ["Один промінь — один день,", "що довший, то більше наговорено.", ...(from > 0 || to < size ? ["Пунктир — дні поза даними."] : [])]
             .forEach((line, i) => svg(root, "text", { x, y: 372 + i * 20, class: "note" }, line));
+    }
+
+    // ---------- Куля на наступний рік ----------
+    private globe(parent: Element, _messages: Message[], _authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const next = this.year + 1, plan = forecast(this.messages, this.year, this.bounds);
+        const show = (n: number) => n.toLocaleString("uk-UA"), dayWord = (n: number) => `${show(n)} ${plural(n, "день", "дні", "днів")}`;
+        const word = (n: number) => plural(n, "повідомлення", "повідомлення", "повідомлень");
+        /** Прогноз не може бути точним до одиниць: лишаємо дві перші цифри. */
+        const rough = (n: number) => { const unit = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1); return show(Math.round(n / unit) * unit); };
+        const pace = (n: number) => n.toLocaleString("uk-UA", { maximumFractionDigits: n < 1 ? 2 : 1 });
+        const speed = Math.round(plan.pace * 10) / 10;
+        const root = this.canvas(parent, 800, 490);
+        this.head(root, 24, `Прогноз на ${next} рік`);
+        this.ball(root, String(next));
+
+        const x = 440;
+        if (plan.state !== "ready") {
+            const last = this.years[this.years.length - 1], lines = plan.state === "known"
+                ? [`${next} рік уже є в даних`, "Вгадувати тут нічого.", `Вибери вгорі ${last}, щоб побачити`, `прогноз на ${last + 1} рік.`]
+                : ["Для прогнозу замало даних", `За ${this.year} рік є ${dayWord(plan.days)} і ${show(plan.count)} ${word(plan.count)},`,
+                    "а потрібно щонайменше", `${FORECAST_DAYS} днів і ${FORECAST_MESSAGES} повідомлень.`];
+            lines.forEach((line, i) => svg(root, "text", { x, y: 200 + (i ? 12 + i * 24 : 0), class: i ? "note" : "label" }, line));
+            return;
+        }
+        const until = `Зараз (${date(this.bounds[1])})`;
+        const reach = (target: Target, what: string) => [`${ordinal(target.number)} ${what} чату: приблизно ${date(target.day)}`,
+            `${until}: ${show(target.now)}`, `Темп ${this.year} року: ${pace(target.pace)} на день`, `Лишилося: ${show(target.number - target.now)}`];
+        const rows: { value: string; caption: string; lines: string[] }[] = [];
+        if (plan.messages) rows.push({ value: `≈ ${dayOf(plan.messages.day)}`, caption: `${ordinal(plan.messages.number)} повідомлення чату`, lines: reach(plan.messages, "повідомлення") });
+        rows.push({ value: `≈ ${rough(plan.total)}`, caption: `повідомлень за ${next} рік`,
+            lines: [`Повідомлень за ${next} рік: приблизно ${rough(plan.total)}`, `За ${this.year} рік: ${show(plan.count)} за ${dayWord(plan.days)}`] });
+        if (plan.voices && plan.voices.number >= 50) rows.push({ value: `≈ ${dayOf(plan.voices.day)}`, caption: `${ordinal(plan.voices.number)} голосове чату`, lines: reach(plan.voices, "голосове") });
+        else if (!isNaN(plan.voiceTotal)) rows.push({ value: `≈ ${rough(plan.voiceTotal)}`, caption: `голосових за ${next} рік`, lines: [`Голосових за ${next} рік: приблизно ${rough(plan.voiceTotal)}`] });
+        const top0 = rows.length > 2 ? 122 : 168;
+        rows.forEach(({ value, caption, lines }, i) => {
+            const y = top0 + i * 100;
+            svg(root, "text", { x, y, class: i || !plan.messages ? "big" : "big record" }, value);
+            svg(root, "text", { x, y: y + 26, class: "note" }, caption);
+            this.hover(svg(root, "rect", { x: x - 12, y: y - 40, width: 330, height: 80, rx: 12, fill: "transparent", class: "column" }), lines);
+        });
+        this.notes(root, 460, [`Це лише прогноз за темпом ${this.year} року: ${pace(speed)} ${speed % 1 ? "повідомлення" : word(speed)} на день (${dayWord(plan.days)} із даними).`,
+            "Писатимете частіше — дати настануть раніше."]);
+    }
+
+    /** Скляна куля з будинком і снігом; year — напис у небі. */
+    private ball(root: SVGElement, year: string) {
+        const ball = svg(root, "g", { transform: "translate(210 212) scale(2.15) translate(-113 -100)" });
+        svg(ball, "path", { d: "M62 176H164L176 204H50Z", class: "stand" });
+        svg(ball, "rect", { x: 58, y: 172, width: 110, height: 8, rx: 3, class: "cap" });
+        svg(ball, "circle", { cx: 113, cy: 100, r: 78, class: "sky" });
+        svg(ball, "path", { d: "M42.8 134Q80 116 113 128T183.2 134A78 78 0 0 1 42.8 134Z", class: "drift" });
+        svg(ball, "path", { d: "M88 130V108H124V130Z", class: "house" });
+        svg(ball, "path", { d: "M82 110L106 88L130 110Z", class: "roof" });
+        svg(ball, "rect", { x: 100, y: 115, width: 10, height: 15, class: "door" });
+        svg(ball, "path", { d: "M146 132L157 100L168 132ZM149 116L157 92L165 116Z", class: "fir" });
+        svg(ball, "text", { x: 113, y: 62, "text-anchor": "middle", class: "globe-year" }, year);
+        let flakes = "";
+        for (let k = 0; k < 34; k++) {
+            const [x, y] = polar(113, 96, 66 * Math.sqrt(noise(k, 31)), noise(k, 37));
+            if (y > 66 || y < 40 || Math.abs(x - 113) > 34) flakes += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;       // не на написі
+        }
+        svg(ball, "path", { d: flakes, class: "flurry" });
+        svg(ball, "circle", { cx: 113, cy: 100, r: 78, class: "glass thin" });
+        svg(ball, "path", { d: "M52 84Q58 56 80 40", class: "glint" });
     }
 
     // ---------- Випадковий спогад ----------
