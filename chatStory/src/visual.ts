@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, split, topEmojis, weeks, journey, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -16,6 +16,7 @@ const NOW = "#f2c66b";          // вибраний рік, як на кнопц
 const OTHERS = "#aab8cc";      // повідомлення всіх, крім двох головних авторів
 const MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
 const MONTHS_LONG = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+const MONTHS_OF = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const ROLES = ["messageId", "date", "time", "author", "type", "duration", "text"];
 const OPTIONAL = ["forwarded", "sticker"];     // без цих полів візуал теж працює
 type SettingName = "liveGap" | "pauseHours" | "pageChars";
@@ -25,7 +26,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -70,6 +71,11 @@ function html(parent: Element, tag: string, className = "", text?: string): HTML
 const date = (day: number): string => {
     const d = new Date(day * 86400000);
     return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+/** "8 серпня" */
+const dayOf = (day: number): string => {
+    const d = new Date(day * 86400000);
+    return `${d.getUTCDate()} ${MONTHS_OF[d.getUTCMonth()]}`;
 };
 const clock = (seconds: number): string =>
     `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}`;
@@ -256,7 +262,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1429,6 +1435,72 @@ export class Visual implements IVisual {
         this.notes(root, 456, [`Висота — повідомлення за місяць${authors.length > 1 ? ", прапорець — хто писав більше" : ""}${hasPast ? `, пунктир — ${before} рік` : ""}.`,
             [...(partial.length ? [`Дані не за весь місяць: ${partial.join(", ")}.`] : []),
                 ...(list.some(m => !m.known) ? ["Сірі назви — місяці поза даними."] : [])].join(" ")]);
+    }
+
+    // ---------- Платівка голосових ----------
+    private vinyl(parent: Element, messages: Message[], authors: string[]) {
+        const found = voiceDays(messages, authors), [first, size] = yearSpan(this.year), alone = authors.length < 2;
+        if (!found.size) { html(parent, "div", "empty", "За цей рік голосових немає."); return; }
+        const sum = (pick: (d: VoiceDay) => number) => [...found.values()].reduce((s, d) => s + pick(d), 0);
+        const show = (n: number) => n.toLocaleString("uk-UA");
+        const root = this.canvas(parent, 800, 470), cx = 235, cy = 235, edge = 190;
+        svg(root, "circle", { cx, cy, r: edge, class: "disc" });
+        for (let r = 70; r < edge; r += 13) svg(root, "circle", { cx, cy, r, class: "groove" });
+
+        // промінь — день року за годинниковою стрілкою від 1 січня; масштаб в обох авторів однаковий.
+        // Довжина — корінь із тривалості: інакше один рекордний день зробив би решту непомітними
+        const middle = alone ? 68 : 124, reach = alone ? 116 : 61;
+        const max = Math.max(1, ...[...found.values()].flatMap(d => d.seconds.slice(0, authors.length)));
+        const from = Math.max(0, this.bounds[0] - first), to = Math.min(size, this.bounds[1] + 1 - first);
+        const arc = (a: number, b: number) => {
+            const [x1, y1] = polar(cx, cy, middle, a / size), [x2, y2] = polar(cx, cy, middle, b / size);
+            return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${middle} ${middle} 0 ${b - a > size / 2 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        };
+        if (from > 0) svg(root, "path", { d: arc(0, from), class: "track off" });
+        if (to < size) svg(root, "path", { d: arc(to, size), class: "track off" });
+        svg(root, "path", { d: arc(from, (from + to) / 2) + arc((from + to) / 2, to), class: "track" });
+        const rays = authors.map(() => "");
+        found.forEach((d, day) => authors.forEach((_, i) => {
+            if (!d.seconds[i]) return;
+            const long = Math.max(2, reach * Math.sqrt(d.seconds[i] / max)), side = i ? -1 : 1, turn = (day - first + 0.5) / size;
+            const [x1, y1] = polar(cx, cy, middle + side * 1.5, turn), [x2, y2] = polar(cx, cy, middle + side * (1.5 + long), turn);
+            rays[i] += `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        }));
+        rays.forEach((d, i) => { if (d) svg(root, "path", { d, stroke: COLORS[i], class: "sound" }); });
+        for (let n = 0; n < size; n++) {
+            const day = first + n, d = found.get(day), turn = (n + 0.5) / size;
+            const [x1, y1] = polar(cx, cy, 58, turn), [x2, y2] = polar(cx, cy, edge, turn);
+            this.hover(svg(root, "line", { x1, y1, x2, y2, class: "hit", "stroke-width": 2 * Math.PI * 135 / size }), [date(day),
+                ...(d ? [...authors, "Інші"].map((name, i) => `${name}: ${d.counts[i] ? `${length(d.seconds[i])}, ${d.counts[i]} шт.` : "немає"}`).filter((_, i) => i < authors.length || d.counts[i])
+                    : [covered(day, this.bounds) ? "Голосових немає" : OUTSIDE_TEXT])]);
+        }
+        svg(root, "circle", { cx, cy, r: 55, class: "sticker" });
+        svg(root, "text", { x: cx, y: cy - 6, "text-anchor": "middle", class: "sticker-year" }, String(this.year));
+        svg(root, "text", { x: cx, y: cy + 15, "text-anchor": "middle", class: "sticker-note" }, "голосові");
+        svg(root, "circle", { cx, cy: cy + 32, r: 4, class: "hole" });
+        MONTHS.forEach((name, m) => {
+            const turn = (Date.UTC(this.year, m, 15) / 86400000 - first) / size;
+            const [x, y] = polar(cx, cy, edge + 16 + 7 * Math.abs(Math.sin(turn * 2 * Math.PI)), turn);
+            svg(root, "text", { x: x.toFixed(1), y: (y + 5).toFixed(1), "text-anchor": "middle", class: "note" }, name);
+        });
+        // тонарм програвача, лише для краси
+        svg(root, "circle", { cx: 456, cy: 44, r: 15, class: "pivot" });
+        svg(root, "path", { d: "M456 44L446 106L400 141", class: "arm" });
+        svg(root, "path", { d: "M405 137L392 147", class: "arm-head" });
+
+        const x = 498, best = [...found.entries()].reduce((a, b) => b[1].total > a[1].total ? b : a), count = sum(d => d.counts.reduce((a, b) => a + b, 0));
+        svg(root, "text", { x, y: 116, class: "big" }, length(sum(d => d.total)));
+        svg(root, "text", { x, y: 140, class: "note" }, `голосових за ${this.year} рік, ${show(count)} шт.`);
+        svg(root, "text", { x, y: 194, class: "big record" }, length(best[1].total));
+        svg(root, "text", { x, y: 218, class: "note" }, `${dayOf(best[0])}, рекордний день`);
+        const strangers = sum(d => d.counts[authors.length]);
+        [...authors, ...(strangers ? ["Інші"] : [])].forEach((name, i) => {
+            const y = 268 + i * 28, side = i >= authors.length ? ", не на платівці" : alone ? "" : i ? ", усередину" : ", назовні";
+            svg(root, "circle", { cx: x + 6, cy: y - 6, r: 6, fill: i < authors.length ? COLORS[i] : OTHERS });
+            svg(root, "text", { x: x + 20, y }, `${brief(name, 12)}${side}: ${length(sum(d => d.seconds[i]))}`);
+        });
+        ["Один промінь — один день,", "що довший, то більше наговорено.", ...(from > 0 || to < size ? ["Пунктир — дні поза даними."] : [])]
+            .forEach((line, i) => svg(root, "text", { x, y: 372 + i * 20, class: "note" }, line));
     }
 
     // ---------- Випадковий спогад ----------
