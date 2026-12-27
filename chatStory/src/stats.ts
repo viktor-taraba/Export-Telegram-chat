@@ -539,6 +539,53 @@ export function voiceDays(messages: Message[], authors: string[]): Map<number, V
     return result;
 }
 
+/** Найкругліше число в проміжку (from, to]: кратне якомога більшому числу виду 1, 2 або 5 із нулями. NaN, якщо цілих чисел там немає. */
+export function roundest(from: number, to: number): number {
+    if (!(to >= 1)) return NaN;
+    for (let k = 3 * Math.floor(Math.log10(to)) + 2; k >= 0; k--) {
+        const step = [1, 2, 5][k % 3] * 10 ** Math.floor(k / 3), candidate = (Math.floor(from / step) + 1) * step;
+        if (candidate <= to) return candidate;
+    }
+    return NaN;
+}
+
+export const FORECAST_DAYS = 30, FORECAST_MESSAGES = 100;      // менше даних — прогнозу немає
+const FORECAST_VOICES = 20;
+export interface Target { number: number; day: number; now: number; pace: number; }     // number-не станеться в день day; now — скільки є зараз, pace — на день
+export interface Forecast {
+    state: "ready" | "short" | "known";                        // short — замало даних, known — наступний рік уже є в даних
+    days: number;                                              // днів вибраного року в межах даних
+    count: number;                                             // повідомлень у вибраному році
+    pace: number;
+    total: number;                                             // повідомлень за наступний рік
+    messages: Target | null;
+    voices: Target | null;
+    voiceTotal: number;                                        // голосових за наступний рік
+}
+
+/**
+ * Прогноз на рік після вибраного: середній темп вибраного року (повідомлень на день даних) продовжено від останнього
+ * дня даних. Те, що в наступному році вже написано, береться як є. messages — весь чат.
+ */
+export function forecast(messages: Message[], year: number, [firstKnown, lastKnown]: Bounds): Forecast {
+    const first = (y: number) => Date.UTC(y, 0, 1) / 86400000, next = first(year + 1), end = first(year + 2) - 1;
+    const days = Math.max(0, Math.min(next - 1, lastKnown) - Math.max(first(year), firstKnown) + 1);
+    const known = Math.min(end, lastKnown) - next + 1, rest = end - Math.max(lastKnown, next - 1);
+    const measure = (list: Message[]) => {
+        const count = list.filter(m => yearOf(m.day) === year).length, pace = days ? count / days : 0;
+        const from = list.length + pace * Math.max(0, next - 1 - lastKnown), to = list.length + pace * (end - lastKnown);
+        const number = roundest(from, to);
+        const target = isNaN(number) || !pace ? null
+            : { number, day: Math.max(next, Math.min(end, lastKnown + Math.ceil((number - list.length) / pace))), now: list.length, pace };
+        return { count, pace, target, total: list.filter(m => yearOf(m.day) === year + 1).length + pace * rest };
+    };
+    const all = measure(messages), voice = measure(messages.filter(m => m.type === "voice_message" && m.duration > 0));
+    const state = known >= FORECAST_DAYS ? "known" : days < FORECAST_DAYS || all.count < FORECAST_MESSAGES ? "short" : "ready";
+    const ready = state === "ready", loud = ready && voice.count >= FORECAST_VOICES;
+    return { state, days, count: all.count, pace: all.pace, total: ready ? all.total : NaN, messages: ready ? all.target : null,
+        voices: loud ? voice.target : null, voiceTotal: loud ? voice.total : NaN };
+}
+
 export interface Trait { key: string; icon: string; name: string; hint: string; raw: number[]; score: number[]; show: string[]; }
 
 /**
