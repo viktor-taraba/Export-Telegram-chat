@@ -261,3 +261,40 @@ test("«Роза вітрів»: підписи рис уміщаються в �
         assert.ok(from + size <= Math.min(table, left + width), `${name}: ${(from + size).toFixed(0)}`);
     }
 });
+
+// ---------- 1.40: підказки «Рози вітрів» ----------
+/** Підказка в точці полотна: останній за порядком сектор, у який вона влучає; решта фігур з підказками лежать нижче. */
+const petals = v => {
+    v.click("Роза вітрів");
+    const shapes = v.all(".body > svg > *"), sectors = v.all("svg path.column"), low = Math.max(...shapes.map((n, i) => /polygon|circle/.test(n.tagName) && +(n.getAttribute("cx") || 0) < 500 ? i : 0));
+    assert.equal(sectors.length, 9);
+    assert.ok(sectors.every(s => shapes.indexOf(s) > low), "сектори мають лежати над обома багатокутниками й точками");
+    return sectors;
+};
+const inside = (sector, x, y) => {
+    const [cx, cy, x1, y1, r, , , , , x2, y2] = sector.getAttribute("d").match(/-?[\d.]+/g).map(Number), side = (ax, ay) => (ax - cx) * (y - cy) - (ay - cy) * (x - cx);
+    return Math.hypot(x - cx, y - cy) <= r && side(x1, y1) >= 0 && side(x2, y2) <= 0;
+};
+test("«Роза вітрів»: коли точки двох людей збігаються, підказка показує обох", () => {
+    const rows = [];
+    for (let d = 1; d <= 20; d++) for (const [t, a] of [["10:00", "Оля"], ["10:01", "Тарас"], ["23:00", "Тарас"], ["23:01", "Оля"]]) rows.push(row(`2026-03-${pad(d)} ${t}`, a, "text", "добре"));
+    const v = create(); v.update(rows);
+    const sectors = petals(v), dots = v.all("svg circle").filter(c => c.getAttribute("r") === "6.5").map(c => [c.getAttribute("cx"), c.getAttribute("cy")]);
+    assert.equal(dots.length, 18);
+    assert.deepEqual(dots[0], dots[9]);                    // «Письменник»: порівну, точки одна на одній
+    const lines = v.tip(sectors[0]);
+    assert.deepEqual(lines.slice(0, 3), ["📝 Письменник", "Оля: 200 зн., 100% від лідера", "Тарас: 200 зн., 100% від лідера"]);
+    assert.equal(v.visual.tooltip.querySelectorAll("i").length, 2);
+});
+test("«Роза вітрів»: кожна точка обох людей лежить у секторі своєї риси, і кожна риса має підказку", () => {
+    const v = create(); v.update(few());
+    const sectors = petals(v), dots = v.all("svg circle").filter(c => c.getAttribute("r") === "6.5"), labels = v.all("svg text.note").filter(t => /font-size:17px/.test(t.getAttribute("style") || ""));
+    dots.forEach((dot, n) => assert.ok(inside(sectors[n % 9], +dot.getAttribute("cx"), +dot.getAttribute("cy")), `точка ${n}`));
+    sectors.forEach((sector, k) => {
+        const lines = v.tip(sector);
+        assert.equal(lines.length, 2 + v.visual.authors.length);
+        assert.equal(lines[0], labels[k].textContent);
+        v.visual.authors.forEach((name, i) => assert.ok(lines[1 + i].startsWith(name + ": ")));
+        assert.deepEqual(v.tip(labels[k]), lines);
+    });
+});

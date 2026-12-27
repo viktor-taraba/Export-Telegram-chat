@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -917,6 +917,9 @@ export class Visual implements IVisual {
         root.setAttribute("viewBox", `${-spare} 0 ${full + spare} 520`);
         this.head(root, 24, "🧭 Роза вітрів: хто який");
 
+        const both = (trait: Trait) => [`${trait.icon} ${trait.name}`,
+            ...authors.map((author, i) => `${author}: ${trait.show[i]}, ${trait.score[i].toFixed(0)}% від лідера`), trait.hint];
+
         // сітка: кола та промені
         [0.25, 0.5, 0.75, 1].forEach(k => svg(root, "circle", { cx, cy, r: radius * k, class: "grid" }));
         const turn = (k: number) => k / count;
@@ -927,17 +930,20 @@ export class Visual implements IVisual {
             const side = Math.abs(lx - cx) < 12 ? "middle" : lx > cx ? "start" : "end";
             const label = svg(root, "text", { x: lx + (side === "start" ? 4 : side === "end" ? -4 : 0), y: ly + 5, "text-anchor": side, class: "note", style: "font-size:17px;fill:#e3ebf6" },
                 `${trait.icon} ${trait.name}`);
-            this.hover(label, [trait.name, trait.hint]);
+            this.hover(label, both(trait));
         });
 
         // багатокутники авторів
         authors.forEach((author, i) => {
             const points = list.map((trait, k) => polar(cx, cy, radius * Math.max(0.03, trait.score[i] / 100), turn(k)));
             svg(root, "polygon", { points: points.map(p => p.join(",")).join(" "), fill: COLORS[i], "fill-opacity": 0.22, stroke: COLORS[i], "stroke-width": 3, "stroke-linejoin": "round" });
-            points.forEach(([x, y], k) => {
-                const dot = svg(root, "circle", { cx: x, cy: y, r: 6.5, fill: COLORS[i], stroke: "#0f1c2e", "stroke-width": 2, class: "mark" });
-                this.hover(dot, [`${list[k].icon} ${list[k].name} — ${author}`, list[k].show[i], `${list[k].score[i].toFixed(0)}% від лідера`, list[k].hint]);
-            });
+            points.forEach(([x, y]) => svg(root, "circle", { cx: x, cy: y, r: 6.5, fill: COLORS[i], stroke: "#0f1c2e", "stroke-width": 2 }));
+        });
+        // підказку ловить сектор навколо променя, а не точка: точки двох людей збігаються або лежать під чужим багатокутником
+        const reach = radius + 12;
+        list.forEach((trait, k) => {
+            const [x1, y1] = polar(cx, cy, reach, turn(k - 0.5)), [x2, y2] = polar(cx, cy, reach, turn(k + 0.5));
+            this.hover(svg(root, "path", { d: `M${cx} ${cy}L${x1.toFixed(1)} ${y1.toFixed(1)}A${reach} ${reach} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}Z`, fill: "transparent", class: "column" }), both(trait));
         });
         svg(root, "text", { x: cx, y: cy + radius + 60, "text-anchor": "middle", class: "note" },
             "Лідер за кожною рисою = 100%, інший — частка від нього");
