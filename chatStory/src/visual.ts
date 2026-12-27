@@ -115,6 +115,7 @@ export class Visual implements IVisual {
     private tooltip: HTMLElement;
     private messages: Message[] = [];
     private records: Message[] = [];
+    private authors: string[] = [];
     private who = -1;
     private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
     private picked: Message | null = null;
@@ -236,7 +237,7 @@ export class Visual implements IVisual {
         // дані приходять порціями, тож рік обираємо заново щоразу, доки людина не вибрала його сама
         this.year = pickYear(years, this.chosenYear);
         this.years = years;
-        const authors = mainAuthors(this.messages);
+        const authors = this.authors = mainAuthors(this.messages);
         const messages = this.messages.filter(m => yearOf(m.day) === this.year);
 
         const bar = html(this.root, "div", "bar");
@@ -282,14 +283,34 @@ export class Visual implements IVisual {
     private hover(node: Element, lines: string[] | ((event: MouseEvent) => string[])) {
         node.addEventListener("mousemove", (event: MouseEvent) => {
             this.tooltip.textContent = "";
-            (typeof lines === "function" ? lines(event) : lines).forEach(line => html(this.tooltip, "div", "", line));
-            this.tooltip.style.display = "block";
-            const box = this.root.getBoundingClientRect(), tip = this.tooltip.getBoundingClientRect();
-            const x = event.clientX - box.left + 12, y = event.clientY - box.top + 12;
-            this.tooltip.style.left = Math.max(0, Math.min(x, box.width - tip.width - 4)) + "px";
-            this.tooltip.style.top = Math.max(0, y + tip.height > box.height ? y - tip.height - 24 : y) + "px";
+            (typeof lines === "function" ? lines(event) : lines).forEach(line => {
+                const row = html(this.tooltip, "div", "", line);
+                // рядок про людину починається її кольором, як у легенді
+                const who = [...this.authors, "Інші"].findIndex(name => line === name || line.startsWith(name + ":") || line.startsWith(name + ","));
+                if (who < 0) return;
+                const dot = document.createElement("i");
+                dot.style.background = who < this.authors.length ? COLORS[who] : OTHERS;
+                row.insertBefore(dot, row.firstChild);
+            });
+            this.place(event);
         });
         node.addEventListener("mouseleave", () => this.tooltip.style.display = "none");
+    }
+
+    /** Ставить підказку біля курсора так, щоб вона не вийшла за край візуалу. */
+    private place(event: MouseEvent) {
+        const box = this.root.getBoundingClientRect(), style = this.tooltip.style, gap = 16, edge = 12;
+        // малюнок росте разом із візуалом, тож і шрифт підказки росте: на великій сторінці сталий здавався б дрібним
+        const size = Math.min(34, box.width / 22, Math.max(20, Math.min(box.width / 56, box.height / 32))) || 20;
+        style.fontSize = size.toFixed(1) + "px";
+        style.maxWidth = Math.max(120, Math.min(27 * size, box.width - 2 * edge)).toFixed(0) + "px";
+        style.left = style.top = "0px";          // біля краю браузер стиснув би підказку, тому міряємо її в кутку
+        style.display = "block";
+        const tip = this.tooltip.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+        const fit = (at: number, own: number, room: number) =>
+            Math.max(edge, Math.min(at + gap + own > room - edge ? at - gap - own : at + gap, room - own - edge));
+        style.left = fit(x, tip.width, box.width) + "px";
+        style.top = fit(y, tip.height, box.height) + "px";
     }
 
     private canvas(parent: Element, width: number, height: number): SVGElement {

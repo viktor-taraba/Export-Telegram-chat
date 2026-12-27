@@ -186,5 +186,14 @@
     .past { flex: 1; min-height: 0; overflow: auto; }
     .year-head { color: #f2d58a; font-size: 20px; margin: 14px 0 6px; }
     .note-line { color: #aab8cc; padding: 8px 4px; }
-    .tip { position: absolute; display: none; pointer-events: none; background: #ffffff; color: #14213a; border-radius: 8px; padding: 6px 10px; line-height: 1.5; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); white-space: nowrap; z-index: 2; }
+    /* зимова підказка: нічне небо, крижаний край і сніг згори; розмір шрифту задає place() */
+    .tip { position: absolute; display: none; pointer-events: none; z-index: 6; box-sizing: border-box; width: max-content; overflow-wrap: anywhere;
+        padding: 0.8em 1.1em 0.75em; border: 2px solid #9fd0f2; border-radius: 0.7em; color: #f2f8ff; line-height: 1.45; text-align: left;
+        background: linear-gradient(165deg, #28507e, #16304f);
+        box-shadow: 0 0.4em 1.5em rgba(2, 8, 18, 0.7), 0 0 0.9em rgba(127, 208, 255, 0.4); }
+    .tip::before { content: ""; position: absolute; left: 0.45em; right: 0.45em; top: -0.32em; height: 0.52em; border-radius: 0.3em; background: linear-gradient(#ffffff, #dcecfa); }
+    .tip::after { content: "❄"; position: absolute; right: 0.55em; top: 0.55em; color: #bfe4ff; opacity: 0.75; }
+    .tip div:first-child { color: #ffe6a6; font-weight: 600; font-size: 1.1em; padding-right: 1.3em; }
+    .tip div:first-child:not(:only-child) { border-bottom: 1px solid rgba(159, 208, 242, 0.45); padding-bottom: 0.25em; margin-bottom: 0.35em; }
+    .tip i { width: 0.65em; height: 0.65em; margin-right: 0.45em; }
 }
