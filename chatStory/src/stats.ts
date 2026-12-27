@@ -436,6 +436,57 @@ export function liveDialogs(messages: Message[], maxGap = LIVE_GAP, year?: numbe
     return { dialogs, perDay, seconds: [...perDay.values()].reduce((sum, s) => sum + s, 0) };
 }
 
+export interface Journey {
+    first: Message;
+    last: Message;
+    total: number;
+    active: number;                                              // днів із повідомленнями
+    record: { day: number; count: number };                      // за рівної кількості — раніший день
+    streak: { from: number; to: number; size: number };          // найдовша серія днів поспіль із повідомленнями
+    silence: { from: Message; to: Message; seconds: number } | null;
+    dialog: Dialog | null;
+    round: { number: number; message: Message } | null;
+}
+
+/** Найбільше число виду 1, 2 або 5 із нулями, не більше за n. */
+export function roundBelow(n: number): number {
+    let result = 1;
+    for (let k = 0; ; k++) {
+        const next = [1, 2, 5][k % 3] * 10 ** Math.floor(k / 3);
+        if (next > n) return result;
+        result = next;
+    }
+}
+
+/**
+ * Головні події року. messages — весь чат: тиша й діалог належать року, у якому почалися, навіть якщо закінчилися
+ * вже в наступному. Решта рахується лише за повідомленнями цього року. null — повідомлень за рік немає.
+ */
+export function journey(messages: Message[], year: number, maxGap = LIVE_GAP): Journey | null {
+    const own = messages.filter(m => inYear(m.day, year));
+    if (!own.length) return null;
+    const perDay = new Map<number, number>();
+    own.forEach(m => perDay.set(m.day, (perDay.get(m.day) || 0) + 1));
+    let record = { day: own[0].day, count: 0 }, streak = { from: 0, to: 0, size: 0 }, begin = NaN, before = NaN;
+    perDay.forEach((count, day) => {       // дні йдуть за порядком, бо повідомлення вже впорядковані
+        if (count > record.count) record = { day, count };
+        if (day !== before + 1) begin = day;
+        before = day;
+        if (day - begin + 1 > streak.size) streak = { from: begin, to: day, size: day - begin + 1 };
+    });
+    let silence: Journey["silence"] = null;
+    messages.forEach((to, i) => {
+        const from = messages[i - 1];
+        if (!from || !inYear(from.day, year)) return;
+        const seconds = absolute(to) - absolute(from);
+        if (!silence || seconds > silence.seconds) silence = { from, to, seconds };
+    });
+    const dialog = liveDialogs(messages, maxGap, year).dialogs.reduce<Dialog | null>((a, b) => !a || b.seconds > a.seconds ? b : a, null);
+    const number = roundBelow(own.length);
+    return { first: own[0], last: own[own.length - 1], total: own.length, active: perDay.size, record, streak, silence, dialog,
+        round: number >= 100 ? { number, message: own[number - 1] } : null };
+}
+
 export const NIGHT_GAP = 1800;   // секунд
 export const NIGHT_END = 5 * 3600;
 export interface NightPart { from: number; to: number; }     // секунди від півночі
