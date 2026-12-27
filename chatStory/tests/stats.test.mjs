@@ -136,7 +136,6 @@ test("8: переслане не входить у текстові показн
     assert.deepEqual([a.chars, a.words, a.questions, a.exclamations], [20, 1, 0, 0]);
     const find = key => S.traits(list, AB).find(t => t.key === key).raw;
     assert.deepEqual(find("talk"), [2, 1]);
-    assert.deepEqual(find("long"), [20, 2]);
     assert.deepEqual(find("feel"), [0, 0]);
     assert.deepEqual(S.days([say("A", "😂", { forwarded: true }), say("A", "🔥")], AB)[0].emojis, [["🔥", 1]]);
 });
@@ -174,4 +173,24 @@ test("6: емоційність: частка повідомлень, а не к
     const feel = S.traits(list, AB).find(t => t.key === "feel");
     assert.deepEqual(feel.raw, [50, 50]);
     assert.equal(S.emotional(say("A", "https://a.example/!wow)")), false);
+});
+
+// ---------- 1.38: нові риси «Рози вітрів» ----------
+const trait = (list, key, year) => S.traits(list, AB, 6, year).find(t => t.key === key);
+const voice = (author, duration, extra = {}) => say(author, "", { type: "voice_message", duration, ...extra });
+test("роза: «Ефірний час» — сума тривалостей, а не кількість голосових", () => {
+    const list = [...Array.from({ length: 30 }, () => voice("A", 10)), voice("A", 999, { day: S.toDay("2025-05-01") }), voice("B", 1200), voice("B", 0), say("B", "", { type: "video_message", duration: 500 })];
+    const { raw, score, show } = trait(list, "long", 2026);
+    assert.deepEqual([raw, score, show], [[300, 1200], [25, 100], ["5 хв 0 с", "20 хв 0 с"]]);
+});
+test("роза: без голосових стоїть риска, а не нуль секунд чи NaN", () => {
+    assert.deepEqual(trait([voice("A", 7), say("B", "так")], "long").show, ["7 с", "—"]);
+    assert.deepEqual(trait([say("A", "ні"), say("B", "так")], "long").score, [0, 0]);
+});
+test("роза: «Модель» рахує фото вибраного року, разом із пересланими; старих рис немає", () => {
+    const photo = (author, extra = {}) => say(author, "", { type: "photo", ...extra });
+    const list = [photo("A", { day: S.toDay("2025-05-01") }), photo("A"), photo("A", { forwarded: true }), photo("B"), say("B", "", { type: "video_file" })];
+    assert.deepEqual(trait(list, "photo", 2026).raw, [2, 1]);
+    assert.deepEqual(trait(list, "photo", 2026).show, ["2 фото", "1 фото"]);
+    assert.deepEqual(S.traits(list, AB).map(t => t.name), ["Балакучість", "Модель", "Емоційність", "Не сонливість", "Голосистість", "Ініціативність", "Швидкість відповіді", "Ефірний час", "Відлюдкуватість"]);
 });

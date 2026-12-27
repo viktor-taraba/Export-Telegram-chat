@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as S from "../src/stats.ts";
 import harness from "./harness.cjs";
 const { create, row } = harness;
 
@@ -55,4 +56,42 @@ test("тост: довге ім'я вкорочено на малюнку, по�
     const long = "Дуже Довге Вигадане Ім'я", v = open([...many("2026-05-01", 2, long), ...many("2026-05-02", 1, "B")]);
     assert.ok(!v.texts().includes(long) && v.texts().some(t => t.endsWith("…") && [...t].length === 16));
     assert.ok(v.all("g path.column").some(p => v.tip(p)[0] === long));
+});
+
+// ---------- 1.38: чим наливати ----------
+const line = (author, text, duration = null, ...extra) => row(`2026-05-0${author === "A" ? 1 : 2} 10:00`, author, duration ? "voice_message" : "text", text, duration, ...extra);
+const [COUNT, VOICE, BOTH] = ["За кількістю повідомлень", "За тривалістю голосових", "Текст і голос разом"];
+test("тост: за тривалістю голосових лідер може бути інший, ніж за кількістю", () => {
+    const v = open([...many("2026-05-01", 30, "A"), line("A", "", 60), line("B", "", 240)]);
+    assert.deepEqual(v.texts("text.score"), ["31", "1"]);
+    v.click(VOICE);
+    assert.deepEqual(v.texts("text.score"), ["1 хв 0 с", "4 хв 0 с"]);
+    assert.deepEqual(depths(v), [52, 208]);
+    assert.ok(v.texts().includes("20% часу голосових") && v.texts().includes("Разом 5 хв 0 с голосових. Будьмо!"));
+    assert.deepEqual(v.tip(v.all("g path.column")[0]), ["A", "Голосовими: 1 хв 0 с (20%)", "На 3 хв 0 с менше, ніж B"]);
+    v.click("Озеро"); v.click("Тост року");
+    assert.deepEqual(v.texts(".controls button.on"), [VOICE]);         // вибір лишається
+    v.click(COUNT);
+    assert.deepEqual(v.texts("text.score"), ["31", "1"]);
+});
+test("тост: текст і голос разом у спільній одиниці — часі", () => {
+    const v = open([line("A", "а".repeat(900)), line("A", "", 30), line("B", "б".repeat(450))]);
+    v.click(BOTH);
+    assert.deepEqual(v.texts("text.score"), ["1 хв 30 с", "30 с"]);
+    assert.ok(Math.abs(depths(v)[1] / 208 - 1 / 3) < 0.002);
+    assert.deepEqual(v.tip(v.all("g path.column")[0]), ["A", "Разом: 1 хв 30 с (75%)", "Текст уголос: 1 хв 0 с", "Голосові: 30 с"]);
+    assert.ok(v.texts().some(t => /900 символів за хвилину/.test(t)));
+});
+test("тост: переслане й посилання не вважаються сказаним, решта людей окремо", () => {
+    const m = (author, text, extra = {}) => ({ id: 1, day: 1, seconds: 0, author, type: "text", duration: 0, text, ...extra });
+    const [a, b, rest] = S.talk([m("A", "а".repeat(90)), m("A", "б".repeat(900), { forwarded: true }), m("B", "https://a.example/" + "x".repeat(99)),
+        m("C", "", { type: "voice_message", duration: 7 }), m("C", "", { type: "video_message", duration: 50 })], ["A", "B"]);
+    assert.deepEqual([a, b, rest], [{ count: 2, text: 6, voice: 0 }, { count: 1, text: 0, voice: 0 }, { count: 2, text: 0, voice: 7 }]);
+});
+test("тост: рік без голосових має порожні келихи й пояснення", () => {
+    const v = open([...many("2026-05-01", 3, "A"), ...many("2026-05-02", 2, "B")]);
+    v.click(VOICE);
+    assert.equal(depths(v).length, 0);
+    assert.ok(v.texts().includes("Голосових за цей рік немає"));
+    assert.doesNotMatch(v.element.innerHTML, /NaN|undefined|Infinity/);
 });

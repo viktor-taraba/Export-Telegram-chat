@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, longing, Pause, PAUSE_FROM, USUAL_SILENCE, SAME_HOURS, LONG_PAUSES, spread, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -28,14 +28,14 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 ];
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Ефект скучання", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
 const SHORES: [string, string, string][] = [["#ffc2a8", "#e8736c", "#5b2b4a"], ["#a8d8ff", "#5aa2ee", "#1f3f74"]];     // від гребеня до води: берег першого автора й відображення другого
-const AURORA: [number, string, number][] = [[0.45, "#5b4fa8", 0.22], [0.35, "#5b4fa8", 0.3], [0.25, "#3f8fa0", 0.36], [0.15, "#46c79a", 0.4], [0.08, "#7fe3bd", 0.5], [0.02, "#e4fff2", 0.85]];     // «Ефект скучання»: смуга від медіани на таку частку пауз в обидва боки, колір, прозорість
 const GALAXY_STARS = 6000;          // «Дві галактики»: стільки зірок в одній галактиці щонайбільше
 const LAKE_REACH = 2;          // «Озеро»: стільки днів до і після згладжує лінію
+const POURS = ["За кількістю повідомлень", "За тривалістю голосових", "Текст і голос разом"];      // «Тост року»: що показує рівень у келиху
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
     sticker: ["🧩", "Стікер", "#9085e9"], photo: ["🖼️", "Фото", "#199e70"],
@@ -115,7 +115,9 @@ export class Visual implements IVisual {
     private tooltip: HTMLElement;
     private messages: Message[] = [];
     private records: Message[] = [];
+    private authors: string[] = [];
     private who = -1;
+    private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
     private picked: Message | null = null;
     private pastDay = "";
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
@@ -129,6 +131,7 @@ export class Visual implements IVisual {
     private loading = false;
     private cut = false;                           // Power BI зупинив завантаження, рядків бракує
     private rows = 0;
+    private drawn: { height: number; width: number } | null = null;      // полотно широкого екрана, null — екран не з таких
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -150,8 +153,8 @@ export class Visual implements IVisual {
                 this.cut = more && !this.loading;
             }
             // при зміні розміру екран розтягується сам: перебудова скинула б пошук, курсор і прокрутку.
-            // «Голосові» рахують ширину в пікселях, тому їх малюємо заново
-            if (data || changed || !this.root.childNodes.length || SCREENS[this.screen] === "Голосові") this.render();
+            // «Голосові» рахують ширину в пікселях, а широкі екрани — пропорції місця, тому їх малюємо заново
+            if (data || changed || !this.root.childNodes.length || SCREENS[this.screen] === "Голосові" || this.outgrown()) this.render();
             this.host.eventService.renderingFinished(options);
         } catch (error) {
             this.root.textContent = "";
@@ -220,6 +223,7 @@ export class Visual implements IVisual {
 
     private render() {
         this.root.textContent = "";
+        this.drawn = null;
         if (this.missing.length) {
             const names = this.missing.map(r => r === "messageId" ? "message_id" : r === "duration" ? "duration_seconds" : r);
             html(this.root, "div", "empty", "Додайте поля з таблиці messages: " + names.join(", "));
@@ -233,7 +237,7 @@ export class Visual implements IVisual {
         // дані приходять порціями, тож рік обираємо заново щоразу, доки людина не вибрала його сама
         this.year = pickYear(years, this.chosenYear);
         this.years = years;
-        const authors = mainAuthors(this.messages);
+        const authors = this.authors = mainAuthors(this.messages);
         const messages = this.messages.filter(m => yearOf(m.day) === this.year);
 
         const bar = html(this.root, "div", "bar");
@@ -263,7 +267,6 @@ export class Visual implements IVisual {
         if (["Ялинка", "Гірлянда емодзі", "Зимові гори"].includes(SCREENS[this.screen])) extra(EVEN, "порівну");
         if (["Зоряне небо", "Салют року", "Гірлянда емодзі"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
         if (SCREENS[this.screen] === "Метеорний дощ" && messages.some(m => isVoice(m) && !authors.includes(m.author))) extra(OTHERS, "інші");
-        if (SCREENS[this.screen] === "Ефект скучання" && longing(this.messages, this.year).pauses.some(p => !authors.includes(p.to.author))) extra(OTHERS, "інші");
         html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
 
         if (this.cut) html(this.root, "div", "warning",
@@ -273,25 +276,64 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.longing, this.galaxies, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
     private hover(node: Element, lines: string[] | ((event: MouseEvent) => string[])) {
         node.addEventListener("mousemove", (event: MouseEvent) => {
             this.tooltip.textContent = "";
-            (typeof lines === "function" ? lines(event) : lines).forEach(line => html(this.tooltip, "div", "", line));
-            this.tooltip.style.display = "block";
-            const box = this.root.getBoundingClientRect(), tip = this.tooltip.getBoundingClientRect();
-            const x = event.clientX - box.left + 12, y = event.clientY - box.top + 12;
-            this.tooltip.style.left = Math.max(0, Math.min(x, box.width - tip.width - 4)) + "px";
-            this.tooltip.style.top = Math.max(0, y + tip.height > box.height ? y - tip.height - 24 : y) + "px";
+            (typeof lines === "function" ? lines(event) : lines).forEach(line => {
+                const row = html(this.tooltip, "div", "", line);
+                // рядок про людину починається її кольором, як у легенді
+                const who = [...this.authors, "Інші"].findIndex(name => line === name || line.startsWith(name + ":") || line.startsWith(name + ","));
+                if (who < 0) return;
+                const dot = document.createElement("i");
+                dot.style.background = who < this.authors.length ? COLORS[who] : OTHERS;
+                row.insertBefore(dot, row.firstChild);
+            });
+            this.place(event);
         });
         node.addEventListener("mouseleave", () => this.tooltip.style.display = "none");
     }
 
+    /** Ставить підказку біля курсора так, щоб вона не вийшла за край візуалу. */
+    private place(event: MouseEvent) {
+        const box = this.root.getBoundingClientRect(), style = this.tooltip.style, gap = 16, edge = 12;
+        // малюнок росте разом із візуалом, тож і шрифт підказки росте: на великій сторінці сталий здавався б дрібним
+        const size = Math.min(34, box.width / 22, Math.max(20, Math.min(box.width / 56, box.height / 32))) || 20;
+        style.fontSize = size.toFixed(1) + "px";
+        style.maxWidth = Math.max(120, Math.min(27 * size, box.width - 2 * edge)).toFixed(0) + "px";
+        style.left = style.top = "0px";          // біля краю браузер стиснув би підказку, тому міряємо її в кутку
+        style.display = "block";
+        const tip = this.tooltip.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+        const fit = (at: number, own: number, room: number) =>
+            Math.max(edge, Math.min(at + gap + own > room - edge ? at - gap - own : at + gap, room - own - edge));
+        style.left = fit(x, tip.width, box.width) + "px";
+        style.top = fit(y, tip.height, box.height) + "px";
+    }
+
     private canvas(parent: Element, width: number, height: number): SVGElement {
         return svg(parent, "svg", { viewBox: `0 0 ${width} ${height}`, width: "100%", height: "100%" });
+    }
+
+    /** Ширина полотна, за якої малюнок заввишки height займе все місце в parent. Вужче за 800 не робимо: підписи не вмістилися б. */
+    private wideFor(parent: HTMLElement, height: number): number {
+        const { clientWidth, clientHeight } = parent;
+        return clientWidth && clientHeight ? Math.round(Math.max(800, Math.min(4000, height * clientWidth / clientHeight))) : 800;
+    }
+
+    /** Полотно на всю ширину екрана: висота стала, а ширина залежить від місця, тож кола й літери не розтягуються. */
+    private broad(parent: Element, height: number): [SVGElement, number] {
+        const width = this.wideFor(parent as HTMLElement, height);
+        this.drawn = { height, width };
+        return [this.canvas(parent, width, height), width];
+    }
+
+    /** Чи змінилися пропорції місця відтоді, як намальовано широкий екран. */
+    private outgrown(): boolean {
+        const body = this.root.querySelector<HTMLElement>(".body");
+        return !!body && !!this.drawn && this.wideFor(body, this.drawn.height) !== this.drawn.width;
     }
 
     private dayLines(d: Day, authors: string[]): string[] {
@@ -488,11 +530,16 @@ export class Visual implements IVisual {
     }
 
     private head(root: SVGElement, y: number, text: string) {
-        svg(root, "text", { x: 400, y, "text-anchor": "middle", class: "label" }, text);
+        svg(root, "text", { x: this.middle(root), y, "text-anchor": "middle", class: "label" }, text);
+    }
+
+    private middle(root: SVGElement): number {
+        const [left, , width] = (root.getAttribute("viewBox") || "").split(" ").map(Number);
+        return left + width / 2;
     }
 
     private notes(root: SVGElement, y: number, lines: string[]) {
-        lines.forEach((line, i) => svg(root, "text", { x: 400, y: y + i * 20, "text-anchor": "middle", class: "note" }, line));
+        lines.forEach((line, i) => svg(root, "text", { x: this.middle(root), y: y + i * 20, "text-anchor": "middle", class: "note" }, line));
     }
 
     /** Порівняння двох авторів горизонтальними смугами з кількістю. */
@@ -869,7 +916,6 @@ export class Visual implements IVisual {
         const root = this.canvas(parent, full, 520), cx = 280, cy = 270, radius = 150;
         root.setAttribute("viewBox", `${-spare} 0 ${full + spare} 520`);
         this.head(root, 24, "🧭 Роза вітрів: хто який");
-        root.querySelector("text.label")?.setAttribute("x", String((full - spare) / 2));
 
         // сітка: кола та промені
         [0.25, 0.5, 0.75, 1].forEach(k => svg(root, "circle", { cx, cy, r: radius * k, class: "grid" }));
@@ -983,12 +1029,12 @@ export class Visual implements IVisual {
     // ---------- Зоряне небо ----------
     private sky(parent: Element, messages: Message[], authors: string[]) {
         const [first, size] = yearSpan(this.year);
-        const root = this.canvas(parent, 800, 460), left = 58, top0 = 14, bottom = 398, step = (790 - left) / size;
+        const [root, wide] = this.broad(parent, 460), left = 58, right = wide - 10, top0 = 14, bottom = 398, step = (right - left) / size;
         const xOf = (n: number) => left + n * step;
         this.shadeOutside(root, xOf, top0, bottom);
         [0, 6, 12, 18, 24].forEach(h => {
             const y = top0 + (bottom - top0) * h / 24;
-            svg(root, "line", { x1: left, x2: 790, y1: y, y2: y, class: "gridline" });
+            svg(root, "line", { x1: left, x2: right, y1: y, y2: y, class: "gridline" });
             svg(root, "text", { x: left - 8, y: y + 5, "text-anchor": "end", class: "note" }, `${h}:00`);
         });
 
@@ -1040,7 +1086,7 @@ export class Visual implements IVisual {
     // ---------- Річка розмови ----------
     private river(parent: Element, messages: Message[], authors: string[]) {
         const list = weeks(messages, authors, this.year, this.bounds), [first, size] = yearSpan(this.year);
-        const root = this.canvas(parent, 800, 460), left = 20, right = 780, top0 = 62, bottom = 382;
+        const [root, wide] = this.broad(parent, 460), left = 20, right = wide - 20, top0 = 62, bottom = 382;
         const xOf = (n: number) => left + (right - left) * n / size;
         this.shadeOutside(root, xOf, top0, bottom);
 
@@ -1081,7 +1127,7 @@ export class Visual implements IVisual {
             const clear = leaders.filter(i => i >= 0), changes = clear.filter((i, k) => k && i !== clear[k - 1]).length;
             this.head(root, 22, `Лідер тижня змінювався: ${changes} ${plural(changes, "раз", "рази", "разів")}`);
             const won = (i: number) => leaders.filter(v => v === i).length;
-            svg(root, "text", { x: 400, y: 46, "text-anchor": "middle" },
+            svg(root, "text", { x: wide / 2, y: 46, "text-anchor": "middle" },
                 `Тижнів із перевагою: ${authors.map((a, i) => `${a} ${won(i)}`).join(", ")}${won(-1) ? `, порівну ${won(-1)}` : ""}`);
         }
         this.notes(root, 430, [alone ? "Ширина — кількість повідомлень за тиждень."
@@ -1092,7 +1138,7 @@ export class Visual implements IVisual {
     // ---------- Рік до року ----------
     private yearly(parent: Element, _messages: Message[]) {
         const list = growth(this.messages, this.years, this.bounds), now = list.findIndex(g => g.year === this.year);
-        const root = this.canvas(parent, 800, 460), left = 66, right = 740, top0 = 74, bottom = 384;
+        const [root, wide] = this.broad(parent, 460), left = 66, right = wide - 60, top0 = 74, bottom = 384;
         const max = Math.max(1, ...list.map(g => Math.max(...g.values.map(v => v ?? 0))));
         const xOf = (slot: number) => left + (right - left) * slot / 366, yOf = (value: number) => bottom - (bottom - top0) * value / max;
         const show = (n: number) => n.toLocaleString("uk-UA");
@@ -1138,7 +1184,7 @@ export class Visual implements IVisual {
             return `${before.year} на цю саму дату: ${show(past)}`
                 + (isNaN(change) ? "" : change ? `, у ${this.year} на ${show(Math.abs(change))}% ${change > 0 ? "більше" : "менше"}` : ", майже порівну");
         };
-        svg(root, "text", { x: 400, y: 50, "text-anchor": "middle" }, list.length < 2 ? "У чаті лише один рік, порівнювати ще ні з чим"
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, list.length < 2 ? "У чаті лише один рік, порівнювати ще ні з чим"
             : !before ? "Це перший рік чату, порівняти з попереднім не можна"
                 : late.length ? `Відсоток не рахуємо: дані за ${late[0].year} рік починаються лише з ${dayMonth(late[0].values.findIndex(v => v !== null))}`
                     : compare());
@@ -1149,7 +1195,9 @@ export class Visual implements IVisual {
     private salute(parent: Element, messages: Message[], authors: string[]) {
         this.snow(parent as HTMLElement);
         const list = months(messages, authors, this.year, this.bounds), max = Math.max(1, ...list.map(m => m.total));
-        const root = this.canvas(parent, 800, 480), most = 54;
+        const [root, wide] = this.broad(parent, 480), most = 54;
+        // на широкому екрані залпи розходяться, а ряди трохи зсуваються, щоб салют не стояв рівною сіткою
+        const pitch = 128 + 0.16 * (wide - 800), slide = 0.25 * (pitch - 128);
         root.setAttribute("preserveAspectRatio", "xMidYMax meet");
         root.setAttribute("style", "overflow: visible");          // місто тягнеться на всю ширину екрана
         this.town(root, 428);
@@ -1157,7 +1205,7 @@ export class Visual implements IVisual {
         const words = (n: number) => `${show(n)} ${plural(n, "повідомлення", "повідомлення", "повідомлень")}`;
 
         list.forEach((m, k) => {
-            const cx = 80 + k % 6 * 128, cy = (k < 6 ? 94 : 250) + k % 2 * 22;
+            const cx = wide / 2 + (k % 6 - 2.5) * pitch + (k < 6 ? -slide : slide), cy = (k < 6 ? 94 : 250) + k % 2 * 22;
             if (m.total) {
                 // площа залпу пропорційна кількості повідомлень; найменший залп лишаємо помітним
                 const r = Math.max(8, most * Math.sqrt(m.total / max)), rays = Math.round(10 + 16 * r / most);
@@ -1198,8 +1246,9 @@ export class Visual implements IVisual {
 
     /** Нічне місто під салютом, лише для краси. ground — рівень землі. */
     private town(root: SVGElement, ground: number) {
+        const end = 2 * this.middle(root) + 700;
         let walls = "", windows = "";
-        for (let x = -700, k = 0; x < 1500; k++) {
+        for (let x = -700, k = 0; x < end; k++) {
             const width = 44 + 48 * noise(k, 3), height = 24 + 36 * noise(k, 4), top0 = ground - height;
             walls += `M${x.toFixed(1)} ${ground}V${top0.toFixed(1)}h${(width + 0.5).toFixed(1)}V${ground}Z`;
             for (let wx = 9, n = 0; wx < width - 12; wx += 13)
@@ -1214,11 +1263,15 @@ export class Visual implements IVisual {
 
     // ---------- Тост року ----------
     private toast(parent: Element, messages: Message[], authors: string[]) {
-        this.snow(parent as HTMLElement);
-        const counts = authors.map(a => messages.filter(m => m.author === a).length), total = messages.length;
-        const max = Math.max(1, ...counts), others = total - counts.reduce((a, b) => a + b, 0), alone = authors.length < 2;
-        const show = (n: number) => n.toLocaleString("uk-UA"), share = (n: number) => `${(100 * n / total).toFixed(0)}%`;
-        const root = this.canvas(parent, 800, 480);
+        const controls = html(parent, "div", "controls"), wrap = html(parent, "div", "snowwrap");
+        POURS.forEach((name, i) => {
+            html(controls, "button", i === this.pour ? "on" : "", name).onclick = () => { this.pour = i; this.render(); };
+        });
+        const all = talk(messages, authors), values = all.map(t => [t.count, t.voice, t.text + t.voice][this.pour]);
+        const counts = values.slice(0, authors.length), others = values[authors.length], total = values.reduce((a, b) => a + b, 0);
+        const max = Math.max(...counts) || 1, alone = authors.length < 2, timed = this.pour > 0;
+        const show = (n: number) => timed ? length(n) : n.toLocaleString("uk-UA"), share = (n: number) => `${(100 * n / (total || 1)).toFixed(0)}%`;
+        const root = this.canvas(wrap, 800, 500);
         // келих у власних координатах: x = 0 — вісь, вино стоїть між bottom і full, вінця — rim
         const rim = 0, full = 18, bottom = 226, foot = 310;
         const half = (y: number) => {                      // півширина келиха на висоті y; дно заокруглене
@@ -1237,7 +1290,7 @@ export class Visual implements IVisual {
         authors.forEach((author, i) => {
             const cx = alone ? 400 : i ? 486 : 314, tilt = alone ? 0 : i ? -9 : 9;
             const glass = svg(root, "g", { transform: `translate(${cx} 102) rotate(${tilt} 0 ${foot})` });
-            // рівень рахуємо від дна, тож висота вина прямо пропорційна кількості повідомлень
+            // рівень рахуємо від дна, тож висота вина прямо пропорційна тому, що вибрано кнопкою
             const depth = counts[i] ? Math.max(3, (bottom - full) * counts[i] / max) : 0, level = bottom - depth;
             if (depth) {
                 svg(glass, "path", { d: outline(level) + "Z", fill: COLORS[i], class: "wine" });
@@ -1252,13 +1305,16 @@ export class Visual implements IVisual {
             }
             svg(glass, "path", { d: outline(rim), class: "glass" });
             svg(glass, "path", { d: `M0 ${bottom}V${foot - 2}M-36 ${foot}H36`, class: "glass" });
-            const lines = [author, `Повідомлень: ${show(counts[i])} (${share(counts[i])})`,
+            const lines = [author, `${["Повідомлень", "Голосовими", "Разом"][this.pour]}: ${show(counts[i])} (${share(counts[i])})`,
+                ...(this.pour === 2 ? [`Текст уголос: ${show(all[i].text)}`, `Голосові: ${show(all[i].voice)}`] : []),
                 ...(alone || counts[i] === max ? [] : [`На ${show(max - counts[i])} менше, ніж ${authors[1 - i]}`])];
             this.hover(svg(glass, "path", { d: `M-40 ${rim}H40L24 ${foot}H-24Z`, fill: "transparent", class: "column" }), lines);
             const x = alone ? 560 : i ? 662 : 138, anchor = { x, "text-anchor": "middle" };
-            const number = svg(root, "text", { ...anchor, y: 236, class: "score", style: `fill: ${COLORS[i]}` }, show(counts[i]));
+            const number = svg(root, "text", { ...anchor, y: 236, class: "score", style: `fill: ${COLORS[i]}; font-size: ${Math.min(44, Math.floor(390 / show(counts[i]).length))}px` }, show(counts[i]));
             svg(root, "text", { ...anchor, y: 268, class: "label" }, brief(author));
-            svg(root, "text", { ...anchor, y: 292, class: "note" }, `${share(counts[i])} повідомлень`);
+            svg(root, "text", { ...anchor, y: 292, class: "note" }, `${share(counts[i])} ${["повідомлень", "часу голосових", "усього часу"][this.pour]}`);
+            if (this.pour === 2) [`текст ${show(all[i].text)}`, `голос ${show(all[i].voice)}`].forEach((line, k) =>
+                svg(root, "text", { ...anchor, y: 318 + k * 20, class: "note" }, line));
             this.hover(number, lines);
         });
         // іскри там, де келихи цокаються
@@ -1267,9 +1323,10 @@ export class Visual implements IVisual {
             return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
         }).join("") });
         svg(root, "text", { x: 400, y: 450, "text-anchor": "middle", class: "label cheers" },
-            `Разом ${show(total)} ${plural(total, "повідомлення", "повідомлення", "повідомлень")}${others ? `, з них ${show(others)} від інших` : ""}. Будьмо!`);
+            !total ? "Голосових за цей рік немає" : `Разом ${show(total)}${[" " + plural(total, "повідомлення", "повідомлення", "повідомлень"), " голосових", " розмов"][this.pour]}${others ? `, з них ${show(others)} від інших` : ""}. Будьмо!`);
         this.notes(root, 473, [alone ? "У чаті лише один автор, тому келих повний."
-            : "Рівень росте від дна пропорційно до кількості повідомлень, повний келих у лідера."]);
+            : `Рівень росте від дна пропорційно до ${["кількості повідомлень", "тривалості голосових", "часу"][this.pour]}, повний келих у лідера.`,
+        ...(this.pour === 2 ? [`Текст рахуємо як сказаний уголос, ${SPEECH} символів за хвилину, і додаємо тривалість голосових.`] : [])]);
     }
 
     // ---------- Гірлянда емодзі ----------
@@ -1277,7 +1334,7 @@ export class Visual implements IVisual {
         const { list, total, kinds } = topEmojis(messages, authors, 10);
         if (!list.length) { html(parent, "div", "empty", "За цей рік емодзі немає."); return; }
         this.snow(parent as HTMLElement);
-        const root = this.canvas(parent, 800, 480), most = 50, sag = 50, show = (n: number) => n.toLocaleString("uk-UA");
+        const root = this.canvas(parent, 800, 480), most = 50, least = 30, sag = 50, show = (n: number) => n.toLocaleString("uk-UA");
         root.setAttribute("style", "overflow: visible");          // дріт тягнеться на всю ширину екрана
         this.head(root, 26, `Емодзі за рік: ${show(total)}, різних: ${show(kinds)}`);
         const perWire = list.length > 5 ? Math.ceil(list.length / 2) : list.length;
@@ -1296,8 +1353,8 @@ export class Visual implements IVisual {
             svg(root, "path", { d: wire, class: "wire" });
             items.forEach((item, k) => {
                 const u = (k + 0.5) / items.length, x = 800 * u, top0 = drop(u), [a, b] = item.counts;
-                // площа кульки пропорційна кількості; найменшу лишаємо такою, щоб емодзі було видно
-                const r = Math.max(15, most * Math.sqrt(item.total / list[0].total)), y = top0 + 12 + r;
+                // порядок розмірів справжній, але різницю згладжено: один емодзі-лідер не має робити решту цятками
+                const r = least + (most - least) * (item.total / list[0].total) ** 0.4, y = top0 + 12 + r;
                 const color = !a && !b ? OTHERS : a === (b ?? 0) ? EVEN : a > (b ?? 0) ? COLORS[0] : COLORS[1];
                 svg(root, "path", { d: `M${x} ${top0.toFixed(1)}V${(top0 + 8).toFixed(1)}`, class: "thread" });
                 svg(root, "rect", { x: (x - 5).toFixed(1), y: (top0 + 6).toFixed(1), width: 10, height: 8, rx: 2, class: "cap" });
@@ -1310,8 +1367,8 @@ export class Visual implements IVisual {
                     .filter((_, i) => i < authors.length || item.counts[i])]);
             });
         });
-        this.notes(root, 450, ["Що більша кулька, то частіше емодзі." + (authors.length > 1 ? " Колір показує, хто з двох вживав його частіше." : ""),
-            "Рахуємо емодзі з тексту та стікерів, без пересланих повідомлень."]);
+        this.notes(root, 450, ["Що більша кулька, то частіше емодзі; різницю розмірів згладжено, точні числа під кульками.",
+            (authors.length > 1 ? "Колір — хто з двох вживав його частіше. " : "") + "Рахуємо текст і стікери, без пересланих."]);
     }
 
     // ---------- Мандрівка роком ----------
@@ -1586,7 +1643,7 @@ export class Visual implements IVisual {
     // ---------- Північне сяйво ----------
     private aurora(parent: Element, _messages: Message[], _authors: string[]) {
         const found = evenings(this.messages, this.year, this.bounds), [first, size] = yearSpan(this.year);
-        const root = this.canvas(parent, 800, 470), left = 58, right = 790, top0 = 66, bottom = 386, step = (right - left) / size;
+        const [root, wide] = this.broad(parent, 470), left = 58, right = wide - 10, top0 = 66, bottom = 386, step = (right - left) / size;
         root.setAttribute("preserveAspectRatio", "xMidYMax meet");
         root.setAttribute("style", "overflow: visible");          // ліс унизу тягнеться на всю ширину екрана
         const span = 86400 - EVENING_START + NIGHT_END, midnight = 86400 - EVENING_START;
@@ -1601,10 +1658,10 @@ export class Visual implements IVisual {
 
         // світло яскравішає догори, до півночі воно зелене, далі фіолетове. Смуги однакового кольору — один контур на весь рік,
         // щоб екран не гальмував
-        const paint = (columns: [number, number, number][], bands: number, wide: number, opacity: (band: number, level: number) => number) => {
+        const paint = (columns: [number, number, number][], bands: number, part: number, opacity: (band: number, level: number) => number) => {
             const light = new Map<string, string>();
             columns.forEach(([n, high, level]) => {
-                const x = xOf(n + (1 - wide) / 2).toFixed(2), width = (step * wide).toFixed(2);
+                const x = xOf(n + (1 - part) / 2).toFixed(2), width = (step * part).toFixed(2);
                 for (let k = 0; k < bands; k++) {
                     const from = high * k / bands, to = high * (k + 1) / bands;
                     [[from, Math.min(to, midnight)], [Math.max(from, midnight), to]].forEach(([a, b], late) => {
@@ -1656,7 +1713,7 @@ export class Visual implements IVisual {
             const list = [...found.entries()], [day, latest] = list.reduce((a, b) => b[1].late > a[1].late ? b : a);
             const over = list.filter(([, e]) => e.late >= midnight).length;
             this.head(root, 24, `Найпізніший вечір: ${dayOf(day)}, до ${clock(latest.last.seconds)}`);
-            svg(root, "text", { x: 400, y: 50, "text-anchor": "middle" }, `Вечорів із повідомленнями: ${found.size}, з них після опівночі: ${over}. `
+            svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, `Вечорів із повідомленнями: ${found.size}, з них після опівночі: ${over}. `
                 + `Зазвичай до ${clock((EVENING_START + median(list.map(([, e]) => e.late))) % 86400)}`);
         }
         this.notes(root, 464, ["Білі цятки — останнє повідомлення кожного вечора, з 21:00 до 05:00. Завіса — середнє сусідніх днів."]);
@@ -1664,9 +1721,10 @@ export class Visual implements IVisual {
 
     /** Далекі зірки на всю ширину екрана до глибини depth, лише для краси. */
     private farStars(root: SVGElement, depth: number) {
+        const span = 2 * this.middle(root) + 1400;         // із запасом по 700 з боків, густота однакова за будь-якої ширини
         [1.6, 2.6, 4].forEach((size, i) => {
             let stars = "";
-            for (let k = i; k < 150; k += 3) stars += `M${(-700 + 2200 * noise(k, 41)).toFixed(1)} ${(6 + depth * noise(k, 43)).toFixed(1)}h0`;
+            for (let k = i; k < 150 * span / 2200; k += 3) stars += `M${(-700 + span * noise(k, 41)).toFixed(1)} ${(6 + depth * noise(k, 43)).toFixed(1)}h0`;
             svg(root, "path", { d: stars, "stroke-width": size, class: "far-stars" });
         });
     }
@@ -1696,8 +1754,9 @@ export class Visual implements IVisual {
 
     /** Темний ліс під сяйвом, лише для краси. ground — рівень землі. */
     private forest(root: SVGElement, ground: number) {
+        const end = 2 * this.middle(root) + 700;
         let trees = `M-3000 ${ground - 5}H3000V${ground + 4}H-3000Z`;
-        for (let x = -700, k = 0; x < 1500; x += 13 + 15 * noise(k++, 47)) {
+        for (let x = -700, k = 0; x < end; x += 13 + 15 * noise(k++, 47)) {
             const height = 12 + 16 * noise(k, 53);
             trees += `M${(x - 7).toFixed(1)} ${ground}L${x.toFixed(1)} ${(ground - height).toFixed(1)}L${(x + 7).toFixed(1)} ${ground}Z`;
         }
@@ -1707,11 +1766,11 @@ export class Visual implements IVisual {
     // ---------- Гори в тумані ----------
     private mist(parent: Element, messages: Message[], authors: string[]) {
         const list = around(this.messages, this.year, this.bounds, MIST_REACH, DAY_PARTS.length, m => dayPart(m.seconds));
-        const root = this.canvas(parent, 800, 480), left = 112, right = 790, top0 = 74, bottom = 398, [first, size] = yearSpan(this.year);
+        const [root, wide] = this.broad(parent, 480), left = 112, right = wide - 10, top0 = 74, bottom = 398, [first, size] = yearSpan(this.year);
         const xOf = (n: number) => left + (right - left) * n / size, show = (n: number) => n.toLocaleString("uk-UA");
         const hoursOf = ({ from, to }: { from: number; to: number }) => `${clock(from * 3600)}–${clock(to * 3600)}`;
         this.farStars(root, 170);
-        svg(root, "circle", { cx: 744, cy: 100, r: 21, class: "moon" });
+        svg(root, "circle", { cx: wide - 56, cy: 100, r: 21, class: "moon" });
         this.shadeOutside(root, xOf, top0, bottom);
 
         // Висота — повідомлень на день, масштаб у всіх хребтів спільний. Хребти стоять один перед одним, тож підніжжя розсуваємо
@@ -1756,7 +1815,7 @@ export class Visual implements IVisual {
         const most = Math.max(...sums), leaders = DAY_PARTS.filter((_, i) => sums[i] === most).map(part => part.name), dark = Math.max(...night);
         const share = split(sums, 100);
         this.head(root, 26, leaders.length > 1 ? `Порівну: ${leaders.join(", ")}` : `Ваша пора — ${leaders[0]}: ${share[sums.indexOf(most)]}% повідомлень`);
-        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, DAY_PARTS.map((part, i) => `${part.name} ${share[i]}%`).join(", ")
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, DAY_PARTS.map((part, i) => `${part.name} ${share[i]}%`).join(", ")
             + (dark ? `. Найбільше нічних: ${MONTHS_LONG[night.indexOf(dark)].toLowerCase()}, ${show(dark)}` : ""));
         this.notes(root, 446, ["Висота — повідомлень на день, у середньому за три тижні навколо; масштаб спільний.",
             "Кожен хребет росте від свого підніжжя, позначеного пунктиром."]);
@@ -1765,11 +1824,11 @@ export class Visual implements IVisual {
     // ---------- Озеро ----------
     private lake(parent: Element, messages: Message[], authors: string[]) {
         const list = around(this.messages, this.year, this.bounds, LAKE_REACH, authors.length, m => authors.indexOf(m.author));
-        const root = this.canvas(parent, 800, 480), left = 112, right = 762, top0 = 74, bottom = 398, water = (top0 + bottom) / 2, [first, size] = yearSpan(this.year);
+        const [root, wide] = this.broad(parent, 480), left = 112, right = wide - 38, top0 = 74, bottom = 398, water = (top0 + bottom) / 2, [first, size] = yearSpan(this.year);
         const xOf = (n: number) => left + (right - left) * n / size, show = (n: number) => n.toLocaleString("uk-UA");
         const alone = authors.length < 2;         // одному авторові вода показує його ж відображення
         this.farStars(root, 130);
-        svg(root, "circle", { cx: 716, cy: 96, r: 19, class: "moon" });
+        svg(root, "circle", { cx: wide - 84, cy: 96, r: 19, class: "moon" });
         this.shadeOutside(root, xOf, top0, bottom);
 
         // масштаб в обох половин спільний: однакова відстань від води — однакова кількість повідомлень
@@ -1790,7 +1849,7 @@ export class Visual implements IVisual {
         });
         // брижі темні, як небо, тож поза відображенням їх не видно
         let ripples = "";
-        for (let k = 0; k < 34; k++)
+        for (let k = 0; k < 34 * wide / 800; k++)
             ripples += `M${(left + (right - left - 70) * noise(k, 81)).toFixed(1)} ${(water + 10 + (bottom - water - 14) * noise(k, 82)).toFixed(1)}h${(20 + 50 * noise(k, 83)).toFixed(1)}`;
         svg(root, "path", { d: ripples, class: "ripples" });
         // поділки по обидва боки від води показують, що масштаб спільний
@@ -1813,7 +1872,7 @@ export class Visual implements IVisual {
         const alike = alone ? NaN : likeness(messages, authors);
         this.head(root, 26, alone ? `${brief(authors[0])}: ${show(own[0])} ${plural(own[0], "повідомлення", "повідомлення", "повідомлень")}`
             : isNaN(alike) ? "Цього року писали лише інші люди" : `Відображення схоже на ${Math.floor(alike)}%`);
-        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, alone ? "У чаті один автор, тож у воді його власне відображення"
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, alone ? "У чаті один автор, тож у воді його власне відображення"
             : `${authors.map((name, i) => `${brief(name)} ${show(own[i])}`).join(", ")}${rest ? `, інші ${show(rest)} (на озері їх немає)` : ""}`);
         this.notes(root, 446, ["Відстань від води — повідомлень на день, згладжено за п'ять днів; масштаб спільний.",
             alone ? "" : "100% схожості — щодня писали порівну, 0% — щодня писав лише хтось один."]);
@@ -1822,7 +1881,7 @@ export class Visual implements IVisual {
     // ---------- Метеорний дощ ----------
     private meteors(parent: Element, messages: Message[], authors: string[]) {
         const list = messages.filter(isVoice), [first, size] = yearSpan(this.year);
-        const root = this.canvas(parent, 800, 480), left = 58, right = 780, top0 = 76, bottom = 392;
+        const [root, wide] = this.broad(parent, 480), left = 58, right = wide - 20, top0 = 76, bottom = 392;
         root.setAttribute("preserveAspectRatio", "xMidYMax meet");
         root.setAttribute("style", "overflow: visible");          // ліс унизу тягнеться на всю ширину екрана
         const xOf = (n: number) => left + (right - left) * n / size;
@@ -1863,11 +1922,11 @@ export class Visual implements IVisual {
         const record = flights.filter(f => f.m === longest);
         record.forEach(f => {
             paint([f], COLORS[authors.indexOf(f.m.author)] || OTHERS, "#ffd98a", Math.max(1, 1.2 * crowd), "longest");
-            const text = `${length(f.m.duration)}, ${dayOf(f.m.day)}`, wide = 8.4 * text.length + 12, x = Math.max(left + wide / 2, Math.min(right - wide / 2, f.x));
+            const text = `${length(f.m.duration)}, ${dayOf(f.m.day)}`, long = 8.4 * text.length + 12, x = Math.max(left + long / 2, Math.min(right - long / 2, f.x));
             // підпис стоїть над метеором або під ним — там, де закриває менше інших
-            const hidden = (y: number) => plain.filter(o => Math.abs(o.x - x) < wide / 2 + 4 && o.y > y - 4 && o.y < y + 28).length;
+            const hidden = (y: number) => plain.filter(o => Math.abs(o.x - x) < long / 2 + 4 && o.y > y - 4 && o.y < y + 28).length;
             const y = [f.y + 12, f.y - 36].filter(v => v > top0 && v < bottom - 20).reduce((a, b) => hidden(b) < hidden(a) ? b : a);
-            svg(root, "rect", { x: (x - wide / 2).toFixed(1), y: y.toFixed(1), width: wide, height: 24, rx: 8, class: "plate" });
+            svg(root, "rect", { x: (x - long / 2).toFixed(1), y: y.toFixed(1), width: long, height: 24, rx: 8, class: "plate" });
             svg(root, "text", { x: x.toFixed(1), y: (y + 18).toFixed(1), "text-anchor": "middle", class: "longest" }, text);
         });
         this.forest(root, bottom + 30);
@@ -1898,91 +1957,9 @@ export class Visual implements IVisual {
         const total = list.reduce((sum, m) => sum + m.duration, 0), show = (n: number) => n.toLocaleString("uk-UA");
         this.head(root, 26, `Голосових: ${show(list.length)}, разом ${length(total)}`);
         const others = list.filter(m => !authors.includes(m.author)).length;
-        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, [...authors.map(name => `${brief(name)} ${show(list.filter(m => m.author === name).length)}`),
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, [...authors.map(name => `${brief(name)} ${show(list.filter(m => m.author === name).length)}`),
             ...(others ? [`інші ${show(others)}`] : [])].join(", "));
         this.notes(root, 468, ["Один метеор — одне голосове, довший хвіст у довшого. Золотий — найдовше. Після півночі — внизу."]);
-    }
-
-    // ---------- Ефект скучання ----------
-    private longing(parent: Element, _messages: Message[], authors: string[]) {
-        const { pauses, unmatched, from, long, times, range, verdict } = longing(this.messages, this.year);
-        if (!pauses.length) {
-            html(parent, "div", "empty", unmatched ? `За ${this.year} рік замало розмов, щоб зрозуміти, скільки ви пишете зазвичай.`
-                : `За ${this.year} рік пауз від ${PAUSE_FROM} годин немає.`);
-            return;
-        }
-        const root = this.canvas(parent, 800, unmatched ? 490 : 470), left = 62, right = 706, top0 = 84, bottom = 390;
-        const show = (n: number) => n.toLocaleString("uk-UA"), ratio = (n: number) => "×" + n.toLocaleString("uk-UA", { maximumFractionDigits: 1 });
-        const fold = (n: number) => { const v = Math.round(n * 10) / 10; return `в ${show(v)} ${v % 1 ? "раза" : plural(v, "раз", "рази", "разів")}`; };
-        const quiet = (seconds: number) => {
-            const hours = Math.floor(seconds / 3600), whole = Math.floor(hours / 24), rest = hours % 24;
-            return whole ? `${whole} ${plural(whole, "доба", "доби", "діб")}${rest && whole < 10 ? ` ${rest} год` : ""}` : `${hours} год`;
-        };
-        // тиша вздовж росте вдвічі на однакову відстань; висота — корінь, щоб один бурхливий вечір не притиснув решту до дна
-        const wide = Math.log2(Math.max(48, ...pauses.map(p => p.seconds / 3600 * 1.08)) / PAUSE_FROM), high = Math.max(2.5, ...pauses.map(p => p.times));
-        const place = (hours: number) => Math.log2(hours / PAUSE_FROM), xOf = (v: number) => left + (right - left) * v / wide;
-        const yOf = (v: number) => bottom - (bottom - top0) * Math.sqrt(v / high);
-        this.farStars(root, 330);
-
-        [0, 1, 2, 4, 8, 16, 32, 64, 128].filter(v => v <= high).forEach(v => {
-            svg(root, "line", { x1: left, x2: right, y1: yOf(v).toFixed(1), y2: yOf(v).toFixed(1), class: v === 1 ? "usual" : "gridline" });
-            svg(root, "text", { x: left - 8, y: (yOf(v) + 5).toFixed(1), "text-anchor": "end", class: "note" }, "×" + v);
-        });
-        const steps: [number, string][] = [[6, "6 год"], [12, "12 год"], [16, "16 год"], [24, "доба"], [48, "2 доби"], [96, "4 доби"], [168, "тиждень"], [336, "2 тижні"], [720, "місяць"], [2160, "3 місяці"], [8760, "рік"]];
-        // 16 годин на осі є лише тоді, коли з них починається довга тиша; сусідню поділку, на яку вони налізли б, прибираємо
-        steps.filter(([hours]) => place(hours) <= wide && (hours === from || hours !== 16 && !(from === 16 && Math.abs(xOf(place(hours)) - xOf(place(from))) < 58))).forEach(([hours, name]) => {
-            const x = xOf(place(hours)).toFixed(1);
-            if (hours === from) svg(root, "line", { x1: x, x2: x, y1: top0, y2: bottom, class: "foot" });
-            svg(root, "text", { x, y: bottom + 22, "text-anchor": "middle", class: "note" }, name);
-        });
-
-        // смуга йде за самими паузами. Праворуч вона закінчується там, де лишилося менше п'яти довших пауз
-        const along = pauses.map(p => place(p.seconds / 3600)).sort((a, b) => a - b);
-        if (pauses.length >= 2 * LONG_PAUSES) {
-            const start = along[0], end = along[along.length - 5], parts = 48, spotAt = (k: number) => start + (end - start) * k / parts;
-            const shares = [...AURORA.map(a => 0.5 - a[0]), ...AURORA.map(a => 0.5 + a[0])];
-            const raw = Array.from({ length: parts + 1 }, (_, k) => spread(pauses, PAUSE_FROM * 2 ** spotAt(k), shares));
-            const soft = raw.map((_, k) => shares.map((_, s) => {
-                const near = raw.slice(Math.max(0, k - 3), k + 4);
-                return near.reduce((sum, row) => sum + row[s], 0) / near.length;
-            }));
-            const edge = (s: number) => soft.map((row, k) => `${xOf(spotAt(k)).toFixed(1)} ${yOf(row[s]).toFixed(1)}`);
-            if (end > start) AURORA.forEach(([, color, opacity], s) => svg(root, "path", { d: `M${edge(s).join("L")}L${edge(s + AURORA.length).reverse().join("L")}Z`, fill: color, opacity, class: "band" }));
-        }
-        ["як", "зазвичай"].forEach((word, k) => svg(root, "text", { x: right + 9, y: (yOf(1) + 1 + 16 * k).toFixed(1), class: "note" }, word));
-
-        const record = pauses.reduce((a, b) => b.seconds > a.seconds ? b : a);
-        const size = Math.max(0.65, Math.min(1, Math.sqrt(150 / pauses.length)));
-        const spot = (p: Pause): [string, string] => [xOf(place(p.seconds / 3600)).toFixed(1), yOf(p.times).toFixed(1)];
-        [...authors, null].forEach((name, i) => {
-            const own = pauses.filter(p => p !== record && (name === null ? !authors.includes(p.to.author) : p.to.author === name));
-            if (own.length) svg(root, "path", { d: own.map(p => `M${spot(p).join(" ")}h0`).join(""), stroke: name === null ? OTHERS : COLORS[i], "stroke-width": (17 * size).toFixed(1), opacity: 0.22, class: "stars" });
-        });
-        pauses.forEach(p => {
-            const [cx, cy] = spot(p), i = authors.indexOf(p.to.author);
-            if (p === record) svg(root, "circle", { cx, cy, r: 14, class: "halo-gold" });
-            const dot = svg(root, "circle", { cx, cy, r: p === record ? 6 : (4 * size).toFixed(1), fill: p === record ? "#ffe6b0" : ["#ff958c", "#7fbcff"][i] || OTHERS, class: "mark bauble pause" });
-            this.hover(dot, [`Тиша: ${quiet(p.seconds)}`, `${date(p.from.day)}, ${clock(p.from.seconds)} – ${date(p.to.day)}, ${clock(p.to.seconds)}`,
-                `Перше слово: ${p.to.author}`, `Повідомлень за першу годину: ${show(p.count)}`,
-                `Зазвичай о цій порі: ${p.usual.toLocaleString("uk-UA", { maximumFractionDigits: 1 })}, тож тут ${ratio(p.times)}`]);
-        });
-        // підпис найдовшої тиші стоїть там, де закриває менше точок
-        const [x, y] = spot(record).map(Number), before = x > (left + right) / 2;
-        const title = `${quiet(record.seconds)} тиші, ${show(record.count)} ${plural(record.count, "повідомлення", "повідомлення", "повідомлень")}`, reach = 9 * title.length + 24;
-        const hidden = (level: number) => pauses.filter(p => p !== record).map(p => spot(p).map(Number))
-            .filter(([px, py]) => (before ? px < x && px > x - reach : px > x && px < x + reach) && py > level - 20 && py < level + 9).length;
-        const level = [y + 5, y - 16, y + 27, y - 40, y + 50].filter(v => v > top0 + 10 && v < bottom - 6).reduce((a, b) => hidden(b) < hidden(a) ? b : a);
-        svg(root, "text", { x: before ? x - 20 : x + 20, y: level.toFixed(1), "text-anchor": before ? "end" : "start", class: "longest halo" }, title);
-
-        const after = from === 24 ? "доби" : `${from} годин`;
-        this.head(root, 26, verdict === "few" ? long.length ? `Пауз від ${after} лише ${long.length}, для висновку замало` : `Пауз від ${after} цього року не було`
-            : verdict === "same" ? `Скучання не видно: після ${after} тиші ви пишете майже як завжди`
-                : verdict === "more" ? `Після ${after} тиші ви пишете ${fold(times)} більше` : `Після ${after} тиші ви пишете ${fold(1 / times)} менше`);
-        svg(root, "text", { x: 400, y: 52, "text-anchor": "middle" }, verdict === "few" ? `Для висновку треба хоча б ${LONG_PAUSES}. Наведи на точку, щоб побачити паузу`
-            : `Таких пауз ${long.length}, половина з них дала від ${ratio(range[0])} до ${ratio(range[1])}`);
-        this.notes(root, 440, [`Точка — пауза від ${PAUSE_FROM} годин, колір того, хто озвався першим. Світла смуга — типова пауза.`,
-            `Висота — повідомлення за першу годину. ×1 — як після перерви ${USUAL_SILENCE.join("–")} годин о тій самій порі доби.`]);
-        if (unmatched) svg(root, "text", { x: 400, y: 478, "text-anchor": "middle", class: "note" }, `Ще ${unmatched} ${plural(unmatched, "паузу", "паузи", "пауз")} немає з чим порівняти: о цій порі ви зазвичай майже не пишете.`);
     }
 
     // ---------- Дві галактики ----------

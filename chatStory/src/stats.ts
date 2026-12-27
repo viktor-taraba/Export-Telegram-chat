@@ -370,6 +370,21 @@ export function mmss(seconds: number): string {
     return (h ? h + ":" : "") + two(Math.floor(total / 60) % 60) + ":" + two(total % 60);
 }
 
+export const SPEECH = 900;            // символів тексту за хвилину вголос: спокійна розмова, приблизно 140 слів
+export interface Talk { count: number; text: number; voice: number; }      // text і voice — секунди
+
+/** Скільки наговорив кожен з authors, останнім — усі інші. Текст переводимо в час, за який його можна сказати вголос. */
+export function talk(messages: Message[], authors: string[]): Talk[] {
+    const result = [...authors, ""].map((): Talk => ({ count: 0, text: 0, voice: 0 }));
+    for (const m of messages) {
+        const i = authors.indexOf(m.author), own = result[i < 0 ? authors.length : i];
+        own.count++;
+        if (m.type === "voice_message" && m.duration > 0) own.voice += m.duration;
+        if (m.text && !m.forwarded) own.text += [...withoutLinks(m.text)].length / SPEECH * 60;
+    }
+    return result;
+}
+
 /**
  * Для кожного дня: хто першим написав зранку (05:00–12:00) і хто останнім увечері/вночі (21:00–05:00).
  * messages — весь чат: вечір 31 грудня може закінчитися вже 1 січня.
@@ -644,95 +659,6 @@ export function roundest(from: number, to: number): number {
 }
 
 const HOUR = 3600;
-export const PAUSE_FROM = 6;                                   // «Ефект скучання»: паузи від стількох годин
-export const USUAL_SILENCE = [1, 16];                          // годин: звичайна перерва або ніч (з вечора до пізнього ранку), після них міряємо «зазвичай»
-export const LONG_SILENCE = [24, 16];                          // годин: довга тиша — від доби, а якщо таких пауз замало, то від 16 годин
-export const LONG_PAUSES = 10;                                 // менше довгих пауз — висновку немає
-export const SAME_HOURS = 3;                                   // «та сама пора» — ті самі три години доби
-const USUAL_STARTS = 8;                                        // стільки звичайних початків розмови треба для порівняння
-export interface Pause { from: Message; to: Message; seconds: number; count: number; usual: number; times: number; }     // to — перше слово, count — повідомлень за годину від нього
-export interface Longing {
-    pauses: Pause[];                                           // від PAUSE_FROM годин, лише ті, які є з чим порівняти
-    unmatched: number;                                         // скільки таких пауз лишилося без порівняння
-    from: number;                                              // від скількох годин тиша тут довга
-    long: Pause[];
-    times: number;                                             // медіана серед довгих
-    range: [number, number];                                   // середня половина довгих
-    verdict: "more" | "less" | "same" | "few";
-}
-
-/** Скільки разів звичайного вміщає ця кількість: ціле число розмазане на ±0,5. Інакше медіана дрібних чисел стрибала б 1–2–3. */
-type Smear = [number, number, number];     // від, до, вага
-const smear = (count: number, usual = 1, weight = 1): Smear => [(count - 0.5) / usual, (count + 0.5) / usual, weight];
-
-/** Квантиль share (0..1) розмазаних чисел. */
-export function quantile(values: Smear[], share: number): number {
-    const total = values.reduce((sum, v) => sum + v[2], 0);
-    if (!total) return NaN;
-    let low = Math.min(...values.map(v => v[0])), high = Math.max(...values.map(v => v[1]));
-    for (let step = 0; step < 30; step++) {
-        const middle = (low + high) / 2;
-        let below = 0;
-        for (const [from, to, weight] of values) below += weight * Math.max(0, Math.min(1, (middle - from) / (to - from)));
-        if (below < share * total) low = middle; else high = middle;
-    }
-    return (low + high) / 2;
-}
-
-/**
- * Чи пишуть після довгої тиші більше, ніж зазвичай. Початок розмови — перше повідомлення після тиші від години.
- * Рахуємо повідомлення всіх за годину від нього й порівнюємо з медіаною після звичайної тиші о тій самій порі:
- * вечір жвавіший за ранок сам собою, а ранок після ночі — ще не скучання. Пауза належить року, у якому закінчилася.
- * messages — весь чат. Висновок дає ранговий тест, зважений за порами доби (ван Елтерен), на рівні 5%.
- */
-export function longing(messages: Message[], year: number): Longing {
-    const starts: Pause[] = [], end = messages.length ? absolute(messages[messages.length - 1]) : 0;
-    messages.forEach((to, i) => {
-        const from = messages[i - 1], at = absolute(to);
-        // година, яку обірвав кінець даних, занизила б результат
-        if (!from || !inYear(to.day, year) || at - absolute(from) < USUAL_SILENCE[0] * HOUR || at + HOUR > end) return;
-        let next = i;
-        while (next < messages.length && absolute(messages[next]) < at + HOUR) next++;
-        starts.push({ from, to, seconds: at - absolute(from), count: next - i, usual: NaN, times: NaN });
-    });
-    const usual = (p: Pause) => p.seconds < USUAL_SILENCE[1] * HOUR, partOf = (p: Pause) => Math.floor(p.to.seconds / HOUR / SAME_HOURS);
-    const parts = Array.from({ length: 24 / SAME_HOURS }, (_, k) => starts.filter(p => partOf(p) === k)).map(all => ({ all, base: all.filter(usual) }))
-        .filter(part => part.base.length >= USUAL_STARTS);
-    parts.forEach(({ all, base }) => {
-        const normal = quantile(base.map(p => smear(p.count)), 0.5);
-        all.forEach(p => { p.usual = normal; p.times = p.count / normal; });
-    });
-    const shown = starts.filter(p => p.seconds >= PAUSE_FROM * HOUR), pauses = shown.filter(p => !isNaN(p.times));
-    const longer = (hours: number) => pauses.filter(p => p.seconds >= hours * HOUR);
-    // межу вибирає кількість пауз, а не результат
-    const from = LONG_SILENCE.find(hours => longer(hours).length >= LONG_PAUSES) ?? LONG_SILENCE[LONG_SILENCE.length - 1], long = longer(from);
-    const [low, times, high] = [0.25, 0.5, 0.75].map(share => quantile(long.map(p => smear(p.count, p.usual)), share));
-    const result: Longing = { pauses, unmatched: shown.length - pauses.length, from, long, times, range: [low, high], verdict: "few" };
-    if (long.length < LONG_PAUSES) return result;
-
-    let shift = 0, variance = 0;
-    parts.forEach(({ base, all }) => {
-        const own = all.filter(p => p.seconds >= from * HOUR).map(p => p.count), both = [...base.map(p => p.count), ...own], n = both.length;
-        if (!own.length) return;
-        // ранг значення — середнє місце серед усіх рівних йому
-        const rank = (v: number) => both.filter(x => x < v).length + (both.filter(x => x === v).length + 1) / 2;
-        const ties = [...count(both, v => v).values()].reduce((sum, k) => sum + k ** 3 - k, 0);
-        shift += (own.reduce((sum, v) => sum + rank(v), 0) - own.length * (n + 1) / 2) / (n + 1);
-        variance += own.length * base.length / 12 * (n + 1 - ties / (n * (n - 1))) / (n + 1) ** 2;
-    });
-    const z = variance > 0 ? shift / Math.sqrt(variance) : 0;
-    result.verdict = z > 1.96 && result.times >= 1.1 ? "more" : z < -1.96 && result.times <= 0.9 ? "less" : "same";
-    return result;
-}
-
-/** Розкид навколо тиші завдовжки hours: квантилі shares найближчих за довжиною пауз, ближчі важать більше. */
-export function spread(pauses: Pause[], hours: number, shares: number[]): number[] {
-    const near = pauses.map((p): [Pause, number] => [p, Math.abs(Math.log(p.seconds / HOUR / hours))]).sort((a, b) => a[1] - b[1])
-        .slice(0, Math.max(12, Math.ceil(pauses.length * 0.3)));
-    const reach = near[near.length - 1][1] * 1.05 + 1e-9, values = near.map(([p, d]) => smear(p.count, p.usual, (1 - (d / reach) ** 3) ** 3));
-    return shares.map(share => quantile(values, share));
-}
-
 export const HABIT_MESSAGES = 100, HABIT_DAYS = 14;            // менше даних — відсотка немає
 const HABIT_GROUPS = 10;
 export interface Habit { hours: number[]; total: number; days: number; score: number; }     // score — передбачуваність 0..100 або NaN
@@ -815,22 +741,16 @@ export interface Trait { key: string; icon: string; name: string; hint: string; 
 
 /**
  * Риси характеру: для кожного показника «бал» = частка від лідера (100 = лідер).
- * messages — весь чат за часом; серія поспіль належить року, у якому почалася.
+ * messages — весь чат за часом: розмова, що почалася торік, має лишитися цілою.
  */
 export function traits(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Trait[] {
     const rows = messages.filter(m => authors.indexOf(m.author) >= 0);
     const n = authors.length, zeros = () => new Array<number>(n).fill(0);
-    const total = zeros(), chars = zeros(), texts = zeros(), emotions = zeros(), own = zeros(), night = zeros(), voices = zeros();
-    const runs = zeros(), runLength = zeros(), activeDays = authors.map(() => new Set<number>());
-    let previous = "", counted = false, first = 0, last = -1;
+    const total = zeros(), photos = zeros(), emotions = zeros(), own = zeros(), night = zeros(), voices = zeros();
+    const airtime = zeros(), activeDays = authors.map(() => new Set<number>());
+    let first = 0, last = -1;
     for (const m of rows) {
         const i = authors.indexOf(m.author);
-        if (m.author !== previous) {
-            previous = m.author;
-            counted = inYear(m.day, year);
-            if (counted) runs[i]++;
-        }
-        if (counted) runLength[i]++;
         if (!inYear(m.day, year)) continue;
         if (last < 0) first = m.day;
         last = m.day;
@@ -838,13 +758,11 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
         activeDays[i].add(m.day);
         if (m.seconds >= 22 * 3600 || m.seconds < 5 * 3600) night[i]++;
         if (m.type === "voice_message" || m.type === "video_message") voices[i]++;
+        if (m.type === "voice_message" && m.duration > 0) airtime[i] += m.duration;
+        if (m.type === "photo") photos[i]++;
         if (m.forwarded) continue;       // далі лише те, що людина написала сама
         own[i]++;
         if (emotional(m)) emotions[i]++;
-        if (m.type === "text") {
-            texts[i]++;
-            chars[i] += [...m.text].length;
-        }
     }
     const span = last - first + 1;
     const data = pingPong(rows, authors, pauseHours, year);
@@ -857,7 +775,7 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
         result.push({ key, icon, name, hint, raw, score: score || high(raw), show: raw.map(show) });
 
     add("talk", "💬", "Балакучість", "Скільки всього повідомлень написано", total, v => v + " повід.");
-    add("long", "📜", "Розлогість", "Середня довжина власного текстового повідомлення", authors.map((_, i) => safe(chars[i], texts[i])), v => v.toFixed(0) + " знаків");
+    add("photo", "📸", "Модель", "Скільки фото надіслано за рік", photos, v => v + " фото");
     add("feel", "🥰", "Емоційність", "Скільки зі 100 власних повідомлень мають емодзі, «!», дужку-усмішку, стікер або GIF", authors.map((_, i) => 100 * safe(emotions[i], own[i])), v => v.toFixed(0) + " на 100");
     add("owl", "🦉", "Не сонливість", "Частка повідомлень, написаних з 22:00 до 05:00", authors.map((_, i) => 100 * safe(night[i], total[i])), pct);
     add("voice", "🎙️", "Голосистість", "Частка голосових і кружечків серед усіх повідомлень", authors.map((_, i) => 100 * safe(voices[i], total[i])), pct);
@@ -866,7 +784,7 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
     const quickest = Math.min(...fast.filter(v => v > 0));
     add("fast", "⚡", "Швидкість відповіді", "Медіана часу відповіді на повідомлення співрозмовника (швидше — більше)", fast,
         v => v ? mmss(Math.round(v)) : "—", fast.map(v => v > 0 ? 100 * quickest / v : 0));
-    add("burst", "🔥", "Серійність", "Скільки повідомлень поспіль у середньому, перш ніж відповість інший", authors.map((_, i) => safe(runLength[i], runs[i])), v => v.toFixed(1) + " поспіль");
+    add("long", "🎧", "Ефірний час", "Скільки разом тривають усі голосові за рік", airtime, v => v ? length(v) : "—");
     add("quiet", "🌙", "Відлюдкуватість", "Скільки днів без жодного повідомлення від цієї людини", authors.map((_, i) => span - activeDays[i].size), v => v + " днів");
     return result;
 }

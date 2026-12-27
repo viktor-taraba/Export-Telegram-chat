@@ -37,9 +37,12 @@ test("гірлянда: десять найчастіших на двох дро
     assert.equal(v.all("path.wire").length, 2);
     assert.ok(v.texts().includes("Емодзі за рік: 165, різних: 11"));
 });
-test("гірлянда: площа кульки пропорційна кількості, найменша лишається видимою", () => {
-    const rows = [["😂", 400], ["🎄", 100], ["☕", 1]].flatMap(([e, n]) => Array.from({ length: n }, () => say("A", e)));
-    assert.deepEqual(baubles(open([...rows, say("B", "так")])).map(c => +c.getAttribute("r")), [50, 25, 15]);
+test("гірлянда: за одного лідера решту добре видно, а порядок розмірів справжній", () => {
+    const rows = [["😂", 3000], ["🎄", 40], ["☕", 9], ["🐸", 1]].flatMap(([e, n]) => Array.from({ length: n }, () => say("A", e)));
+    const v = open([...rows, say("B", "так")]), r = baubles(v).map(c => +c.getAttribute("r"));
+    assert.equal(r[0], 50);
+    assert.ok(r.every((x, i) => x >= 30 && (!i || x < r[i - 1])), r.join());
+    assert.deepEqual(v.all("text.note").slice(0, 4).map(n => n.textContent.replace(/\s/g, " ")), ["3 000", "40", "9", "1"]);
 });
 test("гірлянда: колір за тим, хто вживав частіше, порівну золота, лише інші сіра", () => {
     const base = [say("A", "а"), say("A", "а"), say("A", "а"), say("B", "б"), say("B", "б"), say("B", "б")];
