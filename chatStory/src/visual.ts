@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, split, topEmojis, weeks, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, writing, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, split, topEmojis, weeks, journey, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -25,7 +25,7 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
     text: ["💬", "Текст", "#3987e5"], voice_message: ["🎙️", "Голосове", "#c98500"],
@@ -46,6 +46,8 @@ const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
 const WEEKDAYS_LONG = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота", "Неділя"];
 const plural = (n: number, one: string, few: string, many: string): string =>
     n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many;
+/** 5000 -> "5 000-не", 200 -> "200-те" (п'ятитисячне, двохсоте). */
+const ordinal = (n: number): string => n.toLocaleString("uk-UA") + (n < 1000 ? "-те" : "-не");
 const pagesWord = (n: number): string => n % 10 === 1 && n % 100 !== 11 ? "сторінка"
     : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "сторінки" : "сторінок";
 
@@ -254,7 +256,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1289,6 +1291,74 @@ export class Visual implements IVisual {
         });
         this.notes(root, 450, ["Що більша кулька, то частіше емодзі." + (authors.length > 1 ? " Колір показує, хто з двох вживав його частіше." : ""),
             "Рахуємо емодзі з тексту та стікерів, без пересланих повідомлень."]);
+    }
+
+    // ---------- Мандрівка роком ----------
+    /** Головні події вибраного року. rank — що показати першим, якщо подій у місяці забагато. */
+    private events(authors: string[]): { day: number; rank: number; value: string; caption: string; lines: string[] }[] {
+        const trip = journey(this.messages, this.year, this.settings.liveGap * 60);
+        if (!trip) return [];
+        const show = (n: number) => n.toLocaleString("uk-UA"), dayWord = (n: number) => `${show(n)} ${plural(n, "день", "дні", "днів")}`;
+        const short = (day: number) => date(day).split(" ").slice(0, 2).join(" ");
+        const moment = (m: Message) => `${date(m.day)}, ${clock(m.seconds)}`;
+        const by = (m: Message) => authors.includes(m.author) ? m.author : "хтось інший";
+        const { first, last, total, record, streak, silence, dialog, round } = trip;
+        const result = [{ day: first.day, rank: 2, value: `${short(first.day)}, ${clock(first.seconds)}`, caption: "перше повідомлення",
+            lines: [`Перше повідомлення року: ${moment(first)}`, `Написано: ${by(first)}`] }];
+        if (total < 2) return result;
+        if (record.count > 1 && trip.active > 1) result.push({ day: record.day, rank: 0, value: show(record.count), caption: "рекорд за день",
+            lines: [`Рекорд за день: ${date(record.day)}`, `Повідомлень: ${show(record.count)}`] });
+        if (streak.size > 2) result.push({ day: streak.to, rank: 4, value: dayWord(streak.size), caption: "без перерви",
+            lines: [`Найдовша серія днів із повідомленнями: ${dayWord(streak.size)}`, `${date(streak.from)} – ${date(streak.to)}`] });
+        if (silence && silence.seconds >= 86400) {
+            const whole = Math.floor(silence.seconds / 86400), rest = Math.floor(silence.seconds % 86400 / 3600);
+            const value = dayWord(whole) + (rest && whole < 10 ? ` ${rest} год` : "");
+            result.push({ day: silence.from.day, rank: 3, value, caption: "найдовша тиша",
+                lines: [`Найдовша тиша: ${value}`, `${moment(silence.from)} – ${moment(silence.to)}`] });
+        }
+        if (dialog && dialog.seconds >= 60) result.push({ day: dialog.start.day, rank: 1, value: length(dialog.seconds), caption: "найдовший діалог",
+            lines: [`Найдовший живий діалог: ${length(dialog.seconds)}`, `Початок: ${moment(dialog.start)}, повідомлень: ${show(dialog.count)}`] });
+        if (round) result.push({ day: round.message.day, rank: 5, value: ordinal(round.number), caption: "повідомлення року",
+            lines: [`${ordinal(round.number)} повідомлення року: ${moment(round.message)}`, `Написано: ${by(round.message)}`] });
+        const [begin, size] = yearSpan(this.year), whole = this.bounds[1] >= begin + size - 1;
+        result.push({ day: last.day, rank: 6, value: show(total), caption: whole ? `${plural(total, "повідомлення", "повідомлення", "повідомлень")} за рік` : `усього до ${short(this.bounds[1])}`,
+            lines: [`Останнє повідомлення: ${moment(last)}`, `Усього за рік: ${show(total)}`] });
+        return result.sort((a, b) => a.day - b.day);
+    }
+
+    private travel(parent: Element, messages: Message[], authors: string[]) {
+        this.snow(parent as HTMLElement);
+        const events = this.events(authors), list = months(messages, authors, this.year, this.bounds), shown = 2;
+        const root = this.canvas(parent, 800, 510), show = (n: number) => n.toLocaleString("uk-UA");
+        const xs = [138, 313, 487, 662], ys = [84, 219, 354], turn = 34, r = 24;
+        const active = new Set(messages.map(m => m.day)).size;
+        this.head(root, 28, `${this.year} рік: ${show(messages.length)} ${plural(messages.length, "повідомлення", "повідомлення", "повідомлень")} за ${active} ${plural(active, "день", "дні", "днів")}`);
+        // дорога змійкою: перший ряд праворуч, другий ліворуч, третій знову праворуч
+        const right = 770, left = 30;
+        const road = `M${xs[0]} ${ys[0]}H${right - turn}Q${right} ${ys[0]} ${right} ${ys[0] + turn}V${ys[1] - turn}Q${right} ${ys[1]} ${right - turn} ${ys[1]}`
+            + `H${left + turn}Q${left} ${ys[1]} ${left} ${ys[1] + turn}V${ys[2] - turn}Q${left} ${ys[2]} ${left + turn} ${ys[2]}H${xs[3]}`;
+        svg(root, "path", { d: road, class: "road" });
+        svg(root, "path", { d: road, class: "road-line" });
+        list.forEach((m, k) => {
+            const row = Math.floor(k / 4), x = xs[row % 2 ? 3 - k % 4 : k % 4], y = ys[row];
+            const own = events.filter(e => new Date(e.day * 86400000).getUTCMonth() === k);
+            svg(root, "circle", { cx: x, cy: y, r, class: own.length ? "stop on" : m.known ? "stop" : "stop off" });
+            svg(root, "text", { x, y: y + 5, "text-anchor": "middle", class: own.length ? "note stop-name" : "note" + (m.known ? "" : " silent") }, MONTHS[k]);
+            // у місяці може бути багато подій: дві найцікавіші підписуємо, решта — в підказці
+            const main = [...own].sort((a, b) => a.rank - b.rank).slice(0, shown);
+            own.filter(e => main.includes(e)).forEach((e, i) => {
+                svg(root, "text", { x, y: y + r + 20 + i * 39, "text-anchor": "middle", class: "event" }, e.value);
+                svg(root, "text", { x, y: y + r + 37 + i * 39, "text-anchor": "middle", class: "note" }, e.caption);
+            });
+            if (own.length > shown) {
+                svg(root, "circle", { cx: x + 21, cy: y - 18, r: 13, class: "more" });
+                svg(root, "text", { x: x + 21, y: y - 13, "text-anchor": "middle", class: "note" }, `+${own.length - shown}`);
+            }
+            const spot = svg(root, "rect", { x: x - 86, y: y - r - 8, width: 172, height: 132, rx: 12, fill: "transparent", class: "column" });
+            this.hover(spot, [`${MONTHS_LONG[k]} ${this.year}`, ...(!m.known ? [OUTSIDE_TEXT] : [`Повідомлень: ${show(m.total)}`, ...own.flatMap(e => e.lines)])]);
+        });
+        this.notes(root, 482, ["Золота зупинка — місяць із подією. Дати й подробиці — у підказці.",
+            ...(list.some(m => !m.known) ? ["Темна зупинка — місяць поза даними."] : [])]);
     }
 
     // ---------- Випадковий спогад ----------
