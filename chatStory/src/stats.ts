@@ -522,6 +522,26 @@ export function nights(messages: Message[], maxGap = NIGHT_GAP, year?: number): 
     return [...result.values()];
 }
 
+export const EVENING_START = 21 * 3600;
+export interface Evening { last: Message; late: number; count: number; }     // late — секунд від 21:00 до останнього повідомлення
+
+/**
+ * До котрої говорили щовечора: останнє повідомлення між 21:00 і 05:00. Повідомлення до 05:00 належить попередньому вечору.
+ * messages — весь чат: вечір 31 грудня може закінчитися вже 1 січня. Вечорів без повідомлень у цьому проміжку в результаті немає.
+ * Ніч перед першим днем даних теж не береться: про сам той вечір нічого не відомо.
+ */
+export function evenings(messages: Message[], year: number, known: Bounds): Map<number, Evening> {
+    const result = new Map<number, Evening>();
+    for (const m of messages) {       // повідомлення вже впорядковані за часом
+        const night = m.seconds < NIGHT_END;
+        if (!night && m.seconds < EVENING_START) continue;
+        const day = night ? m.day - 1 : m.day;
+        if (!inYear(day, year) || !covered(day, known)) continue;
+        result.set(day, { last: m, late: absolute(m) - day * 86400 - EVENING_START, count: (result.get(day)?.count || 0) + 1 });
+    }
+    return result;
+}
+
 export interface VoiceDay { seconds: number[]; counts: number[]; total: number; }     // автори й, останньою, решта людей
 
 /** Голосові за днями: тривалість і кількість. Кружечки й голосові без тривалості не рахуються, як і на екрані «Голосові». */
