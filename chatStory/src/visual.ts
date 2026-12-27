@@ -1303,7 +1303,7 @@ export class Visual implements IVisual {
         const { list, total, kinds } = topEmojis(messages, authors, 10);
         if (!list.length) { html(parent, "div", "empty", "За цей рік емодзі немає."); return; }
         this.snow(parent as HTMLElement);
-        const root = this.canvas(parent, 800, 480), most = 50, sag = 50, show = (n: number) => n.toLocaleString("uk-UA");
+        const root = this.canvas(parent, 800, 480), most = 50, least = 30, sag = 50, show = (n: number) => n.toLocaleString("uk-UA");
         root.setAttribute("style", "overflow: visible");          // дріт тягнеться на всю ширину екрана
         this.head(root, 26, `Емодзі за рік: ${show(total)}, різних: ${show(kinds)}`);
         const perWire = list.length > 5 ? Math.ceil(list.length / 2) : list.length;
@@ -1322,8 +1322,8 @@ export class Visual implements IVisual {
             svg(root, "path", { d: wire, class: "wire" });
             items.forEach((item, k) => {
                 const u = (k + 0.5) / items.length, x = 800 * u, top0 = drop(u), [a, b] = item.counts;
-                // площа кульки пропорційна кількості; найменшу лишаємо такою, щоб емодзі було видно
-                const r = Math.max(15, most * Math.sqrt(item.total / list[0].total)), y = top0 + 12 + r;
+                // порядок розмірів справжній, але різницю згладжено: один емодзі-лідер не має робити решту цятками
+                const r = least + (most - least) * (item.total / list[0].total) ** 0.4, y = top0 + 12 + r;
                 const color = !a && !b ? OTHERS : a === (b ?? 0) ? EVEN : a > (b ?? 0) ? COLORS[0] : COLORS[1];
                 svg(root, "path", { d: `M${x} ${top0.toFixed(1)}V${(top0 + 8).toFixed(1)}`, class: "thread" });
                 svg(root, "rect", { x: (x - 5).toFixed(1), y: (top0 + 6).toFixed(1), width: 10, height: 8, rx: 2, class: "cap" });
@@ -1336,8 +1336,8 @@ export class Visual implements IVisual {
                     .filter((_, i) => i < authors.length || item.counts[i])]);
             });
         });
-        this.notes(root, 450, ["Що більша кулька, то частіше емодзі." + (authors.length > 1 ? " Колір показує, хто з двох вживав його частіше." : ""),
-            "Рахуємо емодзі з тексту та стікерів, без пересланих повідомлень."]);
+        this.notes(root, 450, ["Що більша кулька, то частіше емодзі; різницю розмірів згладжено, точні числа під кульками.",
+            (authors.length > 1 ? "Колір — хто з двох вживав його частіше. " : "") + "Рахуємо текст і стікери, без пересланих."]);
     }
 
     // ---------- Мандрівка роком ----------
