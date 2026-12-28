@@ -942,3 +942,50 @@ export function joints(messages: Message[], year: number, known: Bounds, liveGap
         result.push({ day, count: counts.get(day) || 0, live: perDay.has(day), bridge: bridges.has(day) });
     return result;
 }
+
+// ---------- «Чатик» ----------
+export const PET_FULL = 66, PET_HUNGRY = 33;          // ситість у відсотках: від 66 ситий, нижче 33 голодний
+export const PET_LOSS = 3;             // стільки відсотків забирає година
+export const PET_SPARE = 1.5;          // порції звичайного дня вистачає на добу з таким запасом
+export interface PetDay { day: number; count: number; level: number; end: number; }     // level — середня ситість за день, end — наприкінці
+
+/**
+ * Звірок, якого годують повідомлення: ситість від 0 до 100, щогодини меншає на PET_LOSS і більшає на порцію за кожне повідомлення.
+ * Порція своя для кожного року: середній день року дає PET_SPARE × добові втрати, тож і балакучий, і тихий чат мають ситі та голодні дні.
+ * messages — весь чат (ситість переходить через Новий рік); година до першого й після останнього повідомлення не рахується.
+ */
+export function petDays(messages: Message[], year: number, known: Bounds): PetDay[] {
+    if (!messages.length) return [];
+    const perHour = new Map<number, number>(), perYear = new Map<number, number>(), result: PetDay[] = [];
+    const hourOf = (m: Message) => m.day * 24 + Math.floor(m.seconds / 3600);
+    for (const m of messages) {
+        perHour.set(hourOf(m), (perHour.get(hourOf(m)) || 0) + 1);
+        perYear.set(yearOf(m.day), (perYear.get(yearOf(m.day)) || 0) + 1);
+    }
+    const portion = new Map([...perYear].map(([y, total]): [number, number] => {
+        const size = Math.min(known[1], Date.UTC(y, 11, 31) / 86400000) - Math.max(known[0], Date.UTC(y, 0, 1) / 86400000) + 1;
+        return [y, PET_SPARE * PET_LOSS * 24 * size / total];
+    }));
+    const from = hourOf(messages[0]), to = Math.min(hourOf(messages[messages.length - 1]), (Date.UTC(year + 1, 0, 1) / 86400000) * 24 - 1);
+    let level = 50, sum = 0, hours = 0, count = 0;
+    for (let hour = from; hour <= to; hour++) {
+        const day = Math.floor(hour / 24), here = perHour.get(hour) || 0;
+        level = Math.max(0, Math.min(100, level - PET_LOSS + here * (portion.get(yearOf(day)) || 0)));
+        sum += level; hours++; count += here;
+        if (hour === to || hour % 24 === 23) {
+            if (yearOf(day) === year) result.push({ day, count, level: sum / hours, end: level });
+            sum = hours = count = 0;
+        }
+    }
+    return result;
+}
+
+/** Найдовша серія днів поспіль, для яких test правдивий (за рівної довжини перша), або null. */
+export function longestRun<T extends { day: number }>(list: T[], test: (item: T) => boolean): { from: number; to: number; size: number } | null {
+    let best: { from: number; to: number; size: number } | null = null, size = 0;
+    list.forEach((item, i) => {
+        size = test(item) ? (size && list[i - 1].day === item.day - 1 ? size + 1 : 1) : 0;
+        if (size > (best ? best.size : 0)) best = { from: item.day - size + 1, to: item.day, size };
+    });
+    return best;
+}
