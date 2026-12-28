@@ -989,3 +989,43 @@ export function longestRun<T extends { day: number }>(list: T[], test: (item: T)
     });
     return best;
 }
+
+// ---------- «Телефон» ----------
+export const TALE_MESSAGES = 10;       // коротші розмови надто малі, щоб казати, хто розповідав
+export const TALE_SHARE = 2 / 3;       // від такої частки сказаного людина розповідає, а друга слухає
+export interface Tale { day: number; seconds: number; count: number; who: number; said: number[]; }      // who: номер автора, 2 — нарівні; said — секунди вголос
+export interface Monologue { day: number; seconds: number; who: number; said: number; count: number; }
+
+/** Скільки секунд займає сказане в повідомленні: голосове за тривалістю, свій текст за часом читання вголос (SPEECH). */
+const spoken = (m: Message): number => (m.type === "voice_message" && m.duration > 0 ? m.duration : 0)
+    + (m.text && !m.forwarded ? [...withoutLinks(m.text)].length / SPEECH * 60 : 0);
+
+/**
+ * Хто в розмовах розповідає, а хто слухає. Розмова: паузи до TALK_GAP, від TALE_MESSAGES повідомлень двох головних авторів, пишуть обоє.
+ * longest — найдовша розповідь: повідомлення однієї людини поспіль, доки не відповість друга або не мине TALK_GAP.
+ * messages — весь чат, розмова належить року, у якому почалася.
+ */
+export function tales(messages: Message[], authors: string[], year?: number): { list: Tale[]; longest: Monologue | null } {
+    const list: Tale[] = [];
+    let longest: Monologue | null = null;
+    for (const run of series(between(messages, authors), TALK_GAP)) {
+        if (!inYear(run[0].day, year)) continue;
+        const said = authors.map(() => 0);
+        let turn: Monologue | null = null;
+        for (const m of run) {
+            const who = authors.indexOf(m.author), time = spoken(m);
+            said[who] += time;
+            if (!turn || turn.who !== who) turn = { day: m.day, seconds: m.seconds, who, said: 0, count: 0 };
+            turn.said += time;
+            turn.count++;
+            if (turn.said > (longest ? longest.said : 0)) longest = { ...turn };
+        }
+        if (run.length < TALE_MESSAGES || new Set(run.map(m => m.author)).size < 2) continue;
+        const all = said.reduce((a, b) => a + b, 0), who = all ? said.findIndex(s => s >= TALE_SHARE * all - 1e-9) : -1;
+        list.push({ day: run[0].day, seconds: run[0].seconds, count: run.length, who: who < 0 ? 2 : who, said });
+    }
+    return { list, longest };
+}
+
+/** Чи не випадкова різниця між двома кількостями (5%, нормальне наближення): 0 — перша більша, 1 — друга, -1 — різниці не видно. */
+export const ahead = (a: number, b: number): number => a + b && Math.abs(a - b) >= 1.96 * Math.sqrt(a + b) ? (a > b ? 0 : 1) : -1;

@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead } from "./stats";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.58", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.59", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -74,7 +74,8 @@ const PAGE_SIZE = 100;
 type DateMode = "between" | "day" | "from" | "to";
 const DATE_MODES: [DateMode, string][] = [["between", "Період"], ["day", "Один день"], ["from", "З дати"], ["to", "По дату"]];
 /** Рожеві екрани: фарбуються разом із кнопками. rosy — світлий, plum — темний; решта екранів сині. */
-const PINK: Record<string, string> = { "Чатик": "rosy" };
+const PINK: Record<string, string> = { "Чатик": "rosy", "Телефон": "plum" };
+const ROSE = ["#ff86b0", "#a9b8ff"];           // двоє авторів на темно-рожевому тлі
 const PET_MOODS: [string, string, string][] = [["ситий", "#f0588f", "ситий"], ["нормально", "#ffa9c5", "не голодний"], ["голодний", "#8593e6", "голодний"]];      // підпис, колір, у підказці
 /** «Чатик»: власний звірок із квадратиків. D — контур, L — тіло, G — листочок, W — блиск, P — щічки, K — очі, R — рот, B — сльоза. */
 const PET_BODY = ["..............GG....", "...........GGGG.....", "..........GGG.......", "..........G.........", "......DDDDDDDDD.....", "....DDLLLLLLLLLDD...", "...DLLLLLLLLLLLLLD..", "..DLLWWLLLLLLLLLLLD.",
@@ -327,7 +328,7 @@ export class Visual implements IVisual {
         if (about) { yearRow.remove(); legend.remove(); }
         authors.forEach((a, i) => {
             const item = html(legend, "span");
-            html(item, "i").style.background = COLORS[i];
+            html(item, "i").style.background = this.tints()[i];
             html(item, "b", "", a);
         });
         const extra = (color: string, name: string) => {
@@ -347,8 +348,11 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
+
+    /** Кольори двох авторів на цьому екрані. */
+    private tints(): string[] { return PINK[SCREENS[this.screen]] === "plum" ? ROSE : COLORS; }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
     private hover(node: Element, lines: string[] | ((event: MouseEvent) => string[])) {
@@ -360,7 +364,7 @@ export class Visual implements IVisual {
                 const who = [...this.authors, "Інші"].findIndex(name => line === name || line.startsWith(name + ":") || line.startsWith(name + ","));
                 if (who < 0) return;
                 const dot = document.createElement("i");
-                dot.style.background = who < this.authors.length ? COLORS[who] : OTHERS;
+                dot.style.background = who < this.authors.length ? this.tints()[who] : OTHERS;
                 row.insertBefore(dot, row.firstChild);
             });
             this.place(event);
@@ -2798,6 +2802,80 @@ export class Visual implements IVisual {
         ["D", "L", "G", "W", "P", "K", "R", "B"].forEach(ink => { if (paths[ink]) svg(root, "path", { d: paths[ink], fill: PET_INKS[ink], class: "pixel" }); });
         this.hover(svg(root, "rect", { x: 66, y: 172, width: 212, height: 180, rx: 20, fill: "transparent", class: "hit" }),
             [`Чатик ${PET_MOODS[mood][2]}: ${Math.round(level)}%`, `Станом на ${date(day)}`]);
+    }
+
+    // ---------- Телефон ----------
+    private phone(parent: Element, _messages: Message[], authors: string[]) {
+        if (authors.length < 2) { html(parent, "div", "empty", "Для цього екрана потрібні двоє авторів."); return; }
+        const { list, longest } = tales(this.messages, authors, this.year), show = (n: number) => n.toLocaleString("uk-UA");
+        if (!list.length) { html(parent, "div", "empty", `За цей рік немає розмов хоча б із ${TALE_MESSAGES} повідомлень.`); return; }
+        const [root, wide] = this.broad(parent, 500), colors = [...ROSE, "#ffe2a8"], counts = [0, 1, 2].map(who => list.filter(t => t.who === who).length);
+        const talks = (n: number) => `${show(n)} ${plural(n, "розмова", "розмови", "розмов")}`, percent = (n: number) => Math.round(100 * n / list.length) + "%";
+        this.telephone(root);
+
+        // три смуги: хто розповідав
+        const left = 316, right = wide - 24, label = 176, room = right - left - label - 74;
+        [...authors.map(name => `${brief(name, 9)} розповідає`), "нарівні"].forEach((text, who) => {
+            const y = 78 + 58 * who, bar = Math.max(4, room * counts[who] / Math.max(...counts));
+            svg(root, "rect", { x: left, y, width: right - left, height: 50, rx: 16, class: "line-card" });
+            svg(root, "text", { x: left + 16, y: y + 31 }, text);
+            svg(root, "rect", { x: left + label, y: y + 17, width: room.toFixed(1), height: 16, rx: 8, class: "line-rail" });
+            svg(root, "rect", { x: left + label, y: y + 17, width: bar.toFixed(1), height: 16, rx: 8, fill: colors[who] });
+            svg(root, "text", { x: right - 16, y: y + 32, "text-anchor": "end", style: `fill:${colors[who]}`, class: "part" }, show(counts[who]));
+            const lines = who < 2 ? [`${authors[who]}, розповідає`, `${talks(counts[who])} з ${show(list.length)} (${percent(counts[who])})`] : ["Нарівні", `${talks(counts[2])} з ${show(list.length)} (${percent(counts[2])})`];
+            this.hover(svg(root, "rect", { x: left, y, width: right - left, height: 50, rx: 16, fill: "transparent", class: "hit" }), lines);
+        });
+        if (longest) {
+            svg(root, "text", { x: left + 2, y: 280, class: "golden" }, `Найдовша розповідь: ${brief(authors[longest.who])}, ${dayOf(longest.day)} о ${clock(longest.seconds)}`);
+            svg(root, "text", { x: left + 2, y: 302, class: "note" }, `${longest.count > 1 ? `${show(longest.count)} ${plural(longest.count, "повідомлення", "повідомлення", "повідомлень")} поспіль, у` : "У"}голос це ${length(longest.said)} без відповіді`);
+        }
+
+        // шнур: виток на тиждень, у якому були розмови
+        const [first, size] = yearSpan(this.year), xOf = (n: number) => 46 + (wide - 86) * n / size, y = 382;
+        const spans = weeks([], [], this.year, [first, first + size - 1]).map(({ from, to }) => ({ from, to, told: [0, 0, 0] }));
+        list.forEach(t => { const week = spans.find(w => t.day >= w.from && t.day <= w.to); if (week) week.told[t.who]++; });
+        const most = Math.max(...spans.map(w => w.told[0] + w.told[1] + w.told[2])), step = (wide - 86) / spans.length;
+        svg(root, "path", { d: `M66 263C28 268 14 300 14 336C14 366 22 ${y} ${(xOf(0) - 4).toFixed(1)} ${y}`, class: "cord" });
+        svg(root, "line", { x1: xOf(0), x2: xOf(size), y1: y, y2: y, class: "cord thin" });
+        this.shadeOutside(root, xOf, y - 36, y + 36);
+        spans.forEach(({ from, to, told }) => {
+            const total = told[0] + told[1] + told[2], x = xOf((from + to + 1) / 2 - first), lead = told[0] > told[1] ? 0 : told[1] > told[0] ? 1 : 2, who = told[2] > told[lead] ? 2 : lead;
+            if (total) svg(root, "ellipse", { cx: x.toFixed(1), cy: y, rx: (step * 0.68).toFixed(1), ry: (8 + 24 * total / most).toFixed(1), stroke: colors[who], transform: `rotate(12 ${x.toFixed(1)} ${y})`, class: "coil" });
+            const hit = svg(root, "rect", { x: xOf(from - first).toFixed(1), y: y - 38, width: (xOf(to + 1 - first) - xOf(from - first)).toFixed(1), height: 76, fill: "transparent", class: "column" });
+            this.hover(hit, [this.weekName(from, to), ...(!covered(from, this.bounds) && !covered(to, this.bounds) ? [OUTSIDE_TEXT] : !total ? ["Розмов не було"]
+                : [`Розмов: ${total}`, ...authors.map((name, i) => `${name}: ${told[i]}`), `Нарівні: ${told[2]}`])]);
+        });
+        this.monthAxis(root, y + 56, xOf);
+
+        const winner = ahead(counts[0], counts[1]);
+        this.head(root, 26, winner < 0 ? "Розповідаєте й слухаєте однаково часто" : `Частіше розповідає ${brief(authors[winner])}, частіше слухає ${brief(authors[1 - winner])}`);
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, `За рік ${talks(list.length)}, нарівні ${percent(counts[2])}`);
+        this.notes(root, 465, ["Розповідає той, чиї слова й голосові займають щонайменше дві третини розмови.", "Виток шнура — тиждень: що вищий, то більше розмов, а колір каже, хто частіше розповідав."]);
+    }
+
+    /** "19–25 лютого" або "26 листопада – 2 грудня" */
+    private weekName(from: number, to: number): string {
+        const start = new Date(from * 86400000), end = new Date(to * 86400000);
+        return from === to ? dayOf(from) : start.getUTCMonth() === end.getUTCMonth() ? `${start.getUTCDate()}–${dayOf(to)}` : `${dayOf(from)} – ${dayOf(to)}`;
+    }
+
+    /** Старий рожевий телефон, лише для краси. */
+    private telephone(root: SVGElement) {
+        const gloss = this.fade(root, "phone", 78, 306, [[0, "#ffb3cf", 1], [1, "#ee5a92", 1]]);
+        svg(root, "ellipse", { cx: 156, cy: 308, rx: 140, ry: 9, class: "toy-shadow dim" });
+        svg(root, "path", { d: "M80 178C84 154 228 154 232 178L283 280Q290 306 266 307H46Q22 306 29 280Z", fill: gloss, class: "handset" });
+        [[101, 142], [193, 142]].forEach(([x, y]) => svg(root, "rect", { x, y, width: 18, height: 26, rx: 4, class: "cradle" }));
+        svg(root, "path", { d: "M34 136C28 98 74 82 156 82C238 82 284 98 278 136C276 154 226 156 221 136C217 120 194 118 156 118C118 118 95 120 91 136C86 156 36 154 34 136Z", fill: gloss, class: "handset" });
+        svg(root, "path", { d: "M50 114C76 96 114 93 152 93M90 178C98 168 214 168 222 178", class: "toy-glint slim" });
+        svg(root, "circle", { cx: 156, cy: 238, r: 58, class: "dial-plate" });
+        for (let i = 0; i < 10; i++) {
+            const [x, y] = polar(156, 238, 43, (30 - 30 * i) / 360);
+            svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 9.4, class: "finger" });
+            svg(root, "text", { x: x.toFixed(1), y: (y + 4.2).toFixed(1), "text-anchor": "middle", class: "digit" }, String((i + 1) % 10));
+        }
+        svg(root, "circle", { cx: 156, cy: 238, r: 24, class: "hub" });
+        svg(root, "text", { x: 156, y: 243, "text-anchor": "middle", class: "hello" }, "алло");
+        svg(root, "path", { d: "M207 274l11 8", class: "stopper" });
     }
 
     // ---------- Чек року ----------
