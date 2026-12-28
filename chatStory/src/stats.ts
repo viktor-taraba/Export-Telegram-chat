@@ -96,6 +96,21 @@ export const bounds = (records: Message[]): Bounds =>
     records.length ? [records[0].day, records[records.length - 1].day] : [0, -1];
 export const covered = (day: number, [first, last]: Bounds): boolean => day >= first && day <= last;
 
+// ---------- фільтр за датою ----------
+/** Дата без року: 1231 — 31 грудня. Так вибраний період лишається тим самим, коли міняють рік. */
+export const monthDay = (day: number): number => {
+    const d = new Date(day * 86400000);
+    return (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+};
+/** Та сама дата в році year; 29 лютого в невисокосному році стає 28-м. */
+export const dayIn = (year: number, value: number): number => {
+    const month = Math.floor(value / 100), last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return Date.UTC(year, month - 1, Math.min(value % 100, last)) / 86400000;
+};
+/** Перший і останній день вибраного періоду, обидва входять. null — без межі з цього боку. */
+export const span = (year: number, from: number | null, to: number | null): [number, number] =>
+    [dayIn(year, from ?? 101), dayIn(year, to ?? 1231)];
+
 /** 129 -> "2 хв 9 с", 7325 -> "2 год 2 хв". Спершу округлення, щоб не було "1 хв 60 с". */
 export function length(seconds: number): string {
     const total = Math.round(seconds), h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60;

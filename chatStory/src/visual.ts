@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -32,7 +32,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.50", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.51", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -69,6 +69,9 @@ const TYPES: Record<string, [string, string, string]> = {   // емодзі, н�
 };
 const FORWARDED = "↪ переслане";
 const PAGE_SIZE = 100;
+type DateMode = "between" | "day" | "from" | "to";
+const DATE_MODES: [DateMode, string][] = [["between", "Період"], ["day", "Один день"], ["from", "З дати"], ["to", "По дату"]];
+const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
 const OUTSIDE_TEXT = "Поза даними";
@@ -159,6 +162,7 @@ export class Visual implements IVisual {
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
     private swap = false;                          // кольори авторів навпаки
     private filter = { search: "", author: "", type: "", page: 0, newest: false };
+    private dates: { mode: DateMode; from: number | null; to: number | null } = { mode: "between", from: null, to: null };      // дати без року, див. monthDay
     private missing: string[] = ROLES;
     private screen = 0;
     private year = 0;
@@ -2468,13 +2472,15 @@ export class Visual implements IVisual {
             filter.type, v => filter.type = v);
         const order = html(controls, "button");
         const pager = html(controls, "div", "pager");
+        if (records.length) this.dateRow(parent, records[0].day, records[records.length - 1].day, () => { filter.page = 0; draw(); });
         const holder = html(parent, "div", "grid-holder");
 
         const draw = () => {
             this.tooltip.style.display = "none";
             order.textContent = filter.newest ? "↓ Спочатку нові" : "↑ Спочатку старі";
             const needle = filter.search.toLocaleLowerCase();
-            const found = records.filter(m => (!filter.author || m.author === filter.author)
+            const [since, until] = span(this.year, this.dates.from, this.dates.to);
+            const found = records.filter(m => m.day >= since && m.day <= until && (!filter.author || m.author === filter.author)
                 && (!filter.type || m.type === filter.type)
                 && (!needle || m.text.toLocaleLowerCase().includes(needle)));
             if (filter.newest) found.reverse();
@@ -2493,6 +2499,12 @@ export class Visual implements IVisual {
 
             holder.textContent = "";
             holder.scrollTop = 0;
+            if (!found.length && records.length && (this.dates.from !== null || this.dates.to !== null)) {
+                const others = filter.author || filter.type || needle ? " з такими фільтрами" : "";
+                html(holder, "div", "empty", `${since === until ? dayOf(since) : `${dayOf(since)} – ${dayOf(until)}`} ${this.year}: повідомлень${others} немає. `
+                    + `Дані за цей рік: ${dayOf(records[0].day)} – ${dayOf(records[records.length - 1].day)}.`);
+                return;
+            }
             const table = html(holder, "table");
             const header = html(html(table, "thead"), "tr");
             ["Дата", "Час", "Автор", "Тип", "Тривалість", "Повідомлення"].forEach(name => html(header, "th", "", name));
@@ -2503,6 +2515,154 @@ export class Visual implements IVisual {
         search.oninput = () => { filter.search = search.value; filter.page = 0; draw(); };
         order.onclick = () => { filter.newest = !filter.newest; filter.page = 0; draw(); };
         draw();
+    }
+
+    /** Фільтр за датою, як зріз дат у Power BI: період, один день, з дати або по дату; поля й повзунок показують те саме.
+     *  first і last — перший і останній день із записами у вибраному році. */
+    private dateRow(parent: Element, first: number, last: number, redraw: () => void) {
+        const dates = this.dates, year = this.year, [start, size] = yearSpan(year);
+        const iso = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
+        const row = html(parent, "div", "controls dates");
+        const mode = html(row, "select") as HTMLSelectElement;
+        mode.setAttribute("aria-label", "Як вибирати дату");
+        DATE_MODES.forEach(([value, name]) => {
+            const option = html(mode, "option", "", name) as HTMLOptionElement;
+            option.value = value;
+            option.selected = value === dates.mode;
+        });
+        type Side = "from" | "to";
+        const SIDES: Side[] = ["from", "to"];
+        const field = (caption: string) => {
+            const label = html(row, "label"), word = html(label, "span", "", caption), input = html(label, "input") as HTMLInputElement;
+            input.type = "date";
+            input.min = iso(start);
+            input.max = iso(start + size - 1);
+            return { label, word, input };
+        };
+        const fields = { from: field("з"), to: field("по") };
+        const slider = html(row, "div", "slider"), rail = html(slider, "div", "rail"), fill = html(rail, "div", "fill");
+        const grips = { from: html(rail, "div", "grip"), to: html(rail, "div", "grip") };
+        const reset = html(row, "button", "", "✕ Увесь рік") as HTMLButtonElement;
+
+        const inside = (day: number) => Math.max(first, Math.min(last, day));
+        /** Де стоїть повзунок: вибрана дата, а без неї — край даних. */
+        const spot = (side: Side, value = dates[side]) => value !== null ? inside(dayIn(year, value)) : side === "from" || dates.mode === "day" ? first : last;
+        const uses = (side: Side) => dates.mode === "between" || dates.mode === (side === "from" ? "from" : "to") || dates.mode === "day" && side === "from";
+        const paint = (from: number, to: number) => {
+            const part = (day: number) => 100 * (day - first) / Math.max(1, last - first);
+            const left = dates.mode === "to" ? first : from, right = dates.mode === "from" ? last : dates.mode === "day" ? from : to;
+            fill.style.left = part(left).toFixed(2) + "%";
+            fill.style.width = (part(right) - part(left)).toFixed(2) + "%";
+            SIDES.forEach(side => {
+                const day = side === "from" ? from : to, grip = grips[side];
+                grip.style.left = part(day).toFixed(2) + "%";
+                grip.setAttribute("aria-valuenow", String(day - first));
+                grip.setAttribute("aria-valuetext", dayOf(day));
+            });
+        };
+        /** Показує вибране в полях і на повзунку. Поле, у якому саме друкують, не чіпаємо. */
+        const sync = () => {
+            SIDES.forEach(side => {
+                const { label, word, input } = fields[side], value = dates[side];
+                label.style.display = grips[side].style.display = uses(side) ? "" : "none";
+                word.style.display = dates.mode === "day" ? "none" : "";
+                input.setAttribute("aria-label", dates.mode === "day" ? "День" : side === "from" ? "Початок" : "Кінець");
+                if (document.activeElement !== input) input.value = value !== null ? iso(dayIn(year, value)) : dates.mode === "day" ? "" : iso(spot(side));
+            });
+            paint(spot("from"), spot("to"));
+            reset.disabled = dates.mode === "between" && dates.from === null && dates.to === null;
+        };
+        const apply = (from: number | null, to: number | null) => {
+            if (from === dates.from && to === dates.to) { sync(); return; }
+            dates.from = from;
+            dates.to = to;
+            sync();
+            redraw();
+        };
+
+        mode.onchange = () => {
+            const was = dates.from ?? dates.to, next = dates.mode = mode.value as DateMode;
+            // «Один день» починає з початку вибраного періоду, а без нього — з дня, що зараз угорі таблиці
+            const day = was ?? monthDay(this.filter.newest ? last : first);
+            if (next === "day") apply(day, day);
+            else apply(next === "to" ? null : dates.from, next === "from" ? null : dates.to);
+        };
+        reset.onclick = () => { dates.mode = mode.value = "between"; apply(null, null); };
+
+        SIDES.forEach(side => {
+            const { input } = fields[side];
+            // доки друкують «20», поле встигає побути «2»: другу межу щоразу рахуємо від тієї, що була до редагування
+            let before: number | null | undefined;
+            input.onfocus = () => { before = dates[side === "from" ? "to" : "from"]; };
+            input.onblur = () => { before = undefined; sync(); };
+            input.onchange = () => {
+                const day = input.value ? toDay(input.value) : NaN;
+                if (input.value && !(day >= start && day < start + size)) return;          // рік ще не дописано або він інший
+                const value = input.value ? monthDay(day) : null;
+                if (dates.mode !== "between") { apply(side === "from" ? value : null, side === "to" || dates.mode === "day" ? value : null); return; }
+                let other = before === undefined ? dates[side === "from" ? "to" : "from"] : before;
+                // початок пізніше за кінець: друга межа переходить на ту саму дату
+                if (value !== null && other !== null && (side === "from" ? value > other : value < other)) other = value;
+                if (side === "from") apply(value, other); else apply(other, value);
+            };
+        });
+
+        /** Повзунок на краю даних означає «без межі», інакше дні, що ще завантажуються, не потрапили б у період. */
+        const settle = (from: number, to: number) => {
+            if (dates.mode === "day") apply(monthDay(from), monthDay(from));
+            else apply(dates.mode === "to" || from <= first ? null : monthDay(from), dates.mode === "from" || to >= last ? null : monthDay(to));
+        };
+        const moved = (side: Side, day: number): [number, number] => {
+            const from = spot("from"), to = spot("to"), at = inside(day);
+            if (dates.mode !== "between") return [at, at];
+            return side === "from" ? [Math.min(at, to), to] : [from, Math.max(at, from)];
+        };
+        SIDES.forEach(side => {
+            const grip = grips[side];
+            grip.tabIndex = 0;
+            grip.setAttribute("role", "slider");
+            grip.setAttribute("aria-label", side === "from" ? "Початок" : "Кінець");
+            grip.setAttribute("aria-valuemin", "0");
+            grip.setAttribute("aria-valuemax", String(last - first));
+            grip.onkeydown = event => {
+                const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: first - last, End: last - first }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                settle(...moved(side, spot(side) + step));
+            };
+        });
+        let drag: { side: Side | null; shift: number; x: number; to: [number, number] } | null = null;
+        const dayAt = (x: number) => {
+            const box = rail.getBoundingClientRect();
+            return Math.round(first + (last - first) * (x - box.left) / Math.max(1, box.width));
+        };
+        const pull = (x: number) => {
+            if (!drag) return;
+            // обидва повзунки на одному дні: котрий тягнуть, видно з напряму
+            if (!drag.side) { if (Math.abs(x - drag.x) < 3) return; drag.side = x < drag.x ? "from" : "to"; }
+            const [from, to] = drag.to = moved(drag.side, dayAt(x + drag.shift));
+            paint(from, to);
+            SIDES.forEach(side => { fields[side].input.value = iso(side === "from" ? from : to); });
+        };
+        slider.onpointerdown = event => {
+            if (event.button) return;
+            const box = rail.getBoundingClientRect(), x = event.clientX;
+            const far = (side: Side) => uses(side) ? box.left + box.width * (spot(side) - first) / Math.max(1, last - first) - x : Infinity;
+            const a = far("from"), b = far("to"), near: Side = Math.abs(a) < Math.abs(b) || a === b && a > 0 ? "from" : "to";
+            const shift = near === "from" ? a : b, held = Math.abs(shift) <= GRIP;
+            drag = { side: held && a === b ? null : near, shift: held ? shift : 0, x, to: [spot("from"), spot("to")] };
+            slider.setPointerCapture?.(event.pointerId);
+            if (!held) pull(x);
+        };
+        slider.onpointermove = event => pull(event.clientX);
+        // таблицю перемальовуємо, коли повзунок відпустили, як це робить Power BI
+        slider.onpointerup = () => {
+            const done = drag;
+            drag = null;
+            if (done && String(done.to) !== String([spot("from"), spot("to")])) settle(...done.to); else sync();
+        };
+        slider.onpointercancel = () => { drag = null; sync(); };
+        sync();
     }
 
     // ---------- Як розроблявся візуал ----------
