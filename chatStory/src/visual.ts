@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -30,9 +30,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.52", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.53", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -333,7 +333,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -2370,6 +2370,72 @@ export class Visual implements IVisual {
     private bnc(root: SVGElement, x: number, y: number, r: number) {
         [-1, 1].forEach(side => svg(root, "rect", { x: x + side * (r + 1) - 3.5, y: y - 4, width: 7, height: 8, rx: 2, class: "metal" }));
         [[r, "metal"], [r * 0.7, "shell"], [r * 0.52, "insulator"], [r * 0.2, "pin"]].forEach(([radius, kind]) => svg(root, "circle", { cx: x, cy: y, r: radius, class: String(kind) }));
+    }
+
+    // ---------- Пакети ----------
+    private bursts(parent: Element, _messages: Message[], authors: string[]) {
+        const list = packets(this.messages, authors, this.year), show = (n: number) => n.toLocaleString("uk-UA");
+        if (!list.length) { html(parent, "div", "empty", "За цей рік повідомлень немає."); return; }
+        const [root, wide] = this.broad(parent, 500), left = 118, right = wide - 28;
+        const at = (m: Message) => m.day * 86400 + m.seconds, tail = (p: Packet) => p.list[p.list.length - 1];
+        const record = list.reduce((a, b) => b.list.length > a.list.length ? b : a);
+        const own = authors.map((_, i) => list.filter(p => p.who === i)), mean = own.map(l => l.reduce((sum, p) => sum + p.list.length, 0) / Math.max(1, l.length));
+
+        // часова діаграма навколо рекорду: рівень піднімається на кожне повідомлення, як на лінії передавання даних
+        const long = at(tail(record)) - at(record.list[0]), span = Math.max(480, 3 * long), start = at(record.list[0]) - (span - long) * 0.36;
+        const xOf = (t: number) => left + (right - left) * (t - start) / span, near = list.filter(p => at(tail(p)) > start && at(p.list[0]) < start + span * 0.985);
+        svg(root, "rect", { x: 12, y: 62, width: wide - 24, height: 222, rx: 12, class: "analyzer" });
+        const tick = 60 * ([1, 2, 5, 10, 15, 30, 60, 120, 240].find(m => span / 60 / m <= wide / 110) || 480);
+        for (let t = Math.ceil(start / tick) * tick; xOf(t) < right - 12; t += tick) {
+            svg(root, "line", { x1: xOf(t).toFixed(1), x2: xOf(t).toFixed(1), y1: 90, y2: 274, class: "graticule-line" });
+            svg(root, "text", { x: xOf(t).toFixed(1), y: 82, "text-anchor": "middle", class: "note" }, clock((t % 86400 + 86400) % 86400));
+        }
+        authors.forEach((name, who) => {
+            const low = 146 + who * 94, high = low - 38, [, color] = SHORES[who];
+            svg(root, "text", { x: left - 12, y: low - 14, "text-anchor": "end", style: `fill:${color}`, class: "part" }, brief(name, 9));
+            let line = `M${left} ${low}`, boxed = -Infinity;
+            near.filter(p => p.who === who).forEach(p => {
+                const xs = p.list.map(m => xOf(at(m))).filter(x => x >= left && x < right - 3);
+                if (!xs.length) return;
+                xs.forEach((x, i) => { line += `H${x.toFixed(1)}V${high}H${Math.max(x + 1, Math.min(x + 8, (xs[i + 1] ?? Infinity) - 3)).toFixed(1)}V${low}`; });
+                // шестикутник під імпульсами, як у програмах, що розшифровують сигнал: у ньому довжина пакета
+                const best = p === record, text = best ? `${p.list.length} поспіль` : String(p.list.length), x1 = xs[0] - 6, x2 = Math.max(xs[xs.length - 1] + 14, x1 + (best ? 104 : 14 + 9 * text.length));
+                if (x1 < boxed + 3 && !best) return;
+                boxed = x2;
+                const y = low + 10, box = svg(root, "path", { d: `M${x1.toFixed(1)} ${y + 13}l6 -13H${(x2 - 6).toFixed(1)}l6 13l-6 13H${(x1 + 6).toFixed(1)}Z`, stroke: color, class: best ? "frame-box best" : "frame-box" });
+                svg(root, "text", { x: ((x1 + x2) / 2).toFixed(1), y: y + 18.5, "text-anchor": "middle", class: best ? "frame-count best" : "frame-count" }, text);
+                this.hover(box, [`${authors[who]}, ${p.list.length} поспіль`, `${dayOf(p.list[0].day)}, ${clock(p.list[0].seconds)}` + (clock(tail(p).seconds) !== clock(p.list[0].seconds) ? `–${clock(tail(p).seconds)}` : "")]);
+            });
+            this.crest(root, line + `H${right}`, color);
+        });
+
+        // розподіл довжин: одна планка — 5% пакетів людини
+        const base = 456, high = 110, slot = (wide - 60) / 8, shares = own.map(l => Array.from({ length: 8 }, (_, k) => l.filter(p => Math.min(8, p.list.length) === k + 1).length));
+        const top1 = Math.max(0.2, ...shares.flatMap((l, i) => l.map(n => n / Math.max(1, own[i].length)))), step = high * 0.05 / top1, bar = Math.min(58, slot * 0.36);
+        svg(root, "text", { x: 30, y: 308, class: "label" }, "Скільки повідомлень поспіль, доки не відповість співрозмовник");
+        svg(root, "line", { x1: 30, x2: wide - 30, y1: base + 1, y2: base + 1, class: "gridline" });
+        for (let k = 0; k < 8; k++) {
+            const cx = 30 + slot * (k + 0.5);
+            authors.forEach((_, who) => {
+                const share = shares[who][k] / Math.max(1, own[who].length), x = cx + (authors.length < 2 ? -bar / 2 : who ? 3 : -bar - 3);
+                let bars = "";
+                for (let n = 0; n < share * 20; n++) {
+                    const part = Math.max(0.15, Math.min(1, share * 20 - n)) * step * 0.78;
+                    bars += `M${x.toFixed(1)} ${(base - 3 - n * step - part).toFixed(1)}h${bar.toFixed(1)}v${part.toFixed(1)}h${(-bar).toFixed(1)}Z`;
+                }
+                if (bars) svg(root, "path", { d: bars, fill: SHORES[who][1] });
+                svg(root, "text", { x: (x + bar / 2).toFixed(1), y: (base - 10 - share * 20 * step).toFixed(1), "text-anchor": "middle", style: `fill:${SHORES[who][1]}`, class: "note" },
+                    share && share < 0.01 ? "<1%" : `${Math.round(100 * share)}%`);
+            });
+            svg(root, "text", { x: cx.toFixed(1), y: base + 23, "text-anchor": "middle" }, k === 7 ? "8+" : String(k + 1));
+            this.hover(svg(root, "rect", { x: (cx - slot / 2).toFixed(1), y: base - high - 24, width: slot.toFixed(1), height: high + 50, fill: "transparent", class: "column" }),
+                [k === 7 ? "8 і більше поспіль" : k ? `${k + 1} поспіль` : "Одне повідомлення", ...authors.map((name, who) =>
+                    `${name}: ${show(shares[who][k])} ${plural(shares[who][k], "раз", "рази", "разів")} з ${show(own[who].length)}`)]);
+        }
+
+        const number = (n: number) => n.toLocaleString("uk-UA", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), said = authors.map((name, i) => ({ name, i })).filter(({ i }) => own[i].length);
+        this.head(root, 26, said.map(({ name, i }, k) => `${brief(name)}${k ? "" : " пише"} по ${number(mean[i])}${k ? "" : " повідомлення поспіль"}`).join(", "));
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, `Рекорд року: ${record.list.length} поспіль, ${brief(authors[record.who])}, ${dayOf(record.list[0].day)} о ${clock(record.list[0].seconds)}`);
     }
 
     // ---------- Чек року ----------
