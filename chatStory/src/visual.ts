@@ -877,7 +877,7 @@ export class Visual implements IVisual {
             this.notes(root, top + 7 * pitch + 58, [
                 `Днів із повідомленнями: ${active.length} з ${total} · без повідомлень: ${total - active.length}`,
                 `Найдовша серія: ${longest} ${plural(longest, "день", "дні", "днів")} поспіль із повідомленнями`,
-                `Найживіший день: ${date(best)} — ${counts.get(best)} повід.`
+                `Найжвавіший день: ${date(best)} — ${counts.get(best)} повід.`
             ]);
         }
 
