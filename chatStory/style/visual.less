@@ -37,6 +37,25 @@
         100% { transform: translate(-8px, 110vh) rotate(360deg); }
     }
     @media (prefers-reduced-motion: reduce) { .flakes { display: none; } }
+    /* «Книга»: слова самі пишуться пером, трохи стоять і тануть; кожне видно третину кола */
+    .desk { position: relative; z-index: 0; }
+    .words { position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden; }
+    .word { position: absolute; white-space: nowrap; line-height: 1.4; font-family: "Segoe Script", "Segoe Print", Georgia, serif; }
+    .word b { display: block; font-weight: normal; animation: writing 36s linear var(--from) infinite both; }
+    .word i { position: absolute; inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; animation: quill 36s linear var(--from) infinite both; }
+    .word i svg { position: absolute; left: 0; bottom: 0.35em; width: 1.2em; height: 1.2em; transform-origin: 0 100%; }
+    @keyframes writing {
+        0% { clip-path: inset(-30% 105% -30% -5%); opacity: 0.85; }
+        7% { clip-path: inset(-30% -5% -30% -5%); opacity: 0.85; }
+        27% { clip-path: inset(-30% -5% -30% -5%); opacity: 0.85; }
+        32%, 100% { clip-path: inset(-30% -5% -30% -5%); opacity: 0; }
+    }
+    @keyframes quill {
+        0% { transform: translateX(0); opacity: 0.95; }
+        7% { transform: translateX(100%); opacity: 0.95; }
+        8.5%, 100% { transform: translateX(100%); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .word b { animation: none; opacity: 0.85; } .word:not(.first), .word i { display: none; } }
     .warning { background: #4a3413; color: #ffd98a; border: 1px solid #c98500; border-radius: 10px; padding: 6px 12px; margin-bottom: 6px; }
     .empty { margin: auto; text-align: center; color: #aab8cc; padding: 20px; }
     text { fill: #eef2f7; font-size: 17px; }

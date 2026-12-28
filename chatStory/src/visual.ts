@@ -32,7 +32,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.44", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.50", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -41,6 +41,14 @@ const RELEASES: { version: string; when: string; screens: number; note: string }
     { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, сяйво, галактики й цей екран" }
 ];
 const ROWS_AT_ONCE = 30000, CODE_LINES = 3000, AUTOTESTS = 170;          // порція рядків; рядків коду й тестів щонайменше стільки
+/** «Книга»: приємні слова, що самі пишуться довкола неї. Рядок — одне місце на екрані, слова в ньому змінюють одне одного. */
+const KIND_WORDS = [
+    ["жили-були", "усмішка", "затишок"], ["разом", "обійми", "далі буде…"],
+    ["ніжність", "розділ про нас", "мрія"], ["диво", "тепло", "улюблена сторінка"],
+    ["турбота", "натхнення", "читати до ранку"], ["радість", "наша історія", "світло"],
+    ["поруч", "казка", "щастя"], ["довіра", "пригода", "між рядків"]
+];
+const WORD_CYCLE = 36, LETTER = 0.68, WORD_INKS = ["#f0d9a0", "#f6ecd6", "#efb8b0"];      // секунд на все коло слів; ширина літери в розмірах шрифту, із запасом
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
@@ -116,6 +124,21 @@ const smooth = (points: [number, number][]): string => points.map(([x, y], i) =>
     const [px, py] = points[i - 1], middle = ((px + x) / 2).toFixed(1);
     return `C${middle} ${py.toFixed(1)} ${middle} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
 }).join("");
+/** Вільні місця довкола книги на екрані w × h: [x, y, ширина, висота]. Книга стоїть посередині, тож вільно або з боків, або згори й знизу. */
+const nooks = (w: number, h: number): number[][] => {
+    const z = Math.min(w / 800, h / 470), left = (w - 800 * z) / 2, top = (h - 470 * z) / 2, edge = 8, gap = 14;
+    const side = left + 40 * z - gap - edge, above = top + 30 * z - gap - edge, below = top + 4 * z - gap - edge;      // під книгою ще рядок пояснення
+    const limit = (value: number, most: number) => Math.max(1, Math.min(most, Math.floor(value)));
+    if (side >= 110) {
+        const rows = limit(h / 105, 4), high = (h - 2 * edge) / rows;
+        return Array.from({ length: rows * 2 }, (_, i) => [i % 2 ? w - edge - side : edge, edge + (i >> 1) * high, side, high]);
+    }
+    return [[edge, above], [h - edge - below, below]].flatMap(([y, tall]) => {
+        if (tall < 30) return [];
+        const cols = limit(w / 210, 3), rows = limit(tall / 75, Math.floor(4 / cols)), wide = (w - 2 * edge) / cols;
+        return Array.from({ length: cols * rows }, (_, i) => [edge + (i % cols) * wide, y + Math.floor(i / cols) * tall / rows, wide, tall / rows]);
+    });
+};
 /** Довге ім'я в малюнку вкорочуємо; повне є в легенді й підказці. */
 const brief = (name: string, limit = 16): string => [...name].length > limit ? [...name].slice(0, limit - 1).join("") + "…" : name;
 const isVoice = (m: Message): boolean => m.type === "voice_message" && m.duration > 0;
@@ -146,6 +169,7 @@ export class Visual implements IVisual {
     private cut = false;                           // Power BI зупинив завантаження, рядків бракує
     private rows = 0;
     private drawn: { height: number; width: number; place: HTMLElement } | null = null;      // полотно широкого екрана, null — екран не з таких
+    private margin: HTMLElement | null = null;     // «Книга»: шар зі словами довкола неї
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -170,6 +194,7 @@ export class Visual implements IVisual {
             // «Голосові» рахують ширину в пікселях, а широкі екрани — пропорції місця, тому їх малюємо заново
             this.fit();
             if (data || changed || !this.root.childNodes.length || SCREENS[this.screen] === "Голосові" || this.outgrown()) this.render();
+            else this.scribble();
             this.host.eventService.renderingFinished(options);
         } catch (error) {
             this.root.textContent = "";
@@ -248,7 +273,7 @@ export class Visual implements IVisual {
 
     private render() {
         this.root.textContent = "";
-        this.drawn = null;
+        this.drawn = this.margin = null;
         if (this.missing.length) {
             const names = this.missing.map(r => r === "messageId" ? "message_id" : r === "duration" ? "duration_seconds" : r);
             html(this.root, "div", "empty", "Додайте поля з таблиці messages: " + names.join(", "));
@@ -599,6 +624,9 @@ export class Visual implements IVisual {
         const data = writing(messages, authors);
         const words = data.reduce((sum, d) => sum + d.words, 0), chars = data.reduce((sum, d) => sum + d.chars, 0);
         const pages = Math.ceil(chars / this.settings.pageChars);
+        this.margin = html(parent, "div", "words");
+        this.margin.parentElement!.classList.add("desk");      // шар слів лежить під книгою, а не над нею
+        this.scribble();
         const root = this.canvas(parent, 800, 470);
 
         svg(root, "rect", { x: 40, y: 30, width: 720, height: 400, rx: 14, fill: "#5a1f2a", stroke: "#3a1119", "stroke-width": 2 });
@@ -649,6 +677,37 @@ export class Visual implements IVisual {
         });
         svg(root, "text", { x: 560, y: 387, "text-anchor": "middle", class: "inknote" }, "— 2 —");
         this.notes(root, 456, ["Рахується власний текст і підписи до медіа, без посилань і пересланого."]);
+    }
+
+    /** Слова довкола книги. Пишемо їх лише там, де вистачає місця, а після зміни розміру розкладаємо заново, не чіпаючи книги. */
+    private scribble() {
+        const layer = this.margin, place = layer && layer.parentElement;
+        if (!layer || !place) return;
+        const { clientWidth, clientHeight } = place, size = clientWidth + "x" + clientHeight;
+        if (layer.dataset.size === size) return;
+        layer.dataset.size = size;
+        layer.textContent = "";
+        const slots = nooks(clientWidth, clientHeight), turn = WORD_CYCLE / 3, biggest = Math.max(26, Math.min(44, clientHeight / 18));
+        slots.forEach(([x, y, wide, high], s) => KIND_WORDS[s].forEach((text, k) => {
+            const n = s * 3 + k, room = wide - 20;                 // 20 — місце для пера після останньої літери
+            const font = Math.min(biggest, 0.52 * high, room / (text.length * LETTER));
+            if (font < 14) return;
+            const long = text.length * LETTER * font, tall = 1.4 * font;
+            const tilt = Math.min(5, 57 * Math.max(0, high - tall) / long) * (noise(n, 1) < 0.5 ? -1 : 1) * (0.4 + 0.6 * noise(n, 2));
+            const word = html(layer, "span", k ? "word" : "word first"), style = word.style;
+            html(word, "b", "", text);
+            const pen = svg(html(word, "i"), "svg", { viewBox: "0 0 24 24" });
+            svg(pen, "path", { d: "M4 18C5 12 9 5 23 1C22.5 5 21 8 18.5 10.2L15 10.4L16.6 11.8C14.5 14 12 15.4 9.6 16L8 14.8L8.2 16.7C7 17.2 5.5 17.8 4 18Z", fill: "#f6ecd6" });
+            svg(pen, "path", { d: "M1 23C4 16 10 8.5 19 3.8", fill: "none", stroke: "#c9a24a", "stroke-width": 1.2, "stroke-linecap": "round" });
+            style.left = (x + (room - long) * noise(n, 3)).toFixed(0) + "px";
+            style.top = (y + (high - tall) * (0.25 + 0.5 * noise(n, 4))).toFixed(0) + "px";
+            style.fontSize = font.toFixed(1) + "px";
+            style.color = WORD_INKS[(s + k) % 3];
+            style.transform = `rotate(${tilt.toFixed(1)}deg)`;
+            // від'ємна затримка: коли екран відкрили, частина слів уже написана, а наступні беруться по одному
+            style.setProperty("--from", (k * turn + s * turn / slots.length - WORD_CYCLE).toFixed(1) + "s");
+            if (word.offsetWidth > long) style.fontSize = (font * long / word.offsetWidth).toFixed(1) + "px";      // шрифт виявився ширшим, ніж ми рахували
+        }));
     }
 
     // ---------- 7. Текст чи голос ----------
