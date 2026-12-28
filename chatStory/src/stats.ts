@@ -871,3 +871,24 @@ export function discharge(messages: Message[], authors: string[], year?: number)
     const z = lives.length === 2 && lives.every(l => l.length >= FEW_TALKS) ? logrank(lives[0], lives[1]) : 0;
     return { lives, tau: lives.map(l => l.length >= FEW_TALKS ? timeConstant(l) : NaN), longer: z >= 1.96 ? 0 : z <= -1.96 ? 1 : -1 };
 }
+
+export interface Packet { who: number; list: Message[]; }          // повідомлення однієї людини поспіль, альбом — одне
+
+/**
+ * Пакети: скільки повідомлень поспіль пише людина, доки не відповість друга або не мине TALK_GAP.
+ * Альбом (фото й відео тієї самої секунди) — одне повідомлення, переслане не рахується. messages — весь чат,
+ * пакет належить року свого першого повідомлення.
+ */
+export function packets(messages: Message[], authors: string[], year?: number): Packet[] {
+    const result: Packet[] = [], picture = (m: Message) => m.type === "photo" || m.type === "video_file";
+    for (const run of series(between(messages, authors), TALK_GAP)) {
+        let packet: Packet | null = null;
+        for (const m of run) {
+            if (m.forwarded) continue;
+            const who = authors.indexOf(m.author), last: Message | null = packet && packet.list[packet.list.length - 1];
+            if (!packet || packet.who !== who) result.push(packet = { who, list: [m] });
+            else if (!(last && picture(m) && picture(last) && absolute(m) === absolute(last))) packet.list.push(m);
+        }
+    }
+    return result.filter(p => inYear(p.list[0].day, year));
+}
