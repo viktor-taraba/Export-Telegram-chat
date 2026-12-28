@@ -6,6 +6,7 @@ const { create, row, dom, ROLES } = harness;
 const two = n => String(n).padStart(2, "0"), rows = [];
 for (let i = 0; i < 4000; i++) rows.push(row(`${2025 + i % 2}-${two(1 + i % 12)}-${two(1 + i % 28)} ${two(i * 7 % 24)}:${two(i % 60)}`,
     i % 3 ? "Оля" : i % 5 ? "Тарас" : "Гість", i % 9 ? "text" : "voice_message", "так 😂", i % 9 ? null : 5 + i % 70, 0, ""));
+rows.push(row("2026-06-29 10:00", "Оля"), row("2026-06-29 10:05", "Тарас"));          // хоч одна справжня розмова з відповіддю
 const open = () => { const v = create({ roles: [...ROLES, "forwarded", "sticker"] }); v.update(rows); return v; };
 /** Візуал розміром box і підказка розміром tip; курсор у точці at. Повертає місце й шрифт підказки. */
 const show = (v, node, box, tip, at) => {

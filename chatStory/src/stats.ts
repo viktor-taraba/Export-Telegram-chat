@@ -826,3 +826,48 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
     add("quiet", "🌙", "Відлюдкуватість", "Скільки днів без жодного повідомлення від цієї людини", authors.map((_, i) => span - activeDays[i].size), v => v + " днів");
     return result;
 }
+
+/** Повідомлення лише двох головних авторів: для екранів, де важливо, хто кому відповідає. */
+const between = (messages: Message[], authors: string[]): Message[] => messages.filter(m => authors.includes(m.author));
+
+export const TALK_GAP = 1800;          // секунд: довша пауза закінчує розмову на екранах «Осцилограф», «Пакети» й «Паяння»
+export const FEW_TALKS = 30;           // менше розмов — висновку немає
+export interface Discharge { lives: number[][]; tau: number[]; longer: number; }
+
+/** Через скільки секунд триває вже не більше ніж 1/e (37%) розмов; lives — тривалості за зростанням. */
+export const timeConstant = (lives: number[]): number =>
+    lives.length ? lives[Math.max(0, Math.ceil(lives.length * (1 - 1 / Math.E) - 1e-9) - 1)] : NaN;
+
+/**
+ * Логранговий тест: чи довше тривають розмови a, ніж b. Повертає z: додатне — a довші, |z| ≥ 1,96 — різниця не випадкова (5%).
+ * Обидва списки впорядковано за зростанням.
+ */
+export function logrank(a: number[], b: number[]): number {
+    let i = 0, j = 0, over = 0, variance = 0;
+    while (i < a.length && j < b.length) {
+        const t = Math.min(a[i], b[j]), left = a.length - i, right = b.length - j, all = left + right;
+        let da = 0, db = 0;
+        while (i < a.length && a[i] === t) { i++; da++; }
+        while (j < b.length && b[j] === t) { j++; db++; }
+        const d = da + db;
+        over += d * left / all - da;
+        if (all > 1) variance += d * (left / all) * (right / all) * (all - d) / (all - 1);
+    }
+    return variance ? over / Math.sqrt(variance) : 0;
+}
+
+/**
+ * Скільки тривають розмови залежно від того, хто почав. Розмова: паузи до TALK_GAP і хоча б одне повідомлення від кожного.
+ * messages — весь чат, розмова належить року, у якому почалася. lives[автор] — тривалості в секундах за зростанням,
+ * longer — чиї розмови довші (номер автора), -1 — різниці не видно або розмов замало.
+ */
+export function discharge(messages: Message[], authors: string[], year?: number): Discharge {
+    const lives: number[][] = authors.map(() => []);
+    for (const run of series(between(messages, authors), TALK_GAP)) {
+        if (!inYear(run[0].day, year) || new Set(run.map(m => m.author)).size < 2) continue;
+        lives[authors.indexOf(run[0].author)].push(absolute(run[run.length - 1]) - absolute(run[0]));
+    }
+    lives.forEach(l => l.sort((x, y) => x - y));
+    const z = lives.length === 2 && lives.every(l => l.length >= FEW_TALKS) ? logrank(lives[0], lives[1]) : 0;
+    return { lives, tau: lives.map(l => l.length >= FEW_TALKS ? timeConstant(l) : NaN), longer: z >= 1.96 ? 0 : z <= -1.96 ? 1 : -1 };
+}
