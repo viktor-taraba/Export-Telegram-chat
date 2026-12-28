@@ -69,3 +69,45 @@ export function conquest(days: number[]): Conquest[] {
     });
 }
 export const COUNTRY = LANDS.reduce((sum, land) => sum + land.area, 0);
+
+/** Міста кола «Дороги Німеччиною» за порядком; at — місце на карті, side — куди ставити підпис. */
+export interface City { name: string; lon: number; lat: number; at: [number, number]; side: "top" | "right" | "left" | "bottom" | "below"; }
+export const CITIES: City[] = [
+    { name: "Гамбург", lon: 9.99, lat: 53.55, at: [333, 194], side: "top" },
+    { name: "Берлін", lon: 13.4, lat: 52.52, at: [607, 327], side: "right" },
+    { name: "Лейпциг", lon: 12.37, lat: 51.34, at: [524, 478], side: "left" },
+    { name: "Дрезден", lon: 13.74, lat: 51.05, at: [634, 515], side: "right" },
+    { name: "Нюрнберг", lon: 11.08, lat: 49.45, at: [420, 720], side: "right" },
+    { name: "Мюнхен", lon: 11.58, lat: 48.14, at: [460, 889], side: "bottom" },
+    { name: "Штутгарт", lon: 9.18, lat: 48.78, at: [268, 806], side: "left" },
+    { name: "Франкфурт", lon: 8.68, lat: 50.11, at: [227, 636], side: "right" },
+    { name: "Кельн", lon: 6.96, lat: 50.94, at: [89, 529], side: "bottom" },
+    { name: "Дортмунд", lon: 7.47, lat: 51.51, at: [130, 456], side: "below" },
+    { name: "Ганновер", lon: 9.73, lat: 52.37, at: [312, 346], side: "below" },
+    { name: "Бремен", lon: 8.8, lat: 53.08, at: [237, 255], side: "left" }
+];
+
+/** Відстань між містами по прямій, км. */
+export function distance(a: City, b: City): number {
+    const rad = Math.PI / 180, h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+const next = (i: number): City => CITIES[(i + 1) % CITIES.length];
+export const LEGS = CITIES.map((city, i) => distance(city, next(i)));
+export const LAP = LEGS.reduce((sum, leg) => sum + leg, 0);
+export const CRUISE = 130;            // км/год: рекомендована швидкість на автобані
+
+/** Де людина після km кілометрів: скільки повних кіл позаду, на якому відрізку (номер міста, з якого виїхала) і яку частку його проїхала. */
+export function whereabouts(km: number): { laps: number; leg: number; part: number } {
+    const laps = Math.floor(km / LAP);
+    let rest = km - laps * LAP, leg = 0;
+    while (leg < LEGS.length - 1 && rest >= LEGS[leg]) rest -= LEGS[leg++];
+    return { laps, leg, part: Math.min(1, rest / LEGS[leg]) };
+}
+
+/** Точка дороги між сусідніми містами: легкий вигин, щоб траса не була ламаною. */
+export function bend(leg: number, part: number): [number, number] {
+    const [ax, ay] = CITIES[leg].at, [bx, by] = next(leg).at, k = leg % 2 ? 0.1 : -0.08;
+    const cx = (ax + bx) / 2 - (by - ay) * k, cy = (ay + by) / 2 + (bx - ax) * k, u = 1 - part;
+    return [u * u * ax + 2 * u * part * cx + part * part * bx, u * u * ay + 2 * u * part * cy + part * part * by];
+}

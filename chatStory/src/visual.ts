@@ -7,7 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint } from "./stats";
-import { LANDS, WIDTH, COUNTRY, conquest, level, outline } from "./germany";
+import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.56", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.57", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -335,7 +335,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1856,6 +1856,89 @@ export class Visual implements IVisual {
         svg(root, "text", { x: left, y: 421, class: "note" }, `${later ? `До кінця ${this.year} року` : "Разом"}: ${show(total)} із ${show(COUNTRY)} км², ${percent(share)} країни`);
         this.notes(root, 458, ["Одне повідомлення — один квадратний кілометр. Рахується весь чат, від першого повідомлення.",
             "Землі заповнюються від найменшої до найбільшої, колір — рік."]);
+    }
+
+    // ---------- Дорога Німеччиною ----------
+    private road(parent: Element, messages: Message[], authors: string[]) {
+        const found = voiceDays(messages, authors), slots = authors.length + 1;
+        if (!found.size) { html(parent, "div", "empty", "За цей рік голосових немає, тож машина ще на старті."); return; }
+        const perMonth = MONTHS.map(() => Array<number>(slots).fill(0));
+        found.forEach((d, day) => d.seconds.forEach((n, i) => perMonth[new Date(day * 86400000).getUTCMonth()][i] += n));
+        const seconds = perMonth.reduce((sum, month) => sum.map((n, i) => n + month[i]), Array<number>(slots).fill(0));
+        const km = (s: number) => s / 3600 * CRUISE, show = (s: number) => Math.round(km(s)).toLocaleString("uk-UA"), total = seconds.reduce((a, b) => a + b, 0);
+        const names = [...authors, "Інші"], strangers = seconds[authors.length] > 0;
+        const place = (s: number) => {
+            const { laps, leg, part } = whereabouts(km(s));
+            return { laps, leg, part, road: `${CITIES[leg].name} — ${CITIES[(leg + 1) % CITIES.length].name}` };
+        };
+
+        const root = this.canvas(parent, 800, 490);
+        this.farStars(root, 470);
+        this.head(root, 26, `Поки ви говорили, можна було проїхати ${show(total)} км`);
+        const turns = km(total) / LAP, near = Math.round(turns * 10) / 10;
+        this.notes(root, 50, [turns < 1 ? `Це ${Math.floor(100 * turns)}% кола Німеччиною` : `Це ${near.toLocaleString("uk-UA")} ${near % 1 ? "кола" : plural(near, "коло", "кола", "кіл")} Німеччиною`]);
+
+        const scale = 0.352, left = 14, top0 = 72, at = ([x, y]: [number, number]): [number, number] => [left + scale * x, top0 + scale * y];
+        const map = svg(root, "g", { transform: `translate(${left} ${top0}) scale(${scale})` });
+        svg(map, "path", { d: LANDS.map(outline).join(""), class: "country" });
+        const track = "M" + CITIES.flatMap((_, leg) => Array.from({ length: 12 }, (_none, k) => bend(leg, k / 12).map(n => n.toFixed(1)).join(" "))).join("L") + "Z";
+        ["asphalt-glow", "asphalt", "lane"].forEach(name => svg(map, "path", { d: track, class: name }));
+        const shift: Record<City["side"], [number, number, string]> = { top: [0, -9, "middle"], right: [11, 5, "start"], left: [-8, 5, "end"], bottom: [0, 19, "middle"], below: [6, 16, "start"] };
+        let passed = 0;
+        CITIES.forEach((city, i) => {
+            const [x, y] = at(city.at), [dx, dy, anchor] = shift[city.side];
+            svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 3.6, class: "town" });
+            svg(root, "text", { x: (x + dx).toFixed(1), y: (y + dy).toFixed(1), "text-anchor": anchor, class: "town-name" }, city.name);
+            this.hover(svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 12, fill: "transparent", class: "column" }),
+                [city.name, i ? `${Math.round(passed).toLocaleString("uk-UA")} км від Гамбурга за маршрутом` : "Старт і фініш кола", `Далі: ${CITIES[(i + 1) % CITIES.length].name}`]);
+            passed += LEGS[i];
+        });
+        // машини різного розміру: коли обидві в одному місці, видно й ту, що знизу
+        authors.forEach((name, i) => {
+            if (!seconds[i]) return;
+            const { laps, leg, part, road } = place(seconds[i]), [x, y] = at(bend(leg, part));
+            svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: i ? 5 : 8.5, fill: COLORS[i], class: "car" });
+            this.hover(svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: i ? 5.5 : 14, fill: "transparent", class: "column" }), [`${name}: ${show(seconds[i])} км`, `Коло ${laps + 1}, ${road}`]);
+        });
+
+        // синій щит: кілометри кожного
+        const x = 312, wide = 478, rows = strangers ? names : authors;
+        svg(root, "rect", { x, y: 70, width: wide, height: 52 + 25 * (rows.length + (rows.length > 1 ? 1 : 0)), rx: 10, class: "motorway" });
+        svg(root, "rect", { x: x + 14, y: 80, width: 62, height: 26, rx: 5, class: "road-plate" });
+        svg(root, "text", { x: x + 45, y: 99, "text-anchor": "middle", class: "plate-text" }, `A ${String(this.year).slice(2)}`);
+        svg(root, "text", { x: x + 90, y: 99, class: "board-text" }, `Голосовими Німеччиною, ${this.year}`);
+        const line = (y: number, name: string, s: number, color?: string) => {
+            if (color) svg(root, "circle", { cx: x + 22, cy: y - 5, r: 6, fill: color, class: "car" });
+            svg(root, "text", { x: x + 38, y, class: "board-text" }, name);
+            svg(root, "text", { x: x + 330, y, "text-anchor": "end", class: "board-text" }, length(s));
+            svg(root, "text", { x: x + wide - 16, y, "text-anchor": "end", class: "board-text" }, `${show(s)} км`);
+        };
+        rows.forEach((name, i) => line(130 + 25 * i, brief(name), seconds[i], i < authors.length ? COLORS[i] : OTHERS));
+        if (rows.length > 1) line(130 + 25 * rows.length, "Разом", total);
+
+        // кілометри за місяцями; масштаб від нуля
+        const roof = strangers ? 262 : 240, ground = 388, step = wide / 12, bar = step * 0.68, most = Math.max(...perMonth.map(m => m.reduce((a, b) => a + b, 0)));
+        svg(root, "text", { x, y: roof - 6, class: "note" }, "Кілометрів за місяць");
+        perMonth.forEach((month, m) => {
+            const sum = month.reduce((a, b) => a + b, 0), from = x + m * step + (step - bar) / 2;
+            let y = ground;
+            month.forEach((s, i) => {
+                const high = (ground - roof - 22) * s / most;
+                y -= high;
+                if (s) svg(root, "rect", { x: from.toFixed(1), y: y.toFixed(1), width: bar.toFixed(1), height: high.toFixed(1), fill: i < authors.length ? COLORS[i] : OTHERS, class: "haul" });
+            });
+            if (sum) svg(root, "text", { x: (from + bar / 2).toFixed(1), y: (y - 5).toFixed(1), "text-anchor": "middle", class: "haul-text" }, show(sum));
+            svg(root, "text", { x: (from + bar / 2).toFixed(1), y: ground + 18, "text-anchor": "middle", class: "note" }, MONTHS[m]);
+            const start = Date.UTC(this.year, m, 1) / 86400000, end = Date.UTC(this.year, m + 1, 1) / 86400000 - 1;
+            this.hover(svg(root, "rect", { x: (x + m * step).toFixed(1), y: roof, width: step.toFixed(1), height: ground - roof + 24, fill: "transparent", class: "column" }), [`${MONTHS_LONG[m]} ${this.year}`,
+                ...(sum ? rows.map((name, i) => `${name}: ${show(month[i])} км, ${length(month[i])}`) : [end < this.bounds[0] || start > this.bounds[1] ? OUTSIDE_TEXT : "Голосових немає"]), ...(sum && rows.length > 1 ? [`Разом: ${show(sum)} км`] : [])]);
+        });
+        svg(root, "path", { d: `M${x} ${ground}h${wide}`, class: "grid" });
+
+        const cars = authors.filter((_, i) => seconds[i]).map(name => { const { laps, road } = place(seconds[authors.indexOf(name)]); return `${brief(name, 12)}: коло ${laps + 1}, ${road}`; });
+        svg(root, "text", { x: 400, y: 438, "text-anchor": "middle", class: "note where" }, cars.join(". "));
+        this.notes(root, 460, [`Година голосових — ${CRUISE} км, рекомендована швидкість на автобані. Щороку старт із Гамбурга.`,
+            `Одне коло — ${CITIES.length} міст і ${Math.round(LAP).toLocaleString("uk-UA")} км, якщо рахувати по прямій між ними.`]);
     }
 
     // ---------- Куля на наступний рік ----------
