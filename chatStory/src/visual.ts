@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -30,9 +30,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.54", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.55", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -333,7 +333,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -2499,6 +2499,88 @@ export class Visual implements IVisual {
         if (square) svg(root, "rect", { x: (x - r).toFixed(1), y: y - r, width: 2 * r, height: 2 * r, class: "gilt" });
         else svg(root, "circle", { cx: x.toFixed(1), cy: y, r, class: "gilt" });
         svg(root, "circle", { cx: x.toFixed(1), cy: y, r: r * 0.5, class: "drill" });
+    }
+
+    // ---------- Паяння ----------
+    private solder(parent: Element, messages: Message[], authors: string[]) {
+        const list = joints(this.messages, this.year, this.bounds, this.settings.liveGap * 60), found = new Map(days(messages, authors).map(d => [d.day, d]));
+        const [root, wide] = this.broad(parent, 500), left = 92, right = wide - 42, stepX = (right - left) / 30, stepY = 27.6, y0 = 126;
+        const place = (day: number): [number, number] => { const d = new Date(day * 86400000); return [left + stepX * (d.getUTCDate() - 1), y0 + stepY * d.getUTCMonth()]; };
+        const scale = Math.min(1, stepX / 32), max = Math.max(1, ...list.map(j => j.count)), rOf = (n: number) => scale * (7.5 + 6 * Math.sqrt(n / max));
+        const has = new Map(list.map(j => [j.day, j])), [first, size] = yearSpan(this.year), fixed = (...v: number[]) => v.map(n => n.toFixed(1)).join(" ");
+        const metal = (id: string, stops: [number, string][]) => {
+            const shade = svg(svg(root, "defs"), "radialGradient", { id, cx: 0.36, cy: 0.3, r: 0.72 });
+            stops.forEach(([offset, color]) => svg(shade, "stop", { offset, "stop-color": color }));
+            return `url(#${id})`;
+        };
+        const tin = metal("tin", [[0, "#ffffff"], [0.22, "#eef2f5"], [0.55, "#aab5be"], [0.85, "#6d7a85"], [1, "#4b5761"]]), dull = metal("dull", [[0, "#a9aca9"], [0.6, "#8b8f8c"], [1, "#646a67"]]);
+        const shiny = (x: number, y: number, r: number) => {
+            svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: tin, class: "joint" });
+            svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (2.6 * scale).toFixed(1), class: "pin-end" });
+        };
+        // холодна пайка матова й нерівна
+        const cold = (x: number, y: number, salt: number) => {
+            const points = Array.from({ length: 9 }, (_, k) => polar(x, y, scale * 10 * (0.78 + 0.4 * noise(salt * 9 + k, 111)), k / 9));
+            svg(root, "path", { d: "M" + points.map(p => fixed(...p)).join("L") + "Z", fill: dull, class: "joint cold" });
+            svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (2.4 * scale).toFixed(1), class: "pin-end old" });
+        };
+        const hole = (x: number, y: number) => { svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (9.5 * scale).toFixed(1), class: "gilt" }); svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (4.4 * scale).toFixed(1), class: "drill" }); };
+        const strip = (x: number, y: number, to: number) => { const w = 5 * scale, m = (x + to) / 2;
+            svg(root, "path", { d: `M${fixed(x, y - w)}Q${fixed(m, y - w * 0.4)} ${fixed(to, y - w)}V${(y + w).toFixed(1)}Q${fixed(m, y + w * 0.4)} ${fixed(x, y + w)}Z`, class: "solder-bridge" }); };
+
+        svg(root, "rect", { x: 12, y: 82, width: wide - 24, height: 366, rx: 14, class: "board green" });
+        [[28, 98], [28, 432]].forEach(([x, y]) => this.eyelet(root, x, y, 7));
+        MONTHS.forEach((name, m) => svg(root, "text", { x: left - 21, y: y0 + stepY * m + 5, "text-anchor": "end", class: "silk" }, name));
+        [1, 5, 10, 15, 20, 25, 31].forEach(d => svg(root, "text", { x: (left + stepX * (d - 1)).toFixed(1), y: y0 - 18, "text-anchor": "middle", class: "silk pale" }, String(d)));
+
+        let empty = "";          // дні поза даними: сама розмітка, ще без міді
+        for (let day = first; day < first + size; day++) if (!has.has(day)) { const [x, y] = place(day); empty += `M${fixed(x - 6 * scale, y)}a${fixed(6 * scale, 6 * scale)} 0 1 0 ${(12 * scale).toFixed(1)} 0a${fixed(6 * scale, 6 * scale)} 0 1 0 ${(-12 * scale).toFixed(1)} 0`; }
+        if (empty) svg(root, "path", { d: empty, class: "unplaced" });
+        list.forEach(j => { if (j.count) { const [x, y] = place(j.day); svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (9.5 * scale).toFixed(1), class: "gilt" }); } });
+        // перемичка: припій з'єднав два сусідні контакти, бо розмова перейшла через північ. На межі місяців вона виходить за край рядка
+        list.filter(j => j.bridge).forEach(j => {
+            const [x, y] = place(j.day), [nextX, nextY] = place(j.day + 1);
+            if (nextY === y) { strip(x, y, nextX); return; }
+            strip(x, y, x + Math.min(stepX * 0.55, 17));
+            if (has.has(j.day + 1)) strip(nextX - Math.min(stepX * 0.55, 17), nextY, nextX);
+        });
+        list.forEach(j => {
+            const [x, y] = place(j.day);
+            if (!j.count) hole(x, y); else if (j.live) shiny(x, y, rOf(j.count)); else cold(x, y, j.day);
+        });
+        const last = list[list.length - 1];
+        if (last && last.day < first + size - 1) this.iron(root, ...place(last.day));
+
+        for (let day = first; day < first + size; day++) {
+            const [x, y] = place(day), j = has.get(day), d = found.get(day);
+            this.hover(svg(root, "rect", { x: (x - stepX / 2).toFixed(1), y: y - stepY / 2, width: stepX.toFixed(1), height: stepY, fill: "transparent", class: "column" }),
+                !j ? [date(day), OUTSIDE_TEXT] : [...(j.count && d ? this.dayLines(d, authors).slice(0, -1) : [date(day)]),
+                    !j.count ? "Порожній отвір: тиша" : j.live ? "Надійний контакт: була жива розмова" : "Холодна пайка: живої розмови не було", ...(j.bridge ? ["Перемичка: говорили через північ"] : [])]);
+        }
+
+        const count = (test: (j: Joint) => boolean) => list.filter(test).length, legend: [string, (x: number, y: number) => void][] = [
+            [`жива розмова: ${count(j => j.count > 0 && j.live)}`, (x, y) => shiny(x, y, 9.5 * scale)], [`не розговорилися: ${count(j => j.count > 0 && !j.live)}`, (x, y) => cold(x, y, 5)],
+            [`через північ: ${count(j => j.bridge)}`, (x, y) => { strip(x - 14, y, x + 6); shiny(x - 14, y, 7); shiny(x + 6, y, 7); }], [`тиша: ${count(j => !j.count)}`, hole]];
+        const widths = legend.map(([text]) => 44 + 8.9 * text.length), gap = Math.min(34, (wide - 40 - widths.reduce((a, b) => a + b, 0)) / 3);
+        let x = (wide - widths.reduce((a, b) => a + b, 0) - 3 * gap) / 2;
+        legend.forEach(([text, draw], i) => { draw(x + 14, 54); svg(root, "text", { x: (x + 34).toFixed(1), y: 60 }, text); x += widths[i] + gap; });
+        this.head(root, 26, `Надійний контакт: ${count(j => j.count > 0 && j.live)} з ${list.length} ${list.length % 10 === 1 && list.length % 100 !== 11 ? "дня" : "днів"}`);
+        this.notes(root, 491, ["Один контакт — один день. Що більше припою, то більше повідомлень."]);
+    }
+
+    /** Паяльник і припій біля останнього дня даних: рік ще не допаяно. Далі вниз і праворуч лише дні поза даними. */
+    private iron(root: SVGElement, x: number, y: number) {
+        [[26, 0.16], [18, 0.28]].forEach(([r, opacity]) => svg(root, "circle", { cx: x.toFixed(1), cy: y, r, class: "heat", opacity }));
+        svg(root, "circle", { cx: x.toFixed(1), cy: y, r: 8.5, class: "molten" });
+        svg(root, "path", { d: `M${(x - 5).toFixed(1)} ${y + 6}c-20 26 -70 16 -130 22`, class: "solder-wire" });
+        [0, 1].forEach(k => svg(root, "path", { d: `M${(x - 2 + 5 * k).toFixed(1)} ${y - 10}c-8 -15 9 -23 1 -39s7 -19 ${k * 4 - 2} -33`, class: "smoke" }));
+        const tool = svg(root, "g", { transform: `translate(${(x + 4).toFixed(1)} ${y + 4}) rotate(26)`, class: "iron" });
+        svg(tool, "path", { d: "M0 -1L22 -6H38V6H22L0 2.5Z", class: "tip-metal" });
+        svg(tool, "rect", { x: 38, y: -8.5, width: 50, height: 17, rx: 2, class: "sleeve" });
+        [48, 57, 66].forEach(cx => svg(tool, "circle", { cx, cy: 0, r: 2, class: "drill" }));
+        svg(tool, "rect", { x: 88, y: -12, width: 11, height: 24, rx: 3, class: "collar" });
+        svg(tool, "rect", { x: 99, y: -10, width: 300, height: 20, rx: 8, class: "handle" });
+        svg(tool, "rect", { x: 111, y: -10, width: 22, height: 20, rx: 3, class: "collar" });
     }
 
     // ---------- Чек року ----------
