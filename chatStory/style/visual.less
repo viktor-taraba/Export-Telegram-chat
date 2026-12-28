@@ -64,15 +64,38 @@
     .controls select { margin-left: 0; }
     .pager { margin-left: auto; display: flex; gap: 8px; align-items: center; }
     .grid-holder { flex: 1; min-height: 0; overflow: auto; border: 1px solid #2f4566; border-radius: 10px; user-select: text; }
-    table { width: 100%; border-collapse: collapse; color: #eef2f7; font-size: 15px; }
-    th { position: sticky; top: 0; background: #1b2c45; color: #f2d58a; text-align: left; font-weight: 600; padding: 8px 10px; }
-    td { padding: 6px 10px; border-top: 1px solid #22344f; vertical-align: top; }
-    tbody tr:nth-child(even) { background: #14233a; }
-    tbody tr:hover { background: #203451; }
+    table { width: 100%; border-collapse: collapse; color: #eef2f7; font-size: var(--reading, 20px); }
+    th { position: sticky; top: 0; background: #1b2c45; color: #f2d58a; text-align: left; font-weight: 600; padding: 8px 10px; font-size: 0.85em; }
+    td { padding: 7px 10px; border-top: 3px solid #0f1c2e; vertical-align: baseline; line-height: 1.35; }
+    td.nowrap { font-size: 0.85em; }
+    td.author { max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
+    tbody tr { background: #1b2c45; }
+    tbody tr td:first-child { border-left: 5px solid #53627a; }
+    tbody tr:hover { background: #263b5a; }
+    tbody tr.a0 { background: #6b2d4f; }         // тло за автором, у тон його кольору в легенді
+    tbody tr.a0:hover { background: #80385f; }
+    tbody tr.a1 { background: #17436f; }
+    tbody tr.a1:hover { background: #1f5488; }
+    tbody tr.a0 td:first-child { border-left: 5px solid #d9605a; }
+    tbody tr.a1 td:first-child { border-left: 5px solid #3f8fe0; }
+    // вузький візуал: текст на всю ширину під датою й автором
+    &.tight {
+        table, tbody { display: block; }
+        thead { display: none; }
+        tbody tr { display: block; padding: 6px 12px 8px; border-top: 4px solid #0f1c2e; border-left: 5px solid #53627a; }
+        tbody tr.a0 { border-left-color: #d9605a; }
+        tbody tr.a1 { border-left-color: #3f8fe0; }
+        tbody tr td:first-child, tbody tr.a0 td:first-child, tbody tr.a1 td:first-child { border-left: 0; }
+        td { display: inline-block; border: 0; padding: 0 14px 0 0; }
+        td.author { max-width: 100%; overflow: visible; white-space: normal; }
+        td:empty { display: none; }
+        td.message { display: block; width: auto; min-width: 0; padding: 3px 0 0; }
+    }
     .nowrap { white-space: nowrap; }
     .duration { font-variant-numeric: tabular-nums; color: #f2d58a; }
     .message { width: 100%; min-width: 220px; overflow-wrap: anywhere; }
     .forwarded { color: #aab8cc; font-size: 14px; margin-right: 8px; white-space: nowrap; }
+    td .forwarded { color: #c3cfe0; font-size: 0.8em; }
     .who .forwarded { margin-left: 10px; }
     .badge { display: inline-block; border: 1px solid; border-radius: 12px; padding: 1px 10px; }
     button, select, input { font-size: 18px; }

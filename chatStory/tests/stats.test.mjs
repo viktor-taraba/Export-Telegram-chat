@@ -41,6 +41,11 @@ test("двоє авторів за абеткою, службові події �
     const rows = [message(1, "B"), message(2, "A"), message(3, "B"), message(4, "A"), message(5, "C"), message(6, "C", "phone_call")];
     assert.deepEqual(S.mainAuthors(S.clean(rows)), AB);
 });
+test("порядок авторів за українською абеткою, хоч би якою мовою був браузер", () => {
+    const names = ["Zoe", "Їжак"], rows = names.map((author, id) => ({ id, day: 1, seconds: id, author, type: "text", duration: 0, text: "", forwarded: false, sticker: "" }));
+    assert.deepEqual(S.mainAuthors(rows), ["Їжак", "Zoe"]);
+    assert.deepEqual(S.mainAuthors([...rows].reverse()), ["Їжак", "Zoe"]);
+});
 
 // ---------- 1. рік ----------
 test("1: рік обирається заново, доки його не вибрали", () => {

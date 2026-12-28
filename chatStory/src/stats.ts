@@ -102,9 +102,9 @@ export function length(seconds: number): string {
     return h ? `${h} год ${m} хв` : m ? `${m} хв ${total % 60} с` : `${total} с`;
 }
 
-/** Двоє найактивніших; порядок стабільний (за абеткою), щоб кольори не мінялися між роками. */
+/** Двоє найактивніших; порядок стабільний (за українською абеткою), щоб кольори не мінялися між роками й не залежали від мови браузера. */
 export function mainAuthors(messages: Message[]): string[] {
-    return top(count(messages, m => m.author), 2).map(e => e[0]).sort((a, b) => a.localeCompare(b));
+    return top(count(messages, m => m.author), 2).map(e => e[0]).sort((a, b) => a.localeCompare(b, "uk"));
 }
 
 export function count<T>(items: T[], key: (item: T) => string | number): Map<string, number> {

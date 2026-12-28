@@ -159,6 +159,12 @@
           "type": {
             "numeric": true
           }
+        },
+        "swap": {
+          "displayName": "Поміняти кольори авторів місцями",
+          "type": {
+            "bool": true
+          }
         }
       }
     }

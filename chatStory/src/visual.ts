@@ -26,12 +26,13 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pauseHours", title: "Нова розмова після паузи, год", fallback: 6, min: 1, max: 48 },
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
+const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.42", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.44", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -60,6 +61,7 @@ const TYPES: Record<string, [string, string, string]> = {   // емодзі, н�
 };
 const FORWARDED = "↪ переслане";
 const PAGE_SIZE = 100;
+const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
 const OUTSIDE_TEXT = "Поза даними";
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
@@ -132,6 +134,7 @@ export class Visual implements IVisual {
     private picked: Message | null = null;
     private pastDay = "";
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
+    private swap = false;                          // кольори авторів навпаки
     private filter = { search: "", author: "", type: "", page: 0, newest: false };
     private missing: string[] = ROLES;
     private screen = 0;
@@ -165,6 +168,7 @@ export class Visual implements IVisual {
             }
             // при зміні розміру екран розтягується сам: перебудова скинула б пошук, курсор і прокрутку.
             // «Голосові» рахують ширину в пікселях, а широкі екрани — пропорції місця, тому їх малюємо заново
+            this.fit();
             if (data || changed || !this.root.childNodes.length || SCREENS[this.screen] === "Голосові" || this.outgrown()) this.render();
             this.host.eventService.renderingFinished(options);
         } catch (error) {
@@ -184,6 +188,9 @@ export class Visual implements IVisual {
             changed = changed || next !== this.settings[name];
             this.settings[name] = next;
         });
+        const swap = !!saved && saved.swap === true;
+        changed = changed || swap !== this.swap;
+        this.swap = swap;
         return changed;
     }
 
@@ -202,10 +209,17 @@ export class Visual implements IVisual {
                 }
             }
         }));
+        slices.push({
+            uid: "settings_swap", displayName: SWAP,
+            control: {
+                type: powerbi.visuals.FormattingComponent.ToggleSwitch,
+                properties: { descriptor: { objectName: "settings", propertyName: "swap" }, value: this.swap }
+            }
+        });
         return { cards: [{
             uid: "settings", displayName: "Налаштування розрахунків",
             groups: [{ uid: "settings_group", displayName: undefined, slices }],
-            revertToDefaultDescriptors: SETTINGS.map(({ name }) => ({ objectName: "settings", propertyName: name }))
+            revertToDefaultDescriptors: [...SETTINGS.map(({ name }) => name), "swap"].map(name => ({ objectName: "settings", propertyName: name }))
         }] };
     }
 
@@ -249,6 +263,7 @@ export class Visual implements IVisual {
         this.year = pickYear(years, this.chosenYear);
         this.years = years;
         const authors = this.authors = mainAuthors(this.messages);
+        if (this.swap) authors.reverse();          // колір і місце на всіх екранах залежать від порядку авторів
         const messages = this.messages.filter(m => yearOf(m.day) === this.year);
 
         const bar = html(this.root, "div", "bar");
@@ -310,11 +325,22 @@ export class Visual implements IVisual {
         node.addEventListener("mouseleave", () => this.tooltip.style.display = "none");
     }
 
+    /** Розмір тексту, який читають: малюнок росте разом із візуалом, і на великій сторінці сталий шрифт здавався б дрібним. */
+    private reading(width: number, height: number): number {
+        return Math.min(34, width / 22, Math.max(20, Math.min(width / 56, height / 32))) || 20;
+    }
+
+    /** «Цей день» і «Повідомлення»: шрифт рядків за розміром візуалу. Екран не перебудовуємо, тож пошук і прокрутка лишаються. */
+    private fit() {
+        const { width, height } = this.root.getBoundingClientRect(), size = this.reading(width, height);
+        this.root.style.setProperty("--reading", size.toFixed(1) + "px");
+        this.root.classList.toggle("tight", width > 0 && width < TIGHT * size);
+    }
+
     /** Ставить підказку біля курсора так, щоб вона не вийшла за край візуалу. */
     private place(event: MouseEvent) {
         const box = this.root.getBoundingClientRect(), style = this.tooltip.style, gap = 16, edge = 12;
-        // малюнок росте разом із візуалом, тож і шрифт підказки росте: на великій сторінці сталий здавався б дрібним
-        const size = Math.min(34, box.width / 22, Math.max(20, Math.min(box.width / 56, box.height / 32))) || 20;
+        const size = this.reading(box.width, box.height);
         style.fontSize = size.toFixed(1) + "px";
         style.maxWidth = Math.max(120, Math.min(27 * size, box.width - 2 * edge)).toFixed(0) + "px";
         style.left = style.top = "0px";          // біля краю браузер стиснув би підказку, тому міряємо її в кутку
@@ -2154,7 +2180,18 @@ export class Visual implements IVisual {
         };
     }
 
-    private message(row: Element, m: Message) {
+    /** Рядок «Цього дня» й «Повідомлень». Тло показує, хто написав: a0 і a1 — двоє головних авторів, інші лишаються сірими. */
+    private messageRow(body: Element, m: Message, authors: string[], when: string[]) {
+        const i = authors.indexOf(m.author), row = html(body, "tr", i >= 0 ? "a" + i : "");
+        when.forEach(text => html(row, "td", "nowrap", text));
+        const author = html(row, "td", "nowrap author");
+        if (i >= 0) html(author, "i").style.background = COLORS[i];
+        html(author, "span", "", m.author || "—");
+        const [icon, name, color] = TYPES[m.type] || ["🔔", m.type, "#8c9bb0"];
+        const badge = html(html(row, "td", "nowrap"), "span", "badge", `${icon} ${name}`);
+        badge.style.borderColor = color;
+        badge.style.background = color + "33";
+        html(row, "td", "nowrap duration", m.duration > 0 ? mmss(m.duration) : "");
         const cell = html(row, "td", "message");
         if (m.forwarded) html(cell, "span", "forwarded", FORWARDED);
         html(cell, "span", "", m.text);
@@ -2194,19 +2231,7 @@ export class Visual implements IVisual {
                 html(holder, "div", "year-head", `${year} • ${label} • ${ago <= 0 ? "цього року" : ago + " " + plural(ago, "рік", "роки", "років") + " тому"} — повідомлень: ${list.length} (`
                     + authors.map(a => `${a}: ${list.filter(m => m.author === a).length}`).join(", ") + ")");
                 const body = html(html(holder, "table"), "tbody");
-                list.slice(0, 80).forEach(m => {
-                    const row = html(body, "tr");
-                    html(row, "td", "nowrap", clock(m.seconds));
-                    const author = html(row, "td", "nowrap"), i = authors.indexOf(m.author);
-                    if (i >= 0) html(author, "i").style.background = COLORS[i];
-                    html(author, "span", "", m.author || "—");
-                    const [icon, name, color] = TYPES[m.type] || ["🔔", m.type, "#8c9bb0"];
-                    const badge = html(html(row, "td", "nowrap"), "span", "badge", `${icon} ${name}`);
-                    badge.style.borderColor = color;
-                    badge.style.background = color + "33";
-                    html(row, "td", "nowrap duration", m.duration > 0 ? mmss(m.duration) : "");
-                    this.message(row, m);
-                });
+                list.slice(0, 80).forEach(m => this.messageRow(body, m, authors, [clock(m.seconds)]));
                 if (list.length > 80) html(holder, "div", "note-line", `… і ще ${list.length - 80}. Усі повідомлення дня є на вкладці «Повідомлення».`);
             });
         };
@@ -2287,21 +2312,8 @@ export class Visual implements IVisual {
             const header = html(html(table, "thead"), "tr");
             ["Дата", "Час", "Автор", "Тип", "Тривалість", "Повідомлення"].forEach(name => html(header, "th", "", name));
             const body = html(table, "tbody");
-            found.slice(filter.page * PAGE_SIZE, (filter.page + 1) * PAGE_SIZE).forEach(m => {
-                const row = html(body, "tr");
-                html(row, "td", "nowrap", date(m.day));
-                html(row, "td", "nowrap", clock(m.seconds));
-                const author = html(row, "td", "nowrap");
-                const i = authors.indexOf(m.author);
-                if (i >= 0) html(author, "i").style.background = COLORS[i];
-                html(author, "span", "", m.author || "—");
-                const [icon, name, color] = TYPES[m.type] || ["🔔", m.type, "#8c9bb0"];
-                const badge = html(html(row, "td", "nowrap"), "span", "badge", `${icon} ${name}`);
-                badge.style.borderColor = color;
-                badge.style.background = color + "33";
-                html(row, "td", "nowrap duration", m.duration > 0 ? mmss(m.duration) : "");
-                this.message(row, m);
-            });
+            found.slice(filter.page * PAGE_SIZE, (filter.page + 1) * PAGE_SIZE)
+                .forEach(m => this.messageRow(body, m, authors, [date(m.day), clock(m.seconds)]));
         };
         search.oninput = () => { filter.search = search.value; filter.page = 0; draw(); };
         order.onclick = () => { filter.newest = !filter.newest; filter.page = 0; draw(); };
