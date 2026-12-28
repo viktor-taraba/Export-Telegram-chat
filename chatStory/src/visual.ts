@@ -26,9 +26,20 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
     { name: "pauseHours", title: "Нова розмова після паузи, год", fallback: 6, min: 1, max: 48 },
     { name: "pageChars", title: "Символів на сторінці книги", fallback: 1800, min: 500, max: 5000 }
 ];
+const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+/** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
+const VERSION = "1.41", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
+    { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
+    { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
+    { version: "1.18", when: "25 гру", screens: 17, note: "Додалися Роза вітрів і автотести" },
+    { version: "1.26", when: "26 гру", screens: 23, note: "Зоряне небо, річка, салют, тост, гірлянда" },
+    { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, сяйво, галактики й цей екран" }
+];
+const ROWS_AT_ONCE = 30000, CODE_LINES = 3000, AUTOTESTS = 170;          // порція рядків; рядків коду й тестів щонайменше стільки
 const KIND_COLORS = ["#3987e5", "#c98500", "#9085e9", "#199e70", "#6b7a90"];
 const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74"], ["#5fb7b5", "#2c6277"], ["#4d86cc", "#1d3a66"]];     // гребінь і підніжжя кожної частини доби
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
@@ -131,7 +142,7 @@ export class Visual implements IVisual {
     private loading = false;
     private cut = false;                           // Power BI зупинив завантаження, рядків бракує
     private rows = 0;
-    private drawn: { height: number; width: number } | null = null;      // полотно широкого екрана, null — екран не з таких
+    private drawn: { height: number; width: number; place: HTMLElement } | null = null;      // полотно широкого екрана, null — екран не з таких
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -246,6 +257,7 @@ export class Visual implements IVisual {
             button.onclick = () => { this.screen = i; this.render(); };
         });
 
+        const about = SCREENS[this.screen] === MAKING;          // екран про сам візуал: рік і автори тут ні до чого
         const yearRow = html(this.root, "div", "years");
         html(yearRow, "span", "", "Рік:");
         years.forEach(y => {
@@ -254,6 +266,7 @@ export class Visual implements IVisual {
         });
 
         const legend = html(this.root, "div", "legend");
+        if (about) { yearRow.remove(); legend.remove(); }
         authors.forEach((a, i) => {
             const item = html(legend, "span");
             html(item, "i").style.background = COLORS[i];
@@ -276,7 +289,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.curious, this.memory, this.past, this.table][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -326,14 +339,13 @@ export class Visual implements IVisual {
     /** Полотно на всю ширину екрана: висота стала, а ширина залежить від місця, тож кола й літери не розтягуються. */
     private broad(parent: Element, height: number): [SVGElement, number] {
         const width = this.wideFor(parent as HTMLElement, height);
-        this.drawn = { height, width };
+        this.drawn = { height, width, place: parent as HTMLElement };
         return [this.canvas(parent, width, height), width];
     }
 
     /** Чи змінилися пропорції місця відтоді, як намальовано широкий екран. */
     private outgrown(): boolean {
-        const body = this.root.querySelector<HTMLElement>(".body");
-        return !!body && !!this.drawn && this.wideFor(body, this.drawn.height) !== this.drawn.width;
+        return !!this.drawn && this.wideFor(this.drawn.place, this.drawn.height) !== this.drawn.width;
     }
 
     private dayLines(d: Day, authors: string[]): string[] {
@@ -2294,5 +2306,155 @@ export class Visual implements IVisual {
         search.oninput = () => { filter.search = search.value; filter.page = 0; draw(); };
         order.onclick = () => { filter.newest = !filter.newest; filter.page = 0; draw(); };
         draw();
+    }
+
+    // ---------- Як розроблявся візуал ----------
+    /** Рядки підпису не довші за limit літер. */
+    private wrap(text: string, limit: number): string[] {
+        return text.split(" ").reduce<string[]>((lines, word) => {
+            const last = lines[lines.length - 1];
+            if (last !== undefined && last.length + 1 + word.length <= limit) lines[lines.length - 1] = last + " " + word;
+            else lines.push(word);
+            return lines;
+        }, []);
+    }
+
+    /** Прозорий прямокутник поверх малюнка: наводити можна на всю картку, а не лише на лінії. */
+    private zone(root: SVGElement, x: number, y: number, width: number, height: number, lines: string[]) {
+        this.hover(svg(root, "rect", { x: x.toFixed(1), y, width: width.toFixed(1), height, rx: 14, fill: "transparent", class: "hit" }), lines);
+    }
+
+    private making(parent: Element) {
+        const controls = html(parent, "div", "controls"), holder = html(parent, "div", "snowwrap");
+        // звичайне посилання в ізольованій рамці не відкриється, тому просимо Power BI
+        const link = html(controls, "button", "on", "Код на GitHub ↗");
+        link.onclick = () => this.host.launchUrl(REPO);
+        this.hover(link, ["Код візуалу на GitHub", "Відкриється в новій вкладці браузера. Power BI може попросити підтвердження.", "Якщо не відкрилося, введіть адресу, що поруч."]);
+        html(controls, "span", "address", REPO.replace("https://", ""));
+
+        const height = 560, [root, wide] = this.broad(holder, height);
+        this.farStars(root, height);
+        this.pipeline(root, wide);
+        this.packing(root, 16, wide * 0.38);
+        this.releases(root, wide * 0.44, wide - 16);
+    }
+
+    /** Верх: шлях від таблиці до малюнка. */
+    private pipeline(root: SVGElement, wide: number) {
+        const gap = Math.max(26, wide * 0.035), top0 = 62, tall = 176, own = (wide - 56 - 4 * gap) / 5;
+        const at = (i: number) => 28 + i * (own + gap), floor = top0 + tall;
+        this.head(root, 24, "Від таблиці до малюнка");
+
+        // рамка довкола того, що працює всередині візуалу
+        const from = at(2) - gap / 2 + 2, room = wide - from - 6;
+        svg(root, "rect", { x: from.toFixed(1), y: 40, width: room.toFixed(1), height: 262, rx: 20, class: "sandbox" });
+        svg(root, "text", { x: wide - 14, y: 30, "text-anchor": "end", class: "caption frame" }, "ізольована рамка");
+        this.zone(root, from, 40, room, 262, ["Ізольована рамка", "Кожен візуал працює у власній рамці, щоб не заважати решті звіту.",
+            "Сам відкрити нову вкладку він не може, тому посилання відкриває Power BI."]);
+
+        const steps: { name: string; file: string; text: string; tip: string[] }[] = [
+            { name: "Таблиця", file: "messages", text: "повідомлення чату", tip: ["Таблиця messages", "Її готує скрипт Python з експорту чату Telegram.", `Зараз візуал отримав рядків: ${this.rows.toLocaleString("uk-UA")}`] },
+            { name: "Опис полів", file: "capabilities.json", text: "що візуалу потрібно", tip: ["Файл capabilities.json", "Перелік полів, які приймає візуал. За ним Power BI показує, куди їх перетягнути.", `Обов'язкових полів ${ROLES.length}, додаткових ${OPTIONAL.length}`] },
+            { name: "update()", file: "options.dataViews", text: "Power BI передає дані", tip: ["Функція update()", "Power BI викликає її щоразу, коли змінилися дані, фільтр або розмір.", `Дані приходять порціями до ${ROWS_AT_ONCE.toLocaleString("uk-UA")} рядків.`] },
+            { name: "Код", file: "stats.ts, visual.ts", text: "рахує й малює", tip: ["Код мовою TypeScript", "stats.ts рахує, visual.ts малює.", `Понад ${CODE_LINES.toLocaleString("uk-UA")} рядків, перевіряють їх понад ${AUTOTESTS} автотестів.`] },
+            { name: "Малюнок", file: "SVG", text: "екран у звіті", tip: ["Малюнок у форматі SVG", "Це не готова картинка, а опис: коло тут, лінія там, підпис поруч.", "Тому він чіткий за будь-якого розміру."] }
+        ];
+        steps.forEach(({ name, file, text, tip }, i) => {
+            const x = at(i), cx = x + own / 2;
+            svg(root, "rect", { x: x.toFixed(1), y: top0, width: own.toFixed(1), height: tall, rx: 14, class: "card" });
+            svg(root, "path", { d: `M${(x + 12).toFixed(1)} ${top0}H${(x + own - 12).toFixed(1)}`, class: "snowline" });
+            this.sketch(root, i, cx, top0 + 48);
+            svg(root, "text", { x: cx.toFixed(1), y: top0 + 114, "text-anchor": "middle", class: i === 2 ? "step mono" : "step" }, name);
+            this.wrap(text, Math.floor(own / 9)).forEach((line, k) =>
+                svg(root, "text", { x: cx.toFixed(1), y: top0 + 137 + 19 * k, "text-anchor": "middle", class: "caption" }, line));
+            if (own > 170) svg(root, "text", { x: cx.toFixed(1), y: top0 + 163, "text-anchor": "middle", class: "slot-name file" }, file);
+            if (i) this.arrow(root, `M${(x - gap + 3).toFixed(1)} ${top0 + 48}H${(x - 5).toFixed(1)}`, x - 5, top0 + 48, 0);
+            this.zone(root, x, top0, own, tall, tip);
+        });
+
+        // два кола: Power BI кличе update() знову, а клік усередині перемальовує екран без нього
+        const loop = (a: number, b: number, middle: number, lines: string[], text: string) => {
+            this.arrow(root, `M${b.toFixed(1)} ${floor + 5}V${floor + 14}Q${b.toFixed(1)} ${floor + 24} ${(b - Math.sign(b - a) * 10).toFixed(1)} ${floor + 24}H${(a + Math.sign(b - a) * 10).toFixed(1)}Q${a.toFixed(1)} ${floor + 24} ${a.toFixed(1)} ${floor + 14}V${floor + 7}`, a, floor + 5, -90, "loop");
+            svg(root, "text", { x: middle.toFixed(1), y: floor + 46, "text-anchor": "middle", class: "caption" }, text);
+            this.zone(root, Math.min(a, b) - 8, floor + 6, Math.abs(b - a) + 16, 48, lines);
+        };
+        loop(at(2) + own * 0.35, at(0) + own / 2, (at(0) + own / 2 + from) / 2, ["Коли все повторюється", "Змінився фільтр, дані або розмір візуалу: Power BI знову викликає update()."], "новий фільтр: усе ще раз");
+        loop(at(3) + own / 2, at(4) + own / 2, at(3) + own + gap / 2, ["Кнопки й підказки", "Клік по кнопці: код малює інший екран з тих самих даних.", "Наведення: код показує підказку, як оця."], "клік: малюємо знову");
+    }
+
+    /** Лінія зі стрілкою на кінці; turn — напрям стрілки, 0 — праворуч. */
+    private arrow(root: SVGElement, d: string, x: number, y: number, turn: number, kind = "") {
+        svg(root, "path", { d, class: "wireline " + kind });
+        svg(root, "path", { d: "M-9 -6L1 0L-9 6Z", transform: `translate(${x.toFixed(1)} ${y}) rotate(${turn})`, class: "arrowhead " + kind });
+    }
+
+    /** Малюнок у картці кроку i: таблиця, поля, порція рядків, код, екран. */
+    private sketch(root: SVGElement, i: number, cx: number, cy: number) {
+        const g = svg(root, "g", { transform: `translate(${cx.toFixed(1)} ${cy})` });
+        const box = (x: number, y: number, width: number, height: number, fill: string, rx = 3) => svg(g, "rect", { x, y, width, height, rx, fill });
+        if (i === 0) {
+            box(-48, -31, 96, 14, "#f2d58a");
+            [0, 1, 2].forEach(r => [[-48, 22], [-23, 26], [6, 42]].forEach(([x, width], c) => box(x, -13 + 16 * r, width, 12, c === 1 ? COLORS[r % 2] : "#3a5578")));
+        } else if (i === 1) {
+            ["date", "author", "text"].forEach((name, r) => {
+                svg(g, "rect", { x: -46, y: -32 + 23 * r, width: 92, height: 20, rx: 10, class: "slot" });
+                svg(g, "text", { x: 0, y: -17 + 23 * r, "text-anchor": "middle", class: "slot-name" }, name);
+            });
+        } else if (i === 2) {
+            [0, 1, 2].forEach(r => box(-58, -24 + 18 * r, 34, 12, COLORS[r % 2]));
+            svg(g, "path", { d: "M-16 0H2M-5 -7L3 0L-5 7", class: "wireline" });
+            svg(g, "text", { x: 35, y: 12, "text-anchor": "middle", class: "braces" }, "{}");
+        } else if (i === 3) {
+            [[-48, 34, "#a78bea"], [-36, 52, "#7fd0ff"], [-36, 30, "#f2d58a"], [-24, 58, "#7fd0ff"], [-48, 16, "#a78bea"]].forEach(([x, width, fill], r) =>
+                box(x as number, -31 + 13 * r, width as number, 7, fill as string, 3.5));
+        } else {
+            for (let c = 0; c < 7; c++) for (let r = 0; r < 4; r++) svg(g, "rect", { x: -48 + 14 * c, y: -29 + 14 * r, width: 11, height: 11, rx: 2.5,
+                fill: "#dff3ff", opacity: (0.15 + 0.85 * noise(c * 4 + r, 61)).toFixed(2) });
+        }
+    }
+
+    /** Ліворуч унизу: з чого складається файл .pbiviz і як він потрапляє у звіт. */
+    private packing(root: SVGElement, left: number, right: number) {
+        const parts = ["код", "стилі", "іконка", "опис полів"], top0 = 366, chip = 104, cx = (left + chip + 34 + right) / 2 + 8, middle = 430;
+        svg(root, "text", { x: ((left + right) / 2).toFixed(1), y: 340, "text-anchor": "middle", class: "label" }, "Усе в одному файлі");
+        parts.forEach((name, i) => {
+            const y = top0 + 34 * i;
+            svg(root, "rect", { x: left, y, width: chip, height: 27, rx: 13, class: "slot" });
+            svg(root, "text", { x: left + chip / 2, y: y + 19, "text-anchor": "middle", class: "caption" }, name);
+            svg(root, "path", { d: `M${left + chip + 4} ${y + 13.5}C${left + chip + 24} ${y + 13.5} ${left + chip + 14} ${middle} ${(cx - 58).toFixed(1)} ${middle}`, class: "wireline" });
+        });
+        this.arrow(root, "", cx - 50, middle, 0);
+        // подарунок: файл, який імпортують у звіт
+        const g = svg(root, "g", { transform: `translate(${cx.toFixed(1)} ${middle})` });
+        svg(g, "rect", { x: -44, y: -22, width: 88, height: 60, rx: 6, class: "gift-box" });
+        svg(g, "rect", { x: -50, y: -36, width: 100, height: 20, rx: 5, class: "gift-lid" });
+        svg(g, "path", { d: "M0 -36V38M0 -36C-30 -64 -40 -36 0 -36C40 -36 30 -64 0 -36", class: "ribbon" });
+        svg(root, "text", { x: cx.toFixed(1), y: middle + 64, "text-anchor": "middle", class: "step mono" }, ".pbiviz");
+        svg(root, "text", { x: ((left + right) / 2).toFixed(1), y: 528, "text-anchor": "middle", class: "caption" }, "Файл імпортують у звіт Power BI");
+        this.zone(root, left - 8, top0 - 12, right - left + 16, 174, ["Файл .pbiviz", "Програма pbiviz складає код, стилі, іконку й опис полів в один файл.", "Його імпортують у звіт, і візуал з'являється поруч зі стандартними."]);
+    }
+
+    /** Праворуч унизу: скільки екранів було у випусках. */
+    private releases(root: SVGElement, left: number, right: number) {
+        const ground = 484, tall = 96, step = (right - left) / (RELEASES.length + 1), most = Math.max(...RELEASES.map(r => r.screens)), half = Math.min(38, step * 0.32);
+        svg(root, "text", { x: ((left + right) / 2).toFixed(1), y: 340, "text-anchor": "middle", class: "label" }, "Скільки екранів було у версіях");
+        svg(root, "path", { d: `M${left.toFixed(1)} ${ground}H${right.toFixed(1)}`, class: "snowline" });
+        const sign = (cx: number, version: string, when: string) => {
+            svg(root, "text", { x: cx.toFixed(1), y: ground + 23, "text-anchor": "middle", class: "caption strong" }, version);
+            svg(root, "text", { x: cx.toFixed(1), y: ground + 44, "text-anchor": "middle", class: "caption" }, when);
+        };
+        const start = left + step / 2;
+        svg(root, "rect", { x: (start - 25).toFixed(1), y: ground - 62, width: 50, height: 58, rx: 5, class: "slot" });
+        svg(root, "text", { x: start.toFixed(1), y: ground - 27, "text-anchor": "middle", class: "slot-name" }, ".py");
+        sign(start, "скрипт", "8 гру");
+        this.zone(root, start - step / 2 + 3, 356, step - 6, 178, ["Спершу скрипт експорту", "Програма мовою Python перетворює експорт Telegram на таблиці для Power BI."]);
+        RELEASES.forEach(({ version, when, screens, note }, i) => {
+            const cx = left + step * (i + 1.5), y = ground - tall * screens / most, now = i === RELEASES.length - 1;
+            svg(root, "rect", { x: (cx - half).toFixed(1), y: y.toFixed(1), width: (2 * half).toFixed(1), height: (ground - y).toFixed(1), rx: 4, class: now ? "release now" : "release" });
+            svg(root, "path", { d: `M${(cx - half + 2).toFixed(1)} ${y.toFixed(1)}H${(cx + half - 2).toFixed(1)}`, class: "snowline" });
+            svg(root, "text", { x: cx.toFixed(1), y: (y - 10).toFixed(1), "text-anchor": "middle", class: "count" }, String(screens));
+            sign(cx, version, when);
+            this.zone(root, cx - step / 2 + 3, 356, step - 6, 178, [`Версія ${version}, ${when}`, `${plural(screens, "Екран", "Екрани", "Екранів")}: ${screens}`, note]);
+        });
     }
 }
