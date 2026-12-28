@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks } from "./stats";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.59", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.60", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -74,7 +74,7 @@ const PAGE_SIZE = 100;
 type DateMode = "between" | "day" | "from" | "to";
 const DATE_MODES: [DateMode, string][] = [["between", "Період"], ["day", "Один день"], ["from", "З дати"], ["to", "По дату"]];
 /** Рожеві екрани: фарбуються разом із кнопками. rosy — світлий, plum — темний; решта екранів сині. */
-const PINK: Record<string, string> = { "Чатик": "rosy", "Телефон": "plum" };
+const PINK: Record<string, string> = { "Чатик": "rosy", "Телефон": "plum", "Диско-куля": "plum" };
 const ROSE = ["#ff86b0", "#a9b8ff"];           // двоє авторів на темно-рожевому тлі
 const PET_MOODS: [string, string, string][] = [["ситий", "#f0588f", "ситий"], ["нормально", "#ffa9c5", "не голодний"], ["голодний", "#8593e6", "голодний"]];      // підпис, колір, у підказці
 /** «Чатик»: власний звірок із квадратиків. D — контур, L — тіло, G — листочок, W — блиск, P — щічки, K — очі, R — рот, B — сльоза. */
@@ -85,6 +85,11 @@ const PET_FACE_ROW = 9, PET_FACES = [
     ["......KK.....KK.....", "......KK.....KK.....", "...PP.KK.....KK.PP..", "...PP...........PP..", ".........KKK........"],
     [".....K.........K....", "......KK.....KK.....", "......KK.....KK.....", "......BB............", "......BB..KK........", ".........K..K......."]];
 const PET_INKS: Record<string, string> = { D: "#a02a62", L: "#ff9dbf", G: "#4f9f69", W: "#ffffff", P: "#ff5f96", K: "#4a1434", R: "#e0356f", B: "#6aa8f0" };
+/** «Диско-куля»: колір скельця від темного (0) до майже білого (1). */
+const rosy = (share: number): string => {
+    const scale = [[84, 28, 80], [141, 42, 110], [224, 69, 140], [255, 147, 187], [255, 240, 246]], at = Math.max(0, Math.min(1, share)) * 4, i = Math.min(3, Math.floor(at));
+    return "#" + scale[i].map((from, k) => Math.round(from + (scale[i + 1][k] - from) * (at - i)).toString(16).padStart(2, "0")).join("");
+};
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -348,7 +353,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -2876,6 +2881,88 @@ export class Visual implements IVisual {
         svg(root, "circle", { cx: 156, cy: 238, r: 24, class: "hub" });
         svg(root, "text", { x: 156, y: 243, "text-anchor": "middle", class: "hello" }, "алло");
         svg(root, "path", { d: "M207 274l11 8", class: "stopper" });
+    }
+
+    // ---------- Диско-куля ----------
+    private disco(parent: Element, messages: Message[], _authors: string[]) {
+        const list = danceWeeks(messages, this.year, this.bounds), show = (n: number) => n.toLocaleString("uk-UA");
+        if (!messages.length) { html(parent, "div", "empty", "За цей рік повідомлень немає."); return; }
+        const [root, wide] = this.broad(parent, 500), cx = wide / 2, cy = 257, r = 172, party = list.reduce((a, b) => b.total > a.total ? b : a);
+        const lit = list.flatMap(w => w.hours).filter(n => n).sort((a, b) => a - b), bright = Math.max(1, lit[Math.floor(0.97 * (lit.length - 1))]);        // яскравіше за це вже не буває: інакше один рекорд затемнив би всю кулю
+        const word = (n: number) => `${show(n)} ${plural(n, "повідомлення", "повідомлення", "повідомлень")}`, hour = (h: number) => `${clock(h * 3600)}–${clock((h + 1) % 24 * 3600)}`;
+
+        // промені й зайчики лише для краси
+        let beams = "", cool = "";
+        for (let i = 0; i < 16; i++) {
+            const turn = i / 16 + 0.02, half = 0.006 + 0.0025 * (i % 3), a = polar(cx, cy, wide, turn - half), b = polar(cx, cy, wide, turn + half), d = `M${cx} ${cy}L${a.map(v => v.toFixed(0)).join(" ")}L${b.map(v => v.toFixed(0)).join(" ")}Z`;
+            if (i % 4 === 1) cool += d; else beams += d;
+        }
+        [[beams, "#ff9cc4"], [cool, "#a9b8ff"]].forEach(([d, color], i) => {          // до країв малюнка світло згасає
+            const light = svg(svg(root, "defs"), "radialGradient", { id: "beam" + i, gradientUnits: "userSpaceOnUse", cx: 0, cy: 0, r: 1, gradientTransform: `translate(${cx} ${cy}) scale(${wide / 2} 243)` });
+            [[0, 0.3], [0.55, 0.2], [1, 0]].forEach(([offset, opacity]) => svg(light, "stop", { offset, "stop-color": color, "stop-opacity": opacity }));
+            svg(root, "path", { d, fill: `url(#beam${i})`, class: "beam" });
+        });
+        let spots = "";
+        for (let k = 0; k < wide / 14; k++) {
+            const x = wide * noise(k, 121), y = 70 + 380 * noise(k, 122), s = 4 + 6 * noise(k, 123);
+            if (Math.hypot(x - cx, y - cy) > r + 16 && x < wide - 8 && (Math.abs(x - cx) < r + 20 || y < 100 || y > 300)) spots += `M${x.toFixed(1)} ${y.toFixed(1)}l${s.toFixed(1)} ${(s * 0.3).toFixed(1)}l${(-s * 0.25).toFixed(1)} ${(s * 0.7).toFixed(1)}l${(-s).toFixed(1)} ${(-s * 0.3).toFixed(1)}Z`;
+        }
+        svg(root, "path", { d: spots, class: "spot" });
+        svg(root, "path", { d: `M${cx} 64V${cy - r}`, class: "hanger" });
+        svg(root, "rect", { x: cx - 12, y: cy - r - 9, width: 24, height: 11, rx: 3, class: "hanger-cap" });
+        svg(root, "circle", { cx, cy, r: r + 2, class: "mirror-back" });
+
+        // тижні зліва направо, години згори вниз від 05:00: на полюсах кулі опиняється ніч, коли майже ніхто не пише
+        const tilt = 66 * Math.PI / 180, pole = 82 * Math.PI / 180;
+        const point = (week: number, line: number): [number, number] => {
+            const across = tilt * (2 * week / list.length - 1), down = pole * (1 - 2 * line / 24);
+            return [cx + r * Math.cos(down) * Math.sin(across) / Math.sin(tilt), cy - r * Math.sin(down) / Math.sin(pole)];
+        };
+        const tiles: [SVGElement, string[]][] = [];
+        list.forEach((week, w) => {
+            for (let line = 0; line < 24; line++) {
+                const h = (line + 5) % 24, count = week.hours[h], gap = 0.07;
+                const d = "M" + [[w + gap, line + gap], [w + 1 - gap, line + gap], [w + 1 - gap, line + 1 - gap], [w + gap, line + 1 - gap]].map(([a, b]) => point(a, b).map(v => v.toFixed(1)).join(" ")).join("L") + "Z";
+                tiles.push([svg(root, "path", { d, fill: week.days ? rosy(Math.min(1, Math.sqrt(count / bright))) : "#33103a", class: week === party ? "tile best" : "tile" }),
+                    [`${this.weekName(week.from, week.to)}, ${hour(h)}`, week.days ? `Повідомлень: ${show(count)}` : OUTSIDE_TEXT, ...(week.days && week.days < week.to - week.from + 1 ? [`У даних є ${week.days} ${plural(week.days, "день", "дні", "днів")} цього тижня`] : [])]]);
+            }
+        });
+        tiles.forEach(([tile, lines]) => this.hover(tile, lines));
+        const shade = svg(svg(root, "defs"), "radialGradient", { id: "ball-shade", cx: 0.42, cy: 0.38, r: 0.66 });
+        [[0, 0], [0.7, 0.06], [1, 0.5]].forEach(([offset, opacity]) => svg(shade, "stop", { offset, "stop-color": "#1a0520", "stop-opacity": opacity }));
+        svg(root, "circle", { cx, cy, r: r + 1, fill: "url(#ball-shade)", class: "gleam" });
+        [[-70, -112, 19], [112, -56, 14], [36, 104, 11], [-126, 44, 10]].forEach(([dx, dy, s]) => {
+            const x = cx + dx, y = cy + dy, k = s * 0.14;
+            svg(root, "path", { d: `M${x} ${y - s}Q${x + k} ${y - k} ${x + s} ${y}Q${x + k} ${y + k} ${x} ${y + s}Q${x - k} ${y + k} ${x - s} ${y}Q${x - k} ${y - k} ${x} ${y - s}Z`, class: "gleam star" });
+        });
+
+        [[0, 5], [7, 12], [13, 18], [19, 0]].forEach(([line, h]) => {
+            const [x, y] = point(0, line);
+            svg(root, "line", { x1: cx - r - 10, x2: (x - 4).toFixed(1), y1: y.toFixed(1), y2: y.toFixed(1), class: "rose-line" });
+            svg(root, "text", { x: cx - r - 15, y: (y + 5).toFixed(1), "text-anchor": "end", class: "note" }, clock(h * 3600));
+        });
+        const [first, size] = yearSpan(this.year), partyMonth = new Date(Math.floor((party.from + party.to) / 2) * 86400000).getUTCMonth();
+        MONTHS.forEach((name, m) => {
+            const middle = (Date.UTC(this.year, m, 15) / 86400000 - first) / size, side = Math.sin(tilt * (2 * middle - 1)) / Math.sin(tilt);
+            svg(root, "text", { x: (cx + 1.3 * r * side).toFixed(1), y: (cy + r + 27 - 34 * side * side).toFixed(1), "text-anchor": "middle", class: m === partyMonth ? "note golden" : "note" }, name);
+        });
+
+        // боки: найгучніші тижні й година пік
+        const fits = wide / 2 - r - 72, loud = [...list].sort((a, b) => b.total - a.total || a.from - b.from).filter(w => w.total).slice(0, 3);
+        svg(root, "text", { x: 24, y: 128, class: "golden" }, "Найгучніші тижні");
+        loud.forEach((w, i) => {
+            svg(root, "text", { x: 24, y: 158 + 50 * i, class: fits < 190 ? "dancer small" : "dancer" }, fits < 190 ? this.weekName(w.from, w.to).replace(/ ([а-яіїє]{3})[а-яіїє]*/g, " $1") : this.weekName(w.from, w.to));
+            svg(root, "text", { x: 24, y: 178 + 50 * i, class: "note" }, word(w.total));
+        });
+        const hoursOf = Array.from({ length: 24 }, (_, h) => list.reduce((sum, w) => sum + w.hours[h], 0)), peak = hoursOf.indexOf(Math.max(...hoursOf));
+        svg(root, "text", { x: wide - 24, y: 128, "text-anchor": "end", class: "golden" }, "Година пік");
+        svg(root, "text", { x: wide - 24, y: 162, "text-anchor": "end", class: "tally" }, hour(peak));
+        svg(root, "text", { x: wide - 24, y: 184, "text-anchor": "end", class: "note" }, `${Math.round(100 * hoursOf[peak] / messages.length)}% усіх повідомлень`);
+
+        const whole = list.filter(w => w.days === 7).map(w => w.total);
+        this.head(root, 26, `Вечірка року: ${this.weekName(party.from, party.to)}`);
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, `${word(party.total)} за тиждень` + (whole.length > 1 ? `, звичайно ${show(Math.round(median(whole)))}` : ""));
+        this.notes(root, 476, ["Скельце — одна година доби за один тиждень: що яскравіше, то більше повідомлень.", "Золота смужка — вечірка року."]);
     }
 
     // ---------- Чек року ----------
