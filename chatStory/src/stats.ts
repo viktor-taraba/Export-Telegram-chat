@@ -892,3 +892,35 @@ export function packets(messages: Message[], authors: string[], year?: number): 
     }
     return result.filter(p => inYear(p.list[0].day, year));
 }
+
+export const PIECES = ["текст", "голосове", "стікер", "фото", "GIF", "інше"];          // чим пишуть і чим відповідають
+const PIECE: Record<string, number> = { text: 0, voice_message: 1, sticker: 2, photo: 3, animation: 4 };
+export const FEW_ANSWERS = 20;         // менше відповідей у рядку — відсотків немає
+export interface Answer { count: number; share: number; usual: number; often: boolean; }          // often — помітно частіше, ніж зазвичай
+
+/**
+ * Чим відповідають: [хто відповідає][що прийшло][чим відповів]. Відповідь — перше повідомлення після останнього
+ * повідомлення співрозмовника, якщо пауза не довша за pauseHours. usual — частка цього типу серед усіх відповідей людини.
+ * messages — весь чат, відповідь належить року, коли її написано.
+ */
+export function answers(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Answer[][][] {
+    const counts = authors.map(() => PIECES.map(() => PIECES.map(() => 0))), kind = (m: Message) => PIECE[m.type] ?? PIECES.length - 1;
+    between(messages, authors).forEach((m, k, list) => {
+        const before = list[k - 1];
+        if (!before || before.author === m.author || !inYear(m.day, year) || absolute(m) - absolute(before) > pauseHours * 3600) return;
+        counts[authors.indexOf(m.author)][kind(before)][kind(m)]++;
+    });
+    const sum = (list: number[]) => list.reduce((x, y) => x + y, 0);
+    return counts.map(grid => {
+        const all = sum(grid.map(sum));
+        return grid.map(line => {
+            const total = sum(line);
+            return line.map((count, j): Answer => {
+                const usual = sum(grid.map(l => l[j])) / Math.max(1, all), expected = total * usual;
+                // удвічі частіше й не випадково: відхилення щонайменше 3,5 похибки, бо клітинок багато
+                const often = total >= FEW_ANSWERS && count >= 10 && count >= 2 * expected && count - expected >= 3.5 * Math.sqrt(expected * (1 - usual));
+                return { count, share: total ? count / total : 0, usual, often };
+            });
+        });
+    });
+}
