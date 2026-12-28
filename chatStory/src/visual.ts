@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY } from "./stats";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.57", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.58", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -73,6 +73,17 @@ const FORWARDED = "↪ переслане";
 const PAGE_SIZE = 100;
 type DateMode = "between" | "day" | "from" | "to";
 const DATE_MODES: [DateMode, string][] = [["between", "Період"], ["day", "Один день"], ["from", "З дати"], ["to", "По дату"]];
+/** Рожеві екрани: фарбуються разом із кнопками. rosy — світлий, plum — темний; решта екранів сині. */
+const PINK: Record<string, string> = { "Чатик": "rosy" };
+const PET_MOODS: [string, string, string][] = [["ситий", "#f0588f", "ситий"], ["нормально", "#ffa9c5", "не голодний"], ["голодний", "#8593e6", "голодний"]];      // підпис, колір, у підказці
+/** «Чатик»: власний звірок із квадратиків. D — контур, L — тіло, G — листочок, W — блиск, P — щічки, K — очі, R — рот, B — сльоза. */
+const PET_BODY = ["..............GG....", "...........GGGG.....", "..........GGG.......", "..........G.........", "......DDDDDDDDD.....", "....DDLLLLLLLLLDD...", "...DLLLLLLLLLLLLLD..", "..DLLWWLLLLLLLLLLLD.",
+    "..DLLWLLLLLLLLLLLLD.", ".DLLLLLLLLLLLLLLLLLD", ".DLLLLLLLLLLLLLLLLLD", ".DLLLLLLLLLLLLLLLLLD", ".DLLLLLLLLLLLLLLLLLD", ".DLLLLLLLLLLLLLLLLLD", ".DDLLLLLLLLLLLLLLLDD", ".DLDLLLLLLLLLLLLLDLD", "..D.DLLLLLLLLLLLLDD.", "....DDLLLDDDLLLDD...", "......DDD...DDD....."];
+const PET_FACE_ROW = 9, PET_FACES = [
+    ["......KK.....KK.....", "......KK.....KK.....", "...PP.KK..K..KK.PP..", "...PP....KKK....PP..", ".........RRR........", "..........R........."],
+    ["......KK.....KK.....", "......KK.....KK.....", "...PP.KK.....KK.PP..", "...PP...........PP..", ".........KKK........"],
+    [".....K.........K....", "......KK.....KK.....", "......KK.....KK.....", "......BB............", "......BB..KK........", ".........K..K......."]];
+const PET_INKS: Record<string, string> = { D: "#a02a62", L: "#ff9dbf", G: "#4f9f69", W: "#ffffff", P: "#ff5f96", K: "#4a1434", R: "#e0356f", B: "#6aa8f0" };
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -280,6 +291,7 @@ export class Visual implements IVisual {
     private render() {
         this.root.textContent = "";
         this.drawn = this.margin = null;
+        ["rosy", "plum"].forEach(theme => this.root.classList.toggle(theme, PINK[SCREENS[this.screen]] === theme));
         if (this.missing.length) {
             const names = this.missing.map(r => r === "messageId" ? "message_id" : r === "duration" ? "duration_seconds" : r);
             html(this.root, "div", "empty", "Додайте поля з таблиці messages: " + names.join(", "));
@@ -335,7 +347,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -2714,6 +2726,78 @@ export class Visual implements IVisual {
         svg(tool, "rect", { x: 88, y: -12, width: 11, height: 24, rx: 3, class: "collar" });
         svg(tool, "rect", { x: 99, y: -10, width: 300, height: 20, rx: 8, class: "handle" });
         svg(tool, "rect", { x: 111, y: -10, width: 22, height: 20, rx: 3, class: "collar" });
+    }
+
+    // ---------- Чатик ----------
+    private pet(parent: Element, _messages: Message[], _authors: string[]) {
+        const list = petDays(this.messages, this.year, this.bounds), days = (n: number) => `${n} ${plural(n, "день", "дні", "днів")}`;
+        if (!list.length) { html(parent, "div", "empty", "За цей рік повідомлень немає."); return; }
+        const [root, wide] = this.broad(parent, 500), mood = (level: number) => level >= PET_FULL ? 0 : level >= PET_HUNGRY ? 1 : 2;
+        const left = 400, right = wide - 26, base = 408, high = 206, [first, size] = yearSpan(this.year), last = list[list.length - 1];
+        const xOf = (n: number) => left + (right - left) * n / size, yOf = (level: number) => base - high * level / 100;
+        const counts = [0, 1, 2].map(k => list.filter(d => mood(d.level) === k).length), hungry = longestRun(list, d => mood(d.level) === 2);
+
+        this.petToy(root, last.end, mood(last.end), last.day);
+
+        // три картки: скільки днів був ситий, так собі й голодний
+        const card = (right + 8 - 350) / 3;
+        PET_MOODS.forEach(([name, color], k) => {
+            const x = 350 + card * k;
+            svg(root, "rect", { x: x.toFixed(1), y: 76, width: (card - 8).toFixed(1), height: 62, rx: 14, class: "petal" });
+            svg(root, "circle", { cx: (x + 18).toFixed(1), cy: 95, r: 6, fill: color });
+            svg(root, "text", { x: (x + 31).toFixed(1), y: 101 }, name);
+            svg(root, "text", { x: (x + 13).toFixed(1), y: 128, class: "tally" }, days(counts[k]));
+        });
+
+        this.shadeOutside(root, xOf, base - high, base);
+        [0, PET_HUNGRY, PET_FULL, 100].forEach(level => {
+            svg(root, "line", { x1: left, x2: right, y1: yOf(level).toFixed(1), y2: yOf(level).toFixed(1), class: level % 100 ? "rose-line dashed" : "rose-line" });
+            svg(root, "text", { x: left - 8, y: (yOf(level) + 5).toFixed(1), "text-anchor": "end", class: "note" }, level + "%");
+        });
+        const step = (right - left) / size, bars = ["", "", ""];
+        list.forEach(d => { bars[mood(d.level)] += `M${xOf(d.day - first).toFixed(2)} ${base}V${yOf(Math.max(1, d.level)).toFixed(1)}h${(step * 0.86).toFixed(2)}V${base}Z`; });
+        bars.forEach((d, k) => { if (d) svg(root, "path", { d, fill: PET_MOODS[k][1], class: "fodder" }); });
+        const sparse = right - left < 430 ? 2 : 1;          // на вузькому екрані назви всіх місяців злиплися б
+        MONTHS.forEach((name, m) => { if (m % sparse === 0) svg(root, "text", { x: xOf(Date.UTC(this.year, m, 1) / 86400000 - first).toFixed(1), y: base + 21, class: "note" }, name); });
+        list.forEach(d => this.hover(svg(root, "rect", { x: xOf(d.day - first).toFixed(2), y: base - high, width: step.toFixed(2), height: high, fill: "transparent", class: "column" }),
+            [date(d.day), `Чатик ${PET_MOODS[mood(d.level)][2]}: ${Math.round(d.level)}%`, d.count ? `Повідомлень: ${d.count.toLocaleString("uk-UA")}` : "Їсти не давали"]));
+
+        if (hungry && hungry.size > 1) {
+            const a = xOf(hungry.from - first), b = xOf(hungry.to + 1 - first), text = `голодував ${days(hungry.size)}`, half = 4.6 * text.length;
+            svg(root, "path", { d: `M${a.toFixed(1)} ${base - high - 5}v-7H${b.toFixed(1)}v7`, class: "fasting" });
+            svg(root, "text", { x: Math.max(left + half - 30, Math.min(right - half, (a + b) / 2)).toFixed(1), y: base - high - 18, "text-anchor": "middle", class: "fasting-days" }, text);
+        }
+        this.head(root, 26, `Чатик був ситий ${days(counts[0])} із ${list.length}`);
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, !hungry ? "Жодного дня не голодував"
+            : hungry.size > 1 ? `Найдовше голодував ${days(hungry.size)} поспіль, до ${dayOf(hungry.to)}` : `Голодував щонайбільше день поспіль, ${dayOf(hungry.to)}`);
+        ["Повідомлення годують звірка, година тиші забирає 3%.", "Стовпчик — середня ситість за день."].forEach((line, i) =>
+            svg(root, "text", { x: ((350 + right) / 2).toFixed(1), y: 456 + 21 * i, "text-anchor": "middle", class: "note" }, line));
+    }
+
+    /** Кишенькова іграшка зі звірком на екрані; обличчя залежить від того, чи він ситий наприкінці даних. */
+    private petToy(root: SVGElement, level: number, mood: number, day: number) {
+        const shell = this.fade(root, "shell", 76, 480, [[0, "#ffb9d2", 1], [0.5, "#ff86b0", 1], [1, "#e84f88", 1]]);
+        svg(root, "ellipse", { cx: 172, cy: 483, rx: 122, ry: 9, class: "toy-shadow" });
+        svg(root, "path", { d: "M172 76C254 76 332 192 332 300C332 414 262 480 172 480C82 480 12 414 12 300C12 192 90 76 172 76Z", fill: shell, class: "toy" });
+        svg(root, "path", { d: "M58 208C74 148 108 108 152 96", class: "toy-glint" });
+        svg(root, "text", { x: 172, y: 154, "text-anchor": "middle", class: "toy-name" }, "ЧАТИК");
+        svg(root, "rect", { x: 66, y: 172, width: 212, height: 180, rx: 20, class: "toy-frame" });
+        svg(root, "rect", { x: 80, y: 186, width: 184, height: 152, rx: 8, class: "toy-screen" });
+        [[112, 400], [172, 422], [232, 400]].forEach(([cx, cy]) => {
+            svg(root, "circle", { cx, cy: cy + 3, r: 18, class: "toy-key under" });
+            svg(root, "circle", { cx, cy, r: 17, class: "toy-key" });
+        });
+        for (let k = 0; k < 5; k++) svg(root, "rect", { x: 90 + 20 * k, y: 196, width: 16, height: 9, rx: 2, class: level > 20 * k + 5 ? "meal" : "meal gone" });
+        svg(root, "text", { x: 255, y: 206, "text-anchor": "end", class: "toy-level" }, Math.round(level) + "%");
+        // звірок із квадратиків: один контур на колір, інакше на екрані було б двісті вузлів
+        const dot = 5.6, paths: Record<string, string> = {};
+        PET_BODY.concat(PET_FACES[mood]).forEach((line, i) => {
+            const y = i < PET_BODY.length ? i : PET_FACE_ROW + i - PET_BODY.length;
+            [...line].forEach((ink, x) => { if (ink !== ".") paths[ink] = (paths[ink] || "") + `M${(113 + dot * x).toFixed(1)} ${(216 + dot * y).toFixed(1)}h${dot + 0.2}v${dot + 0.2}h${-dot - 0.2}Z`; });
+        });
+        ["D", "L", "G", "W", "P", "K", "R", "B"].forEach(ink => { if (paths[ink]) svg(root, "path", { d: paths[ink], fill: PET_INKS[ink], class: "pixel" }); });
+        this.hover(svg(root, "rect", { x: 66, y: 172, width: 212, height: 180, rx: 20, fill: "transparent", class: "hit" }),
+            [`Чатик ${PET_MOODS[mood][2]}: ${Math.round(level)}%`, `Станом на ${date(day)}`]);
     }
 
     // ---------- Чек року ----------

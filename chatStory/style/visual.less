@@ -355,6 +355,44 @@
     .sleeve { fill: #8d99a4; stroke: #4b5761; stroke-width: 1; }
     .collar { fill: #2a313c; }
     .handle { fill: #f0a92e; stroke: #a86610; stroke-width: 1; }
+    /* рожеві екрани: разом із кнопками, щоб малюнок не стояв на синьому */
+    &.rosy { background: linear-gradient(#fff4f8, #ffd9e7); color: #5b1a3a; }
+    &.rosy .bar button, &.rosy .years button { background: #ffffff; color: #5b1a3a; border-color: #f2a9c3; }
+    &.rosy .bar button.on, &.rosy .years button.on { background: #c9276a; color: #ffffff; border-color: #c9276a; }
+    &.rosy .years, &.rosy .total { color: #853a5e; }
+    &.rosy text { fill: #5b1a3a; }
+    &.rosy text.note { fill: #853a5e; }
+    &.rosy .outside { fill: #f7c6d8; opacity: 0.55; }
+    &.rosy .column:hover { fill: rgba(160, 42, 98, 0.16); }
+    &.rosy .empty { color: #853a5e; }
+    &.plum { background: linear-gradient(#3a1038, #7a2660); color: #fff1f6; }
+    &.plum .bar button, &.plum .years button { background: #56204f; color: #fff1f6; border-color: #8f4479; }
+    &.plum .bar button.on, &.plum .years button.on { background: #ffb3cf; color: #4a1434; border-color: #ffb3cf; }
+    &.plum .years, &.plum .total, &.plum .empty { color: #f3c6da; }
+    &.plum text { fill: #fff1f6; }
+    &.plum text.note { fill: #f3c6da; }
+    &.plum .outside { fill: #2c0b2f; opacity: 0.45; }
+    .rose-line { stroke: #cf7f9f; stroke-width: 1; opacity: 0.6; }
+    .rose-line.dashed { stroke-dasharray: 4 5; }
+    text.tally { font-size: 24px; font-weight: 600; }
+    .petal { fill: #ffffff; stroke: #f7bfd2; stroke-width: 1.5; }
+    .fodder { pointer-events: none; }
+    .fasting { fill: none; stroke: #6474d8; stroke-width: 2; stroke-linecap: round; }
+    &.rosy text.fasting-days { fill: #3f4fc0; font-size: 16px; font-weight: 600; }
+    .toy { stroke: #b93169; stroke-width: 2.5; }
+    .toy-shadow { fill: #b03a6c; opacity: 0.22; }
+    .toy-shadow.dim { fill: #1f0620; opacity: 0.4; }
+    .toy-glint { fill: none; stroke: #ffffff; stroke-width: 9; stroke-linecap: round; opacity: 0.55; }
+    .toy-glint.slim { stroke-width: 4; }
+    &.rosy text.toy-name { fill: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 5px; }
+    .toy-frame { fill: #fff0f6; stroke: #b93169; stroke-width: 2.5; }
+    .toy-screen { fill: #f7d9ea; }
+    .toy-key { fill: #ffe3ed; }
+    .toy-key.under { fill: #b52f68; }
+    .meal { fill: #f0588f; }
+    .meal.gone { fill: #e6b6cb; }
+    &.rosy text.toy-level { fill: #8a2355; font-size: 14px; font-weight: 600; }
+    .pixel { pointer-events: none; }
     .memory { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 1000px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
     .bubble { background: #1b2c45; border-left: 4px solid #8c9bb0; border-radius: 10px; padding: 8px 14px; }
     .bubble .who { color: #aab8cc; font-size: 15px; margin-bottom: 2px; }
