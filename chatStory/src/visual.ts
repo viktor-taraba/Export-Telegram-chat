@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -30,7 +30,7 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
 const VERSION = "1.50", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
@@ -38,7 +38,7 @@ const RELEASES: { version: string; when: string; screens: number; note: string }
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
     { version: "1.18", when: "25 гру", screens: 17, note: "Додалися Роза вітрів і автотести" },
     { version: "1.26", when: "26 гру", screens: 23, note: "Зоряне небо, річка, салют, тост, гірлянда" },
-    { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, сяйво, галактики й цей екран" }
+    { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, галактики, зозуля й цей екран" }
 ];
 const ROWS_AT_ONCE = 30000, CODE_LINES = 3000, AUTOTESTS = 170;          // порція рядків; рядків коду й тестів щонайменше стільки
 /** «Книга»: приємні слова, що самі пишуться довкола неї. Рядок — одне місце на екрані, слова в ньому змінюють одне одного. */
@@ -329,7 +329,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1676,6 +1676,132 @@ export class Visual implements IVisual {
         });
         ["Один промінь — один день,", "що довший, то більше наговорено.", ...(from > 0 || to < size ? ["Пунктир — дні поза даними."] : [])]
             .forEach((line, i) => svg(root, "text", { x, y: 372 + i * 20, class: "note" }, line));
+    }
+
+    // ---------- Годинник із зозулею ----------
+    private cuckoo(parent: Element, messages: Message[], authors: string[]) {
+        const all = mornings(messages, authors), known = all.map(m => m.at.size >= MORNINGS), alone = authors.length < 2;
+        if (!known.includes(true)) {
+            html(parent, "div", "empty", `Замало ранків: щоб побачити звичний час, потрібно щонайменше ${MORNINGS} днів із повідомленням між 05:00 і 12:00.`);
+            return;
+        }
+        this.snow(parent as HTMLElement);
+        const root = this.canvas(parent, 800, 480), minutes = all.map(m => Math.round(m.spread / 60));
+        const lapse = (n: number) => n < 60 ? `${n} хв` : n % 60 ? `${Math.floor(n / 60)} год ${n % 60} хв` : `${n / 60} год`;
+        const days = (n: number) => `${n} ${plural(n, "ранок", "ранки", "ранків")}`;
+        const few = (i: number) => `замало ранків: ${all[i].at.size} із ${MORNINGS} потрібних`;
+
+        const best = !known[1] ? 0 : !known[0] ? 1 : minutes[1] < minutes[0] ? 1 : 0, other = 1 - best;
+        const duel = known[0] && known[1], tie = duel && Math.abs(minutes[0] - minutes[1]) < NECK_AND_NECK;
+        this.head(root, 26, `Німецька пунктуальність: ${tie ? "нічия" : `${brief(authors[best])}, ±${lapse(minutes[best])}`}`);
+        this.notes(root, 50, [tie ? authors.map((name, i) => `${brief(name)}: ±${lapse(minutes[i])}`).join(", ") + " від свого звичного часу" : duel ? `${brief(authors[other])}: ±${lapse(minutes[other])} від свого звичного часу`
+            : alone ? `Стільки від свого звичного часу, ${days(all[0].at.size)}` : `${brief(authors[other])}: ${few(other)}`]);
+
+        this.cuckooClock(root, 200, all, known, minutes.map(n => `±${lapse(n)}`));
+        this.hover(svg(root, "rect", { x: 92, y: 66, width: 216, height: 234, rx: 14, fill: "transparent", class: "hit" }), ["Звичний час першого повідомлення",
+            ...authors.map((name, i) => `${name}: ${known[i] ? `${clock(all[i].usual)}, ±${lapse(minutes[i])}, ${days(all[i].at.size)}` : few(i)}`)]);
+        authors.forEach((name, i) => {
+            const lines = [name];
+            if (known[i]) {
+                const byTime = [...all[i].at.entries()].sort((a, b) => a[1] - b[1]), last = byTime.reduce((a, b) => b[1] > a[1] ? b : a);
+                lines.push(`У половині ранків відхилення не більше за ${lapse(minutes[i])}`, `Найраніше: ${clock(byTime[0][1])}, ${dayOf(byTime[0][0])}`, `Найпізніше: ${clock(last[1])}, ${dayOf(last[0])}`);
+            } else lines.push(few(i)[0].toUpperCase() + few(i).slice(1));
+            this.hover(svg(root, "rect", { x: i ? 204 : 60, y: 302, width: 136, height: 122, rx: 14, fill: "transparent", class: "hit" }), lines);
+        });
+
+        // праворуч: наскільки раніше чи пізніше, ніж зазвичай; шкала спільна й охоплює всі ранки обох
+        const bins = 24, left = 392, right = 772, tall = 92, wide = (right - left) / bins;
+        const off = all.map((m, i) => known[i] ? [...m.at.values()].map(s => (s - m.usual) / 60) : []);
+        const reach = Math.max(1, Math.ceil(off.flat().reduce((max, v) => Math.max(max, Math.abs(v)), 0) / 60)), bin = reach * 120 / bins;
+        const share = off.map(list => {
+            const counts: number[] = Array(bins).fill(0);
+            list.forEach(v => counts[Math.min(bins - 1, Math.floor((v + reach * 60) / bin))]++);
+            return counts;
+        });
+        const most = Math.max(...share.flatMap((counts, i) => counts.map(n => n / Math.max(1, off[i].length))));
+        const place = (v: number) => left + (v + reach * 60) / (reach * 120) * (right - left);
+        authors.forEach((name, i) => {
+            const base = alone ? 290 : i ? 366 : 212;
+            svg(root, "text", { x: left, y: base - tall - 2, class: "label", style: `fill: ${SHORES[i][0]}` }, brief(name));
+            svg(root, "text", { x: right, y: base - tall - 2, "text-anchor": "end", class: "note" }, known[i] ? `зазвичай о ${clock(all[i].usual)}` : "замало ранків");
+            if (known[i]) {
+                const half = place(minutes[i]) - place(0);
+                svg(root, "rect", { x: (place(0) - half).toFixed(1), y: base - tall + 8, width: (2 * half).toFixed(1), height: tall - 8, fill: COLORS[i], class: "usual" });
+                const paint = this.fade(root, "cuckoo" + i, base - tall, base, [[0, SHORES[i][0], 1], [1, COLORS[i], 0.6]]);
+                share[i].forEach((n, k) => {
+                    const from = -reach * 60 + k * bin, high = n ? Math.max(2, (tall - 12) * n / off[i].length / most) : 0, x = left + k * wide;
+                    if (n) svg(root, "rect", { x: (x + 1).toFixed(1), y: (base - high).toFixed(1), width: (wide - 2).toFixed(1), height: high.toFixed(1), rx: 2, fill: paint, class: "morning" });
+                    const near = Math.min(Math.abs(from), Math.abs(from + bin)), side = from < 0 ? "раніше" : "пізніше";
+                    this.hover(svg(root, "rect", { x: x.toFixed(1), y: base - tall + 8, width: wide.toFixed(1), height: tall - 8, fill: "transparent", class: "column" }),
+                        [`${near ? `На ${lapse(near)} – ${lapse(near + bin)}` : `До ${lapse(bin)}`} ${side}, ніж зазвичай`, `${name}: ${days(n)} із ${off[i].length}`]);
+                });
+                svg(root, "path", { d: `M${place(0)} ${base - tall + 8}V${base}`, class: "as-usual" });
+            }
+            svg(root, "path", { d: `M${left} ${base}H${right}`, class: "grid" });
+        });
+        const foot = alone ? 290 : 366;
+        [["start", left, `−${reach} год`], ["middle", place(0), "як завжди"], ["end", right, `+${reach} год`]].forEach(([anchor, x, text]) =>
+            svg(root, "text", { x, y: foot + 20, "text-anchor": anchor, class: "note" }, String(text)));
+        svg(root, "text", { x: place(-reach * 30).toFixed(1), y: foot + 40, "text-anchor": "middle", class: "note" }, "← раніше");
+        svg(root, "text", { x: place(reach * 30).toFixed(1), y: foot + 40, "text-anchor": "middle", class: "note" }, "пізніше →");
+        this.notes(root, 446, ["Перше повідомлення кожного ранку, 05:00–12:00. Стрілка — звичний час, нижча шишка — більший розкид.",
+            "Висота стовпчика — частка ранків. У половині ранків відхилення не більше за ±."]);
+    }
+
+    /** Шварцвальдський годинник: стрілка на кожного автора, ланцюг тим довший, чим більший розкид. */
+    private cuckooClock(root: SVGElement, cx: number, all: Morning[], known: boolean[], labels: string[]) {
+        const chain = 292, widest = Math.max(1, ...all.map((m, i) => known[i] ? m.spread : 0));
+        all.forEach((m, i) => {
+            const x = cx + (i ? 46 : -46), long = 18 + (known[i] ? 56 * m.spread / widest : 0), y = chain + long;
+            let links = "", scales = "";
+            for (let k = 0; k < long; k += 5.5) links += `M${x - 1.6} ${(chain + k).toFixed(1)}a1.6 2.8 0 1 0 3.2 0a1.6 2.8 0 1 0 -3.2 0`;
+            svg(root, "path", { d: links, class: "links" });
+            svg(root, "ellipse", { cx: x, cy: (y + 20).toFixed(1), rx: 11, ry: 21, fill: COLORS[i] });
+            [[6, 0], [12, 1], [18, 0], [24, 1], [30, 0]].forEach(([dy, odd]) => [-1, 0, 1].forEach(n => {
+                const at = n * 5.5 + (odd ? 2.7 : 0);
+                if (Math.abs(at) < 8) scales += `M${(x + at - 2.7).toFixed(1)} ${(y + dy + 2).toFixed(1)}q2.7 4 5.4 0`;
+            }));
+            svg(root, "path", { d: scales, class: "scales" });
+            svg(root, "text", { x: x + (i ? 17 : -17), y: (y + 26).toFixed(1), "text-anchor": i ? "start" : "end", class: "swing", style: `fill: ${SHORES[i][0]}` }, known[i] ? labels[i] : "?");
+        });
+        svg(root, "path", { d: `M${cx} 280L${cx + 10} 336`, class: "rod" });
+        svg(root, "circle", { cx: cx + 11, cy: 342, r: 11, class: "bob" });
+        svg(root, "path", { d: `M${cx - 75} 158L${cx} 94L${cx + 75} 158V292Q${cx} 312 ${cx - 75} 292Z`, fill: this.fade(root, "cuckoo-wood", 94, 306, [[0, "#935a2c", 1], [1, "#552e14", 1]]), class: "hut" });
+        svg(root, "path", { d: [0, 1, 2, 3, 4, 5, 6].map(k => `M${cx - 74} ${174 + k * 18}h148`).join(""), class: "planks" });
+        svg(root, "path", { d: `M${cx - 104} 166L${cx} 72L${cx + 104} 166L${cx + 90} 175L${cx} 94L${cx - 90} 175Z`, class: "eaves" });
+        let caps = "";
+        for (let k = 0; k <= 8; k++) for (const side of k ? [-1, 1] : [1]) {
+            const x = cx + side * 12.6 * k, y = 74 + 11.6 * k;
+            caps += `M${(x - 8).toFixed(1)} ${y.toFixed(1)}q8 -7 16 0q-3 6 -8 3q-5 3 -8 -3Z`;
+        }
+        svg(root, "path", { d: caps, class: "snowcaps" });
+        [[-72, 172, 200], [-75, 198, 160], [72, 172, -20], [75, 198, 20], [-75, 276, 150], [75, 276, 30]].forEach(([x, y, turn]) => {
+            const leaf = svg(root, "g", { transform: `translate(${cx + x} ${y}) rotate(${turn})` });
+            svg(leaf, "path", { d: "M0 0C7 -7 18 -8 27 0C18 8 7 7 0 0Z", class: "oak" });
+            svg(leaf, "path", { d: "M2 0H23", class: "vein" });
+        });
+        // віконце, ставні й сама зозуля
+        svg(root, "rect", { x: cx - 17, y: 120, width: 34, height: 36, rx: 4, class: "nest" });
+        [-33, 18].forEach(x => svg(root, "rect", { x: cx + x, y: 120, width: 15, height: 36, rx: 2, class: "shutter" }));
+        svg(root, "ellipse", { cx, cy: 143, rx: 9.5, ry: 12, class: "bird" });
+        svg(root, "circle", { cx: cx + 2, cy: 129, r: 7, class: "bird" });
+        svg(root, "path", { d: `M${cx + 8} 127l10 2.5l-10 3Z`, class: "beak" });
+        svg(root, "path", { d: `M${cx - 5} 139q-10 4 -10 12q8 0 13 -6Z`, class: "wing" });
+        svg(root, "circle", { cx: cx + 4, cy: 127.5, r: 1.3, class: "nest" });
+
+        const cy = 228;
+        svg(root, "circle", { cx, cy, r: 52, class: "rim" });
+        svg(root, "circle", { cx, cy, r: 47, class: "dial-face" });
+        ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"].forEach((n, i) => {
+            const [x, y] = polar(cx, cy, 37, i / 12);
+            svg(root, "text", { x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": "middle", class: "roman" }, n);
+        });
+        all.forEach((m, i) => {
+            if (!known[i]) return;
+            const [x, y] = polar(cx, cy, i ? 23 : 31, m.usual / 43200);          // різна довжина й товщина: видно обидві, навіть коли час той самий
+            svg(root, "path", { d: `M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}`, stroke: COLORS[i], "stroke-width": i ? 3 : 6.5, class: "pointer" });
+        });
+        svg(root, "circle", { cx, cy, r: 4, class: "rim" });
     }
 
     // ---------- Куля на наступний рік ----------

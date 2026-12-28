@@ -403,6 +403,25 @@ export function dayEnds(messages: Message[], authors: string[], year?: number) {
     return { first, last };
 }
 
+export const MORNINGS = 10, NECK_AND_NECK = 3;            // менше ранків — звичного часу немає; різниця до стількох хвилин — нічия
+export interface Morning { usual: number; spread: number; at: Map<number, number>; }
+
+/**
+ * Перше повідомлення кожного автора між 05:00 і 12:00 за днями року. usual — медіана цього часу в секундах,
+ * spread — медіана відхилень від неї: у половині ранків людина пише не далі ніж на стільки від свого звичного часу.
+ */
+export function mornings(messages: Message[], authors: string[]): Morning[] {
+    const found = authors.map(() => new Map<number, number>());
+    for (const m of messages) {       // повідомлення вже впорядковані за часом
+        const at = found[authors.indexOf(m.author)];
+        if (at && m.seconds >= NIGHT_END && m.seconds < 12 * 3600 && !at.has(m.day)) at.set(m.day, m.seconds);
+    }
+    return found.map(at => {
+        const usual = median([...at.values()]);
+        return { usual, spread: median([...at.values()].map(s => Math.abs(s - usual))), at };
+    });
+}
+
 /** [день тижня, пн=0][година] = кількість повідомлень; who = -1 для всіх */
 export function weekGrid(messages: Message[], authors: string[], who: number): number[][] {
     const grid = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
