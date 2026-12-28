@@ -1029,3 +1029,20 @@ export function tales(messages: Message[], authors: string[], year?: number): { 
 
 /** Чи не випадкова різниця між двома кількостями (5%, нормальне наближення): 0 — перша більша, 1 — друга, -1 — різниці не видно. */
 export const ahead = (a: number, b: number): number => a + b && Math.abs(a - b) >= 1.96 * Math.sqrt(a + b) ? (a > b ? 0 : 1) : -1;
+
+// ---------- «Диско-куля» ----------
+export interface DanceWeek { from: number; to: number; hours: number[]; total: number; days: number; }       // days — скільки днів тижня в межах даних
+
+/** Усі тижні року (понеділок — неділя, обрізані межами року) і повідомлення кожної години доби. messages — повідомлення цього року. */
+export function danceWeeks(messages: Message[], year: number, [firstKnown, lastKnown]: Bounds): DanceWeek[] {
+    const start = Date.UTC(year, 0, 1) / 86400000, shift = ((start + 3) % 7 + 7) % 7;          // скільки днів від понеділка до 1 січня
+    const result = weeks([], [], year, [start, Date.UTC(year, 11, 31) / 86400000]).map(({ from, to }): DanceWeek => ({
+        from, to, hours: new Array<number>(24).fill(0), total: 0, days: Math.max(0, Math.min(to, lastKnown) - Math.max(from, firstKnown) + 1) }));
+    for (const m of messages) {
+        const week = result[Math.floor((m.day - start + shift) / 7)];
+        if (!week) continue;
+        week.hours[Math.floor(m.seconds / 3600)]++;
+        week.total++;
+    }
+    return result;
+}
