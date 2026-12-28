@@ -6,7 +6,7 @@ const src = path.join(__dirname, "..", "src");
 const cache = {};
 const api = { default: {
     VisualUpdateType: { Data: 2, Resize: 4, ViewMode: 8, Style: 16, ResizeEnd: 32 },
-    visuals: { FormattingComponent: { NumUpDown: "NumUpDown" }, ValidatorType: { Min: 0, Max: 1 } }
+    visuals: { FormattingComponent: { NumUpDown: "NumUpDown", ToggleSwitch: "ToggleSwitch" }, ValidatorType: { Min: 0, Max: 1 } }
 }, __esModule: true };
 function load(name) {
     if (name === "powerbi-visuals-api") return api;

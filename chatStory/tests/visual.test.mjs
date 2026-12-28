@@ -235,11 +235,12 @@ test("П5: на кожне оновлення рівно одна подія з�
 test("П6: панель форматування зберігає назви, значення й межі", () => {
     const v = create(), capabilities = JSON.parse(fs.readFileSync(new URL("../capabilities.json", import.meta.url)));
     v.update(few(), { settings: { liveGap: 12, pauseHours: 99, pageChars: 2500 } });
-    const [card] = v.visual.getFormattingModel().cards, slices = card.groups[0].slices.map(s => s.control.properties);
+    const [card] = v.visual.getFormattingModel().cards, all = card.groups[0].slices.map(s => s.control.properties), slices = all.slice(0, 3);
     assert.deepEqual(slices.map(s => [s.descriptor.objectName, s.descriptor.propertyName, s.value, s.options.minValue.value, s.options.maxValue.value]),
         [["settings", "liveGap", 12, 1, 60], ["settings", "pauseHours", 6, 1, 48], ["settings", "pageChars", 2500, 500, 5000]]);
-    for (const s of slices) assert.ok(capabilities.objects.settings.properties[s.descriptor.propertyName]);
-    assert.equal(card.revertToDefaultDescriptors.length, 3);
+    assert.deepEqual([all.length, all[3].descriptor.propertyName, all[3].value], [4, "swap", false]);
+    for (const s of all) assert.ok(capabilities.objects.settings.properties[s.descriptor.propertyName]);
+    assert.equal(card.revertToDefaultDescriptors.length, 4);
     assert.equal(v.visual.enumerateObjectInstances, undefined);
 });
 
