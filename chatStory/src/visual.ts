@@ -7,6 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint } from "./stats";
+import { LANDS, WIDTH, COUNTRY, conquest, level, outline } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -30,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.55", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.56", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -54,6 +55,7 @@ const RIDGES: [string, string][] = [["#8f7fd8", "#4b4585"], ["#d98aa6", "#7a4d74
 const MIST_REACH = 10;          // «Гори в тумані»: стільки днів до і після входить у висоту
 const SHORES: [string, string, string][] = [["#ffc2a8", "#e8736c", "#5b2b4a"], ["#a8d8ff", "#5aa2ee", "#1f3f74"]];     // від гребеня до води: берег першого автора й відображення другого
 const GALAXY_STARS = 6000;          // «Дві галактики»: стільки зірок в одній галактиці щонайбільше
+const LAND_YEARS = ["#7fd0ff", "#b68cea", "#f2c66b", "#8fd6a0", "#f2925f", "#e27aa6"];      // «Землі Німеччини»: колір року, коли землю заповнено
 const LAKE_REACH = 2;          // «Озеро»: стільки днів до і після згладжує лінію
 const POURS = ["За кількістю повідомлень", "За тривалістю голосових", "Текст і голос разом"];      // «Тост року»: що показує рівень у келиху
 const TYPES: Record<string, [string, string, string]> = {   // емодзі, назва, колір
@@ -333,7 +335,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -1806,6 +1808,54 @@ export class Visual implements IVisual {
             svg(root, "path", { d: `M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}`, stroke: COLORS[i], "stroke-width": i ? 3 : 6.5, class: "pointer" });
         });
         svg(root, "circle", { cx, cy, r: 4, class: "rim" });
+    }
+
+    // ---------- Землі Німеччини ----------
+    private lands(parent: Element) {
+        // лічильник не скидається щороку: рахуємо весь чат до кінця вибраного року
+        const until = this.messages.filter(m => yearOf(m.day) <= this.year), list = conquest(until.map(m => m.day)), total = until.length;
+        const show = (n: number) => Math.round(n).toLocaleString("uk-UA"), word = (n: number) => plural(n, "повідомлення", "повідомлення", "повідомлень");
+        const done = list.filter(l => l.full !== null), now = list[done.length], last = done[done.length - 1];
+        const paint = (day: number) => LAND_YEARS[(yearOf(day) - this.years[0]) % LAND_YEARS.length];
+        const percent = (part: number) => part > 0 && part < 0.01 ? "менше ніж 1%" : `${Math.floor(100 * part)}%`;
+        const root = this.canvas(parent, 800, 490);
+        this.farStars(root, 470);
+        this.head(root, 26, now ? `Заповнено ${done.length} ${plural(done.length, "земля", "землі", "земель")} із ${LANDS.length}` : "Уся Німеччина заповнена!");
+        this.notes(root, 50, [last ? `Остання: ${last.land.name}, ${date(last.full as number)}` : `Перша буде ${now.land.name}: ще ${show(now.left)} ${word(now.left)}`]);
+
+        const lines = list.map(({ land, full, part, left }) => [land.name, `Площа: ${show(land.area)} км²`,
+            ...(full !== null ? [`Заповнено ${date(full)}`] : [...(part ? [`Заповнено ${percent(part)}`] : ["Ще попереду"]), `Лишилося: ${show(left)} ${word(left)}`])]);
+        const scale = 0.352, map = svg(root, "g", { transform: `translate(8 72) scale(${scale})` });
+        list.forEach(({ land, full, part }, i) => {
+            const d = outline(land);
+            svg(map, "path", { d, class: "land", ...(full !== null ? { style: `fill: ${paint(full)}` } : {}) });
+            if (full === null && part) {
+                svg(svg(svg(root, "defs"), "clipPath", { id: "land-now" }), "path", { d, "clip-rule": "evenodd" });
+                const y = level(land, part);
+                svg(map, "rect", { x: 0, y: y.toFixed(1), width: WIDTH, height: (1000 - y).toFixed(1), fill: paint(until[total - 1].day), "clip-path": "url(#land-now)" });
+            }
+            this.hover(svg(map, "path", { d, class: "border" }), lines[i]);
+        });
+        // підписи поверх меж; на міста-землі й Саарланд рік не вміщається, він є в списку
+        list.forEach(({ land, full, part }) => {
+            const text = full !== null ? String(yearOf(full)) : part ? percent(part) : "";
+            if (text && land.area > 5000) svg(root, "text", { x: (8 + scale * land.label[0]).toFixed(1), y: (77 + scale * land.label[1]).toFixed(1), "text-anchor": "middle", class: full !== null ? "land-year" : "land-year now" }, text);
+        });
+
+        list.forEach(({ land, full, part }, i) => {
+            const x = i < 8 ? 292 : 540, y = 90 + (i % 8) * 38;
+            svg(root, "circle", { cx: x + 5, cy: y - 5, r: 5, class: "land-dot", ...(full !== null ? { style: `fill: ${paint(full)}; stroke: ${paint(full)}` } : part ? { style: `stroke: ${NOW}` } : {}) });
+            svg(root, "text", { x: x + 17, y, class: full !== null || part ? "land-name" : "land-name later" }, land.name);
+            svg(root, "text", { x: x + 17, y: y + 16, class: "land-note" }, full !== null ? date(full) : part ? `зараз, ${percent(part)}` : `${show(land.area)} км²`);
+            this.hover(svg(root, "rect", { x: x - 4, y: y - 17, width: 244, height: 37, rx: 8, fill: "transparent", class: "column" }), lines[i]);
+        });
+        const share = Math.min(1, total / COUNTRY), left = 296, width = 484;
+        svg(root, "rect", { x: left, y: 392, width, height: 9, rx: 4.5, class: "land-track" });
+        svg(root, "rect", { x: left, y: 392, width: (width * share).toFixed(1), height: 9, rx: 4.5, fill: NOW });
+        const later = this.year < this.years[this.years.length - 1];
+        svg(root, "text", { x: left, y: 421, class: "note" }, `${later ? `До кінця ${this.year} року` : "Разом"}: ${show(total)} із ${show(COUNTRY)} км², ${percent(share)} країни`);
+        this.notes(root, 458, ["Одне повідомлення — один квадратний кілометр. Рахується весь чат, від першого повідомлення.",
+            "Землі заповнюються від найменшої до найбільшої, колір — рік."]);
     }
 
     // ---------- Куля на наступний рік ----------
