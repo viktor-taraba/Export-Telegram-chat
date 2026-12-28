@@ -37,6 +37,25 @@
         100% { transform: translate(-8px, 110vh) rotate(360deg); }
     }
     @media (prefers-reduced-motion: reduce) { .flakes { display: none; } }
+    /* «Книга»: слова самі пишуться пером, трохи стоять і тануть; кожне видно третину кола */
+    .desk { position: relative; z-index: 0; }
+    .words { position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden; }
+    .word { position: absolute; white-space: nowrap; line-height: 1.4; font-family: "Segoe Script", "Segoe Print", Georgia, serif; }
+    .word b { display: block; font-weight: normal; animation: writing 36s linear var(--from) infinite both; }
+    .word i { position: absolute; inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; animation: quill 36s linear var(--from) infinite both; }
+    .word i svg { position: absolute; left: 0; bottom: 0.35em; width: 1.2em; height: 1.2em; transform-origin: 0 100%; }
+    @keyframes writing {
+        0% { clip-path: inset(-30% 105% -30% -5%); opacity: 0.85; }
+        7% { clip-path: inset(-30% -5% -30% -5%); opacity: 0.85; }
+        27% { clip-path: inset(-30% -5% -30% -5%); opacity: 0.85; }
+        32%, 100% { clip-path: inset(-30% -5% -30% -5%); opacity: 0; }
+    }
+    @keyframes quill {
+        0% { transform: translateX(0); opacity: 0.95; }
+        7% { transform: translateX(100%); opacity: 0.95; }
+        8.5%, 100% { transform: translateX(100%); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .word b { animation: none; opacity: 0.85; } .word:not(.first), .word i { display: none; } }
     .warning { background: #4a3413; color: #ffd98a; border: 1px solid #c98500; border-radius: 10px; padding: 6px 12px; margin-bottom: 6px; }
     .empty { margin: auto; text-align: center; color: #aab8cc; padding: 20px; }
     text { fill: #eef2f7; font-size: 17px; }
@@ -170,6 +189,29 @@
     .flurry { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round; opacity: 0.85; }
     .glass.thin { stroke-width: 2.2; }
     .glint { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }
+    /* «Годинник із зозулею» */
+    .hut { stroke: #331a0a; stroke-width: 1.5; stroke-linejoin: round; }
+    .planks { fill: none; stroke: #3a1d0b; opacity: 0.5; }
+    .eaves { fill: #45240f; stroke: #2a1408; }
+    .snowcaps { fill: #eef6ff; }
+    .oak { fill: #4d7a45; stroke: #20351f; }
+    .vein { fill: none; stroke: #20351f; }
+    .nest { fill: #1c0d05; }
+    .shutter { fill: #6e3f1c; stroke: #331a0a; }
+    .bird { fill: #f2c66b; }
+    .wing { fill: #d59a35; }
+    .beak { fill: #e0762f; }
+    .rim { fill: #3a1d0b; }
+    .dial-face { fill: #f5e8cb; }
+    text.roman { fill: #4f2a12; font-family: Georgia, "Times New Roman", serif; font-size: 11px; font-weight: 700; }
+    .pointer { fill: none; stroke-linecap: round; }
+    .links { fill: none; stroke: #f2c66b; }
+    .scales { fill: none; stroke: #0f1c2e; opacity: 0.55; }
+    .rod { fill: none; stroke: #c79a4a; stroke-width: 2.5; }
+    .bob { fill: #d9ad52; stroke: #8c6724; }
+    text.swing { font-size: 18px; font-weight: 600; }
+    .usual { opacity: 0.2; }
+    .as-usual { fill: none; stroke: #eef2f7; stroke-dasharray: 3 4; pointer-events: none; }
     text.globe-year { fill: #f2d58a; font-size: 25px; font-weight: 600; }
     .far-stars { fill: none; stroke: #dfeaf7; stroke-linecap: round; opacity: 0.35; }
     .glow { fill: #46c79a; }
