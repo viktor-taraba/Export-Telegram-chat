@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -30,9 +30,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.53", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.54", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -333,7 +333,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -2436,6 +2436,69 @@ export class Visual implements IVisual {
         const number = (n: number) => n.toLocaleString("uk-UA", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), said = authors.map((name, i) => ({ name, i })).filter(({ i }) => own[i].length);
         this.head(root, 26, said.map(({ name, i }, k) => `${brief(name)}${k ? "" : " пише"} по ${number(mean[i])}${k ? "" : " повідомлення поспіль"}`).join(", "));
         svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, `Рекорд року: ${record.list.length} поспіль, ${brief(authors[record.who])}, ${dayOf(record.list[0].day)} о ${clock(record.list[0].seconds)}`);
+    }
+
+    // ---------- LED-матриця ----------
+    private matrix(parent: Element, _messages: Message[], authors: string[]) {
+        if (authors.length < 2) { html(parent, "div", "empty", "Для цього екрана потрібні двоє авторів."); return; }
+        const grids = answers(this.messages, authors, this.settings.pauseHours, this.year), show = (n: number) => n.toLocaleString("uk-UA");
+        const totals = grids.map(grid => grid.map(line => line.reduce((sum, a) => sum + a.count, 0)));
+        if (!totals.flat().some(n => n)) { html(parent, "div", "empty", "За цей рік відповідей немає."); return; }
+        const [root, wide] = this.broad(parent, 500), half = wide / 2, size = PIECES.length, label = 104, stepX = Math.min(88, (half - label - 62) / size), stepY = 52, r = 15;
+        svg(root, "rect", { x: 12, y: 62, width: wide - 24, height: 430, rx: 16, class: "board" });
+        [[32, 82], [wide - 32, 82], [32, 472], ...(wide < 1000 ? [] : [[wide - 32, 472]])].forEach(([x, y]) => this.eyelet(root, x, y, 10));
+
+        const lamps = ["#ff8a80", "#6db1f5"], GOLD = "#ffc94d";
+        authors.forEach((name, who) => {
+            const x0 = half * who + (half - label - stepX * size) / 2 + label + stepX / 2, y0 = 132, other = authors[1 - who], drop = Math.min(20, stepX * 0.45);
+            svg(root, "text", { x: (x0 + stepX * (size - 1) / 2).toFixed(1), y: 88, "text-anchor": "middle", style: `fill:${lamps[who]}`, class: "part" }, `${brief(other, 11)} пише, ${brief(name, 11)} відповідає`);
+            // дві сторони плати: рядки зверху, стовпці знизу. Рядок зі стовпцем з'єднує лише світлодіод, тож вони не замикають одне одного
+            let rows = "", columns = "";
+            PIECES.forEach((_, i) => {
+                const y = y0 + i * stepY - 23, x = x0 + i * stepX + drop;
+                rows += `M${(x0 - stepX / 2 - 18).toFixed(1)} ${y + 23}h4l12 -23H${(x0 + stepX * (size - 1)).toFixed(1)}`;
+                columns += `M${x.toFixed(1)} ${y0 + 14}V${y0 + stepY * (size - 1) + 26}l${(-drop).toFixed(1)} 16v8`;
+            });
+            svg(root, "path", { d: columns, class: "copper below" });
+            svg(root, "path", { d: rows, class: "copper" });
+            PIECES.forEach((piece, i) => {
+                const x = x0 - stepX / 2 - 18, y = y0 + i * stepY, cx = x0 + i * stepX, cy = y0 + stepY * (size - 1) + 52;
+                this.eyelet(root, x, y, 7, !i);
+                svg(root, "text", { x: (x - 13).toFixed(1), y: y + 5, "text-anchor": "end", class: "silk" }, piece);
+                this.eyelet(root, cx, cy, 7, !i);
+                svg(root, "text", { x: cx.toFixed(1), y: cy + 24, "text-anchor": "middle", class: "silk" }, stepX < 66 && piece === "голосове" ? "голос" : piece);
+            });
+
+            grids[who].forEach((line, i) => line.forEach((a, j) => {
+                const x = x0 + j * stepX, y = y0 + i * stepY, few = totals[who][i] < FEW_ANSWERS, power = few ? 0 : Math.sqrt(a.share), color = a.often ? GOLD : lamps[who];
+                const spot = svg(root, "g", { class: "lamp" });
+                if (power) [[1, 0.1], [0.72, 0.16], [0.45, 0.25]].forEach(([k, opacity]) => svg(spot, "circle", { cx: x.toFixed(1), cy: y, r: (r + k * 24 * power).toFixed(1), fill: color, opacity: (opacity * power).toFixed(3) }));
+                svg(spot, "path", { d: `M${x.toFixed(1)} ${y - 23}v10M${(x + 9).toFixed(1)} ${y + 9}L${(x + drop).toFixed(1)} ${y + 14}`, class: "lead" });
+                [[x, y - 23], [x + drop, y + 14]].forEach(([px, py]) => { svg(spot, "circle", { cx: px.toFixed(1), cy: py, r: 4.2, class: "tin" }); svg(spot, "circle", { cx: px.toFixed(1), cy: py, r: 1.5, class: "leg" }); });
+                // зріз на корпусі — катод, як у справжнього світлодіода
+                const body = `M${(x + 14.6).toFixed(1)} ${y + 3.4}A${r} ${r} 0 1 0 ${(x + 3.4).toFixed(1)} ${y + 14.6}Z`;
+                svg(spot, "path", { d: body, class: "lens" });
+                svg(spot, "path", { d: body, fill: color, opacity: few ? 0 : (0.12 + 0.88 * power).toFixed(3), class: "lit" });
+                svg(spot, "text", { x: x.toFixed(1), y: y + 5.5, "text-anchor": "middle", class: power > 0.42 ? "percent dark" : "percent" },
+                    few ? "" : a.count && a.share < 0.005 ? "<1" : String(Math.round(100 * a.share)));
+                if (a.often) svg(spot, "text", { x: (x - 17).toFixed(1), y: y + 23, "text-anchor": "middle", class: "times" }, `×${Math.round(a.share / a.usual)}`);
+                this.hover(spot, [`Прийшло: ${PIECES[i]}, відповідь: ${PIECES[j]}`, `${name}: ${show(a.count)} з ${show(totals[who][i])}${few ? ", замало для відсотка" : ` (${(100 * a.share).toFixed(1).replace(".", ",")}%)`}`,
+                    `Серед усіх відповідей: ${(100 * a.usual).toFixed(1).replace(".", ",")}%`]);
+            }));
+        });
+
+        const voice = authors.map((name, i) => ({ name, share: Math.round(100 * grids[i][1][1].share) }));
+        const known = totals.every(t => t[1] >= FEW_ANSWERS), [first, second] = voice[1].share > voice[0].share ? [voice[1], voice[0]] : voice;
+        this.head(root, 26, !known ? "Чим ви відповідаєте одне одному"
+            : `На голосове ${brief(first.name, 12)} відповідає голосовим у ${first.share}% випадків, ${brief(second.name, 12)} у ${second.share}%`);
+        svg(root, "text", { x: half, y: 50, "text-anchor": "middle" }, "Рядок: що прийшло, стовпець: чим відповіли, у %. Золоті: щонайменше вдвічі частіше, ніж зазвичай");
+    }
+
+    /** Отвір у платі з мідним обідком; перший вивід квадратний, як на справжніх платах. */
+    private eyelet(root: SVGElement, x: number, y: number, r: number, square = false) {
+        if (square) svg(root, "rect", { x: (x - r).toFixed(1), y: y - r, width: 2 * r, height: 2 * r, class: "gilt" });
+        else svg(root, "circle", { cx: x.toFixed(1), cy: y, r, class: "gilt" });
+        svg(root, "circle", { cx: x.toFixed(1), cy: y, r: r * 0.5, class: "drill" });
     }
 
     // ---------- Чек року ----------
