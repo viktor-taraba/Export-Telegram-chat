@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS } from "./stats";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -30,9 +30,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.51", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.52", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -333,7 +333,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
@@ -2258,6 +2258,118 @@ export class Visual implements IVisual {
     /** Чого бракує для відсотка передбачуваності. */
     private few({ total, days }: Habit): string {
         return total < HABIT_MESSAGES ? `повідомлень ${total}, треба ${HABIT_MESSAGES}` : `днів ${days}, треба ${HABIT_DAYS}`;
+    }
+
+    // ---------- Осцилограф ----------
+    private scope(parent: Element, _messages: Message[], authors: string[]) {
+        const { lives, tau, longer } = discharge(this.messages, authors, this.year), ready = tau.filter(t => !isNaN(t));
+        if (authors.length < 2) { html(parent, "div", "empty", "Для цього екрана потрібні двоє авторів."); return; }
+        if (!lives.some(l => l.length)) { html(parent, "div", "empty", "За цей рік розмов немає."); return; }
+        const [root, wide] = this.broad(parent, 500), show = (n: number) => n.toLocaleString("uk-UA");
+        // екран приладу: 10 поділок на 8; 100% і 0% стоять на лініях сітки
+        const left = 36, side = 206, cell = (wide - left - side - 24) / 10, right = left + 10 * cell, top0 = 76, row = 50, zero = top0 + 7 * row;
+        const minutes = [1, 2, 5, 10, 15, 20, 30, 60, 120].find(m => 600 * m >= 2.2 * Math.max(60, ...ready)) || 240;
+        const xOf = (seconds: number) => left + cell * seconds / 60 / minutes, yOf = (share: number) => zero - 6 * row * share, end = 600 * minutes;
+        const minute = (t: number) => t < 60 ? "до хвилини" : t < 3600 ? `${Math.round(t / 60)} хв` : length(60 * Math.round(t / 60));
+
+        svg(root, "rect", { x: 10, y: 62, width: wide - 20, height: 428, rx: 18, class: "device" });
+        svg(root, "rect", { x: left - 8, y: top0 - 8, width: 10 * cell + 16, height: 8 * row + 16, rx: 9, class: "bezel" });
+        let grid = "", marks = "";
+        for (let i = 0; i <= 10; i++) grid += `M${(left + i * cell).toFixed(1)} ${top0}v${8 * row}`;
+        for (let i = 0; i <= 8; i++) grid += `M${left} ${top0 + i * row}h${(10 * cell).toFixed(1)}`;
+        for (let i = 0; i <= 50; i++) marks += `M${(left + i * cell / 5).toFixed(1)} ${top0 + 4 * row - 3}v6`;
+        for (let i = 0; i <= 40; i++) marks += `M${(left + 5 * cell - 3).toFixed(1)} ${top0 + i * row / 5}h6`;
+        svg(root, "path", { d: grid, class: "graticule" });
+        svg(root, "path", { d: marks, class: "graticule marks" });
+
+        // крива: частка розмов, які через стільки часу після першого повідомлення ще тривають
+        const share = (who: number, seconds: number) => lives[who].filter(t => t > seconds).length / Math.max(1, lives[who].length);
+        [0, 1].forEach(who => {
+            if (!lives[who].length) return;
+            const [light, middle, deep] = SHORES[who], points: [number, number][] = [];
+            for (let k = 0; k <= 400; k++) points.push([xOf(end * k / 400), yOf(share(who, end * k / 400))]);
+            const line = "M" + points.map(p => p.map(v => v.toFixed(1)).join(" ")).join("L");
+            svg(root, "path", { d: `${line}V${zero}H${left}Z`, class: "slope", fill: this.fade(root, "scope" + who, yOf(1), zero, [[0, light, 0.6], [0.4, middle, 0.4], [1, deep, 0.12]]) });
+            this.streaks(root, points.filter((_, k) => k % 2 === 0), zero, 101 + 2 * who);
+            this.crest(root, line, middle);
+        });
+        [100, 50, 0].forEach(p => svg(root, "text", { x: left + 8, y: yOf(p / 100) + (p ? -7 : 19), class: "note" }, p + "%"));
+        [2, 4, 6, 8].forEach(k => svg(root, "text", { x: (left + k * cell).toFixed(1), y: zero + 19, "text-anchor": "middle", class: "note" }, minutes >= 60 ? `${k * minutes / 60} год` : `${k * minutes} хв`));
+        svg(root, "text", { x: left + 8, y: top0 + 8 * row - 9, class: "note" }, `1 поділка — ${minutes >= 60 ? minutes / 60 + " год" : minutes + " хв"} від першого повідомлення`);
+        this.circuit(root, right - 178, top0 + 26);
+
+        // курсори там, де лишається 37% розмов: за такий час і напруга на конденсаторі падає до 37%
+        const level = yOf(1 / Math.E);
+        svg(root, "line", { x1: left, x2: right, y1: level, y2: level, class: "cursor level" });
+        svg(root, "text", { x: right - 10, y: level - 9, "text-anchor": "end", class: "cursor-note" }, "лишилося 37% розмов");
+        const close = ready.length === 2 && Math.abs(xOf(tau[0]) - xOf(tau[1])) < 118;
+        tau.forEach((t, who) => {
+            if (isNaN(t)) return;
+            const x = xOf(t), y = zero - (close && who ? 62 : 30), at = Math.max(left + 58, x);
+            svg(root, "line", { x1: x.toFixed(1), x2: x.toFixed(1), y1: level, y2: zero, stroke: SHORES[who][1], class: "cursor" });
+            svg(root, "circle", { cx: x.toFixed(1), cy: level, r: 9, fill: SHORES[who][1], opacity: 0.35 });
+            svg(root, "circle", { cx: x.toFixed(1), cy: level, r: 4.5, fill: "#ffffff" });
+            svg(root, "rect", { x: (at - 54).toFixed(1), y, width: 108, height: 25, rx: 5, stroke: SHORES[who][1], class: "tag" });
+            svg(root, "text", { x: at.toFixed(1), y: y + 18, "text-anchor": "middle", style: `fill:${SHORES[who][1]}`, class: "tau" }, `τ = ${minute(t)}`);
+        });
+
+        const px = right + 20, pw = wide - 24 - px;
+        authors.forEach((name, who) => {
+            const y = 76 + who * 98, n = lives[who].length;
+            svg(root, "rect", { x: px, y, width: pw, height: 88, rx: 9, class: "readout" });
+            svg(root, "circle", { cx: px + 16, cy: y + 18, r: 5.5, fill: SHORES[who][1] });
+            svg(root, "text", { x: px + 28, y: y + 23, style: `fill:${SHORES[who][1]}` }, brief(`CH${who + 1} ${name}`, 17));
+            svg(root, "text", { x: px + 12, y: y + 55, class: "volt" }, isNaN(tau[who]) ? "—" : minute(tau[who]));
+            svg(root, "text", { x: px + 12, y: y + 77, class: "note" }, `${show(n)} ${plural(n, "розмова", "розмови", "розмов")}`);
+        });
+        [0, 1].forEach(k => {
+            const x = px + pw * (k ? 0.75 : 0.25);
+            this.knob(root, x, 312, 26, k ? 18 : 52);
+            svg(root, "text", { x, y: 358, "text-anchor": "middle", class: "note" }, k ? "час/под." : "В/под.");
+            this.bnc(root, x, 408, 23);
+            svg(root, "text", { x, y: 452, "text-anchor": "middle", style: `fill:${SHORES[k][1]}`, class: "note" }, `CH${k + 1}`);
+        });
+
+        const strips = 80;
+        for (let k = 0; k < strips; k++) {
+            const seconds = end * (k + 0.5) / strips;
+            this.hover(svg(root, "rect", { x: xOf(end * k / strips).toFixed(1), y: top0, width: (10 * cell / strips).toFixed(2), height: 7 * row, fill: "transparent", class: "column" }),
+                [`Через ${minute(Math.max(60, seconds))} після початку`, ...authors.map((name, who) => {
+                    const n = lives[who].filter(t => t > seconds).length;
+                    return `${name}: ще ${plural(n, "триває", "тривають", "тривають")} ${show(n)} з ${show(lives[who].length)} (${Math.round(100 * share(who, seconds))}%)`;
+                })]);
+        }
+        this.head(root, 26, ready.length < 2 ? "Скільки тримається розмова" : longer < 0 ? "Розмови тримаються однаково довго, хто б не почав"
+            : `Довше тримаються розмови, які починає ${brief(authors[longer])}`);
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, ready.length < 2 ? `Для порівняння треба щонайменше ${FEW_TALKS} розмов, які почав кожен`
+            : `За ${authors.map((name, i) => `${minute(tau[i])} (${brief(name, 12)})`).join(" і ")} стихають 63% розмов`);
+    }
+
+    /** Конденсатор, що розряджається через резистор: пояснює, звідки взялася літера τ. */
+    private circuit(root: SVGElement, x: number, y: number) {
+        svg(root, "path", { d: `M${x} ${y + 33}V${y}h122v18M${x} ${y + 41}V${y + 74}h122v-18M${x - 16} ${y + 33}h32M${x - 16} ${y + 41}h32M${x + 114} ${y + 18}h16v38h-16z`, class: "circuit" });
+        svg(root, "text", { x: x - 24, y: y + 43, "text-anchor": "end" }, "C");
+        svg(root, "text", { x: x + 138, y: y + 43 }, "R");
+        svg(root, "text", { x: x + 61, y: y + 43, "text-anchor": "middle", class: "cursor-note" }, "τ = RC");
+    }
+
+    private knob(root: SVGElement, x: number, y: number, r: number, turn: number) {
+        svg(root, "circle", { cx: x, cy: y, r, class: "knob" });
+        let teeth = "";
+        for (let i = 0; i < 24; i++) {
+            const [x1, y1] = polar(x, y, r - 4, i / 24), [x2, y2] = polar(x, y, r, i / 24);
+            teeth += `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        }
+        svg(root, "path", { d: teeth, class: "teeth" });
+        svg(root, "circle", { cx: x, cy: y, r: r * 0.62, class: "knob cap-top" });
+        const [x1, y1] = polar(x, y, r * 0.25, turn / 360), [x2, y2] = polar(x, y, r * 0.85, turn / 360);
+        svg(root, "line", { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), class: "knob-mark" });
+    }
+
+    /** Роз'єм для щупа. */
+    private bnc(root: SVGElement, x: number, y: number, r: number) {
+        [-1, 1].forEach(side => svg(root, "rect", { x: x + side * (r + 1) - 3.5, y: y - 4, width: 7, height: 8, rx: 2, class: "metal" }));
+        [[r, "metal"], [r * 0.7, "shell"], [r * 0.52, "insulator"], [r * 0.2, "pin"]].forEach(([radius, kind]) => svg(root, "circle", { cx: x, cy: y, r: radius, class: String(kind) }));
     }
 
     // ---------- Чек року ----------
