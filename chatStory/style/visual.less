@@ -81,6 +81,15 @@
     button:disabled { opacity: 0.4; cursor: default; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
     .controls select { margin-left: 0; }
+    input[type="date"] { color-scheme: dark; }          // світлий значок календаря на темному полі
+    .dates label { display: flex; align-items: center; gap: 6px; color: #aab8cc; }
+    // повзунок дат: місце з боків потрібне, щоб кружечок не вилазив за край
+    .slider { flex: 1 1 180px; min-width: 150px; max-width: 700px; padding: 0 13px; box-sizing: border-box; touch-action: none; user-select: none; cursor: pointer; }
+    .rail { position: relative; height: 34px; }
+    .rail::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: #2f4566; }
+    .fill { position: absolute; top: 14px; height: 6px; background: #f2d58a; }
+    .grip { position: absolute; top: 7px; width: 20px; height: 20px; margin-left: -10px; box-sizing: border-box; border-radius: 50%; background: #f2d58a; border: 3px solid #0f1c2e; box-shadow: 0 0 0 2px #f2d58a; }
+    .grip:focus-visible { outline: 3px solid #7fd0ff; outline-offset: 3px; }
     .pager { margin-left: auto; display: flex; gap: 8px; align-items: center; }
     .grid-holder { flex: 1; min-height: 0; overflow: auto; border: 1px solid #2f4566; border-radius: 10px; user-select: text; }
     table { width: 100%; border-collapse: collapse; color: #eef2f7; font-size: var(--reading, 20px); }
