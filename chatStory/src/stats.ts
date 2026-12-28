@@ -924,3 +924,21 @@ export function answers(messages: Message[], authors: string[], pauseHours = PAU
         });
     });
 }
+
+export interface Joint { day: number; count: number; live: boolean; bridge: boolean; }
+
+/**
+ * «Паяння»: стан кожного дня року, за який є дані. live — того дня був живий діалог, bridge — розмова (паузи до TALK_GAP)
+ * перейшла через північ у наступний день. messages — весь чат.
+ */
+export function joints(messages: Message[], year: number, known: Bounds, liveGap = LIVE_GAP): Joint[] {
+    const counts = new Map<number, number>(), { perDay } = liveDialogs(messages, liveGap, year), bridges = new Set<number>(), result: Joint[] = [];
+    messages.forEach(m => counts.set(m.day, (counts.get(m.day) || 0) + 1));
+    for (const run of series(messages, TALK_GAP)) {
+        if (isDialog(run)) for (let day = run[0].day; day < run[run.length - 1].day; day++) bridges.add(day);
+    }
+    const from = Date.UTC(year, 0, 1) / 86400000, to = Date.UTC(year + 1, 0, 1) / 86400000 - 1;
+    for (let day = Math.max(from, known[0]); day <= Math.min(to, known[1]); day++)
+        result.push({ day, count: counts.get(day) || 0, live: perDay.has(day), bridge: bridges.has(day) });
+    return result;
+}
