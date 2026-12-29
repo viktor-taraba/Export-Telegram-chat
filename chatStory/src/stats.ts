@@ -1398,3 +1398,123 @@ export function yearBoard(messages: Message[], authors: string[], known: Bounds,
     });
     return [...list, all];
 }
+// ---------- «Геологія чату» ----------
+export const ERA_MONTHS = 3, ERA_MOST = 8;          // епоха не коротша за три місяці; більше ніж вісім шарів не роздивитися
+export const ERA_MARKS = ["rate", "length", "voice", "photo", "sticker", "night", "morning", "reply"] as const;
+export type EraMark = typeof ERA_MARKS[number];
+export interface EraTag { mark: EraMark; high: boolean; value: number; rest: number; }          // value — в епосі, rest — в усі інші часи
+export interface Era {
+    from: number; to: number;                    // перший і останній день, обидва входять
+    counts: number[];                            // автори й, останньою, решта людей
+    tags: EraTag[];                              // чим відрізняється, найпомітніше перше
+    fossils: { emoji: string; count: number; rest: number }[];          // емодзі, яких в інші часи майже немає
+}
+interface Chunk { from: number; to: number; raw: number[]; z: number[]; }
+
+/** Зводить рису до спільної шкали. Звичайні коливання від місяця до місяця важать більше за весь розкид, тож стрибок однієї сталої риси теж помітний. */
+function leveled(own: number[]): number[] {
+    const n = own.length, mean = own.reduce((a, b) => a + b, 0) / n, whole = own.reduce((s, v) => s + (v - mean) ** 2, 0) / n;
+    const jumps = own.slice(1).map((v, i) => Math.abs(v - own[i])), calm = Math.min(whole, (median(jumps) / 0.954) ** 2);
+    const unit = Math.sqrt(0.4 * whole + 0.6 * calm);
+    return own.map(v => unit > 1e-9 ? (v - mean) / unit : 0);
+}
+
+/** Ділить послідовність на відрізки з якомога сталішими рисами. Кожна нова межа має зменшити розкид щонайменше на штраф, тож без змін межі немає. */
+export function segments(raw: number[][], shortest = ERA_MONTHS, most = ERA_MOST): [number, number][] {
+    const columns = raw.length ? raw[0].map((_, k) => leveled(raw.map(row => row[k]))) : [], list = raw.map((_, i) => columns.map(c => c[i]));
+    const n = list.length, width = n ? list[0].length : 0, penalty = 1.1 * width * Math.log(Math.max(2, n));
+    if (n < 2 * shortest) return n ? [[0, n]] : [];
+    const sums = [new Array<number>(width).fill(0)], squares = [0];
+    list.forEach((row, i) => { sums.push(row.map((v, k) => sums[i][k] + v)); squares.push(squares[i] + row.reduce((s, v) => s + v * v, 0)); });
+    const cost = (i: number, j: number) => squares[j] - squares[i] - sums[j].reduce((s, v, k) => s + (v - sums[i][k]) ** 2, 0) / (j - i);
+    // best[c][j] — найменший розкид перших j місяців, поділених на c відрізків
+    const best = [new Array<number>(n + 1).fill(Infinity)], cut: number[][] = [[]];
+    best[0][0] = 0;
+    for (let c = 1; c <= Math.min(most, Math.floor(n / shortest)); c++) {
+        best.push(new Array<number>(n + 1).fill(Infinity)); cut.push([]);
+        for (let j = c * shortest; j <= n; j++) for (let i = (c - 1) * shortest; i <= j - shortest; i++) {
+            const value = best[c - 1][i] + cost(i, j);
+            if (value < best[c][j]) { best[c][j] = value; cut[c][j] = i; }
+        }
+    }
+    let count = 1;
+    for (let c = 2; c < best.length; c++) if (best[c][n] + c * penalty < best[count][n] + count * penalty) count = c;
+    const result: [number, number][] = [];
+    for (let j = n, c = count; c; c--) { result.unshift([cut[c][j], j]); j = cut[c][j]; }
+    return result;
+}
+
+/**
+ * Епохи чату: відрізки, упродовж яких звички сталі. Для кожного місяця рахуємо вісім рис, зводимо їх до спільної шкали й шукаємо найкращий поділ.
+ * Місяць, у якому повідомлень мало, підтягнуто до середнього за весь чат, щоб випадковість не робила меж.
+ * null — у даних менше ніж шість місяців. messages — весь чат.
+ */
+export function geology(messages: Message[], authors: string[], known: Bounds, pauseHours = PAUSE_HOURS): Era[] | null {
+    const starts = [known[0]];
+    for (let d = new Date(known[0] * 86400000), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1; ; m++) {
+        const day = Date.UTC(y, m, 1) / 86400000;
+        if (day > known[1]) break;
+        starts.push(day);
+    }
+    // обрізані краї, коротші за десять днів, приєднуємо до сусіднього місяця
+    if (starts.length > 1 && starts[1] - starts[0] < 10) starts.splice(1, 1);
+    if (starts.length > 1 && known[1] - starts[starts.length - 1] + 1 < 10) starts.pop();
+    const n = starts.length;
+    if (n < 2 * ERA_MONTHS || !messages.length) return null;
+    const place = (day: number) => { let i = n - 1; while (starts[i] > day) i--; return i; };
+
+    const one = oncePerAlbum(messages), replies = allReplies(messages, authors, pauseHours), rows = ERA_MARKS.length;
+    const PULL = 20, sums = Array.from({ length: n }, () => new Array<number>(rows).fill(0)), sizes = Array.from({ length: n }, () => new Array<number>(rows).fill(0));
+    const add = (i: number, k: number, value: number) => { sums[i][k] += value; sizes[i][k]++; };
+    const morning = (m: Message) => m.seconds >= NIGHT_END && m.seconds < 12 * 3600;
+    const tests: [EraMark, (m: Message) => boolean][] = [["voice", m => m.type === "voice_message"], ["photo", m => m.type === "photo"], ["sticker", stickerOrGif], ["night", atNight], ["morning", morning]];
+    let month = -1, last = NaN;
+    one.forEach(m => {
+        if (m.day !== last) { month = place(m.day); last = m.day; }
+        const size = textLength(m);
+        if (size) add(month, 1, Math.log(size));
+        tests.forEach(([mark, fits]) => add(month, ERA_MARKS.indexOf(mark), fits(m) ? 1 : 0));
+    });
+    replies.forEach(([day, , gap]) => add(place(day), 7, Math.log(gap + 1)));
+    const perMonth = new Array<number>(n).fill(0);
+    messages.forEach(m => perMonth[place(m.day)]++);
+    const total = (list: number[][], k: number) => list.reduce((s, row) => s + row[k], 0);
+    const chunks = starts.map((from, i): Chunk => ({ from, to: i + 1 < n ? starts[i + 1] - 1 : known[1], raw: [], z: [] }));
+    ERA_MARKS.forEach((mark, k) => {
+        const middle = total(sums, k) / Math.max(1, total(sizes, k));
+        const own = chunks.map((c, i) => mark === "rate" ? Math.log((perMonth[i] + 1) / (c.to - c.from + 1)) : (sums[i][k] + PULL * middle) / (sizes[i][k] + PULL));
+        const mean = own.reduce((a, b) => a + b, 0) / n, spread = Math.sqrt(own.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
+        own.forEach((v, i) => chunks[i].raw.push(v));
+        own.forEach((v, i) => chunks[i].z.push(spread > 1e-9 ? (v - mean) / spread : 0));
+    });
+
+    // справжні значення: частки, медіани й темп самої епохи та всього іншого часу
+    const describe = (list: Message[], single: Message[], waits: number[], days: number): number[] => ERA_MARKS.map(mark => {
+        const test = tests.find(t => t[0] === mark);
+        return test ? shareOf(single, test[1]) : mark === "rate" ? list.length / days : mark === "length" ? middleOf(list.map(textLength).filter(v => v)) : middleOf(waits);
+    });
+    const spotted = messages.filter(m => m.sticker || /[^\u0000-\u04FF\u2010-\u2026]/.test(m.text)).flatMap(m => ownEmojis(m).map((emoji): [number, string] => [m.day, emoji])), everywhere = count(spotted, e => e[1]);
+    return segments(chunks.map(c => c.raw)).map(([i, j], _, all): Era => {
+        const from = chunks[i].from, to = chunks[j - 1].to, inside = (day: number) => day >= from && day <= to;
+        const own = messages.filter(m => inside(m.day)), counts = new Array<number>(authors.length + 1).fill(0);
+        own.forEach(m => { const who = authors.indexOf(m.author); counts[who < 0 ? authors.length : who]++; });
+        let tags: EraTag[] = [];
+        if (all.length > 1) {
+            const here = describe(own, one.filter(m => inside(m.day)), replies.filter(r => inside(r[0])).map(r => r[2]), to - from + 1);
+            const there = describe(messages.filter(m => !inside(m.day)), one.filter(m => !inside(m.day)), replies.filter(r => !inside(r[0])).map(r => r[2]), known[1] - known[0] + 1 - (to - from + 1));
+            const gap = ERA_MARKS.map((_mark, k) => chunks.slice(i, j).reduce((s, c) => s + c.z[k], 0) / (j - i));
+            // риса годиться, якщо відхилення місяців і справжні значення показують в один бік
+            const spare = (mark: EraMark) => ["rate", "length", "reply"].includes(mark) ? 0 : 0.01;
+            // помітність: наскільки незвичні місяці епохи й у скільки разів відрізняється саме значення
+            const weight = (t: EraTag, k: number) => Math.abs(gap[k]) * (0.5 + Math.min(1.5, Math.abs(Math.log((t.value + spare(t.mark)) / (t.rest + spare(t.mark))))));
+            tags = ERA_MARKS.map((mark, k): [number, EraTag, number] => [Math.abs(gap[k]), { mark, high: gap[k] > 0, value: here[k], rest: there[k] }, k])
+                .filter(([size, t]) => size > 0.4 && (t.high ? t.value > t.rest : t.value < t.rest)).sort((a, b) => weight(b[1], b[2]) - weight(a[1], a[2])).map(([, t]) => t);
+        }
+        const mine = count(spotted.filter(e => inside(e[0])), e => e[1]), others = messages.length - own.length;
+        const fossils = [...mine].map(([name, size]) => {
+            const rest = (everywhere.get(name) as number) - size;
+            return { emoji: name, count: size, rest, lift: (size / own.length) / ((rest + 1) / Math.max(1, others)) };
+        }).filter(f => all.length > 1 && f.count >= 5 && f.lift >= 3).sort((a, b) => b.lift * Math.sqrt(b.count) - a.lift * Math.sqrt(a.count) || b.count - a.count).slice(0, 3);
+        return { from, to, counts, tags, fossils: fossils.map(({ emoji: name, count: size, rest }) => ({ emoji: name, count: size, rest })) };
+    });
+}
