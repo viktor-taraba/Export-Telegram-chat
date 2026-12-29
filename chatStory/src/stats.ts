@@ -1209,3 +1209,23 @@ export function textLengths(messages: Message[], authors: string[]): Lengths[] {
         means: counts.map((n, who) => n >= FEW_TEXTS ? sum[hour][who] / n : NaN) }))
         .filter(own => own.total >= FEW_TEXTS).sort((a, b) => b.mean - a.mean);
 }
+
+// ---------- «JOIN емодзі» ----------
+export const FEW_EMOJI = 5;            // рідші за рік емодзі не показано
+export interface Shared { emoji: string; counts: number[]; total: number; }          // counts — за двома авторами
+
+/** Один емодзі для всіх кольорів шкіри й обох статей: 🤷🏻‍♀️ і 🤷‍♂️ — це 🤷, інакше той самий жест рахувався б як два різні. */
+const plainEmoji = (emoji: string): string => sameEmoji(emoji.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, "").replace(/\u200D[\u2640\u2642]\uFE0F?$/u, ""));
+
+/** Емодзі двох авторів із тексту й стікерів, без пересланих: скільки разів ужив кожен. Лише ті, що трапилися щонайменше least разів. */
+export function joined(messages: Message[], authors: string[], least = FEW_EMOJI): Shared[] {
+    const found = new Map<string, Shared>();
+    for (const m of between(messages, authors)) for (const raw of ownEmojis(m)) {
+        const emoji = plainEmoji(raw);
+        let use = found.get(emoji);
+        if (!use) found.set(emoji, use = { emoji, counts: authors.map(() => 0), total: 0 });
+        use.counts[authors.indexOf(m.author)]++;
+        use.total++;
+    }
+    return [...found.values()].filter(use => use.total >= least).sort((a, b) => b.total - a.total);
+}

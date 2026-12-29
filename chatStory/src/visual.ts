@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI } from "./stats";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.63", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.64", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -99,6 +99,7 @@ const SQL_PARTS = /--.*|N?'[^']*'|\[[^\]]*\]|[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]
 const SQL_WORDS = new Set("SELECT FROM JOIN FULL INNER LEFT RIGHT ON AND OR WHERE GROUP BY ORDER DESC AS WITH HAVING OVER CREATE TRIGGER AFTER INSERT IF LIKE IS NULL COLLATE BEGIN COMMIT".split(" "));
 const SQL_CALLS = new Set("COUNT AVG CAST YEAR LEN UPPER LOWER DATEPART DATEDIFF LEAD COALESCE IIF".split(" "));
 const FILES: [string, string][] = [["капслок", "хто пише великими"], ["дзеркальний_час", "о 11:11 і 22:22"], ["останнє_слово", "чим закінчуються розмови"], ["найдовші_тексти", "о котрій пишуть довше"]];
+const JOINS = ["FULL JOIN", "INNER JOIN", "LEFT JOIN", "RIGHT JOIN"];          // «JOIN емодзі»: кнопки
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -186,6 +187,7 @@ export class Visual implements IVisual {
     private who = -1;
     private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
     private query = 0;                             // «Консоль запитів»: номер у FILES
+    private join = 0;                              // «JOIN емодзі»: номер у JOINS
     private picked: Message | null = null;
     private pastDay = "";
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
@@ -363,7 +365,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -3264,6 +3266,100 @@ export class Visual implements IVisual {
         if (!answer.rows.length) svg(root, "text", { x: (left + right) / 2, y: 400, "text-anchor": "middle", class: "mono sql-cell" }, "0 рядків");
         svg(root, "text", { x: right - 130, y: 82, "text-anchor": "end", class: "note small" },
             answer.rest ? `Показано ${answer.rows.length} з ${(answer.rest + answer.rows.length).toLocaleString("uk-UA")}` : "");
+    }
+
+    // ---------- JOIN емодзі ----------
+    private venn(parent: Element, messages: Message[], authors: string[]) {
+        if (authors.length < 2) { html(parent, "div", "empty", "Для цього екрана потрібні двоє авторів."); return; }
+        const list = joined(messages, authors), show = (n: number) => n.toLocaleString("uk-UA");
+        if (!list.length) { html(parent, "div", "empty", `За цей рік немає емодзі, що трапилися щонайменше ${FEW_EMOJI} разів.`); return; }
+        const controls = html(parent, "div", "controls"), wrap = html(parent, "div", "snowwrap"), kind = this.join;
+        JOINS.forEach((name, i) => { html(controls, "button", i === kind ? "on" : "", name).onclick = () => { this.join = i; this.render(); }; });
+        const [root, wide] = this.broad(wrap, 500), side = 316, area = wide - side - 24, r = Math.min(198, area / 3.16), step = r * 1.14, cy = 266;
+        const cx = [12 + area / 2 - step / 2, 12 + area / 2 + step / 2], middle = 12 + area / 2;
+        const part = (use: Shared) => !use.counts[1] ? 0 : !use.counts[0] ? 1 : 2;          // 0 і 1 — лише в одного з авторів, 2 — в обох
+        const parts = [0, 1, 2].map(p => list.filter(use => part(use) === p)), names = authors.map(name => brief(name, 12));
+        const taken = [[0, 1, 2], [2], [0, 2], [1, 2]][kind];          // що входить у вибране з'єднання
+
+        this.head(root, 26, `Спільних емодзі ${show(parts[2].length)}, а ${show(parts[0].length + parts[1].length)} вживає лише хтось один`);
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, "Два набори емодзі, з'єднані як таблиці. Що частіше емодзі, то воно більше");
+
+        // кола й середина: вибране світиться, решта тьмяна
+        const z = r / 198, cross = Math.sqrt(r * r - step * step / 4), lens = `M${middle.toFixed(1)} ${(cy - cross).toFixed(1)}A${r} ${r} 0 0 1 ${middle.toFixed(1)} ${(cy + cross).toFixed(1)}A${r} ${r} 0 0 1 ${middle.toFixed(1)} ${(cy - cross).toFixed(1)}Z`;
+        const moon = (who: number) => `M${middle.toFixed(1)} ${(cy - cross).toFixed(1)}A${r} ${r} 0 1 ${who} ${middle.toFixed(1)} ${(cy + cross).toFixed(1)}A${r} ${r} 0 0 ${1 - who} ${middle.toFixed(1)} ${(cy - cross).toFixed(1)}Z`;
+        [moon(0), moon(1), lens].forEach((d, p) => svg(root, "path", { d, fill: ["#d9605a", "#3f8fe0", "#a98bd6"][p], opacity: taken.includes(p) ? 0.36 : 0.07, class: "venn-part" }));
+        [0, 1].forEach(who => svg(root, "circle", { cx: cx[who].toFixed(1), cy, r: r.toFixed(1), stroke: SHORES[who][1], class: "venn-ring" }));
+
+        // емодзі: найчастіші стають ближче до середини своєї частини, кожне на вільне місце. Розмір беремо найбільший, за якого вміщаються всі
+        const within = (who: number, x: number, y: number) => r - Math.hypot(x - cx[who], y - cy), grain = r / 28;          // відстань до кола зсередини, зовні від'ємна
+        const room = [0, 1, 2].map(p => {
+            const spots: [number, number, number, number][] = [];          // місце й відстані до обох меж своєї частини
+            for (let x = cx[0] - r; x < cx[1] + r; x += grain) for (let y = cy - r * (p === 2 ? 1 : 0.62); y < cy + r; y += grain) {
+                const own = within(p === 1 ? 1 : 0, x, y), other = p === 2 ? within(1, x, y) : -within(p ? 0 : 1, x, y);
+                if (own > 6 && other > 6) spots.push([x, y, own, other]);
+            }
+            return spots;
+        });
+        const arrange = (p: number, scale: number, spread: number, partly: boolean) => {
+            const own = parts[p];
+            const put: { use: Shared; x: number; y: number; d: number }[] = [];
+            for (const use of own) {
+                const d = (15 + 27 * Math.sqrt(use.total / list[0].total)) * scale * r / 198, half = d * 0.64;
+                const lean = p === 2 ? middle + 0.4 * r * (use.counts[1] - use.counts[0]) / use.total : cx[p] + (p ? 0.42 : -0.42) * r;
+                let best: [number, number] | null = null, least = Infinity;
+                for (const [x, y, a, b] of room[p]) {
+                    const far = (x - lean) ** 2 * 1.6 + (y - cy) ** 2;
+                    if (far >= least || a < half || b < half || put.some(o => (o.x - x) ** 2 + (o.y - y) ** 2 < ((o.d + d) * 0.6 * spread) ** 2)) continue;
+                    best = [x, y];
+                    least = far;
+                }
+                if (best) put.push({ use, x: best[0], y: best[1], d });
+                else if (!partly) return null;
+            }
+            return put;
+        };
+        // якщо місця вдосталь, емодзі ще й розсуваються
+        const fill = (scale: number, partly: boolean) => parts.map((_, p) => {
+            for (const spread of p === 2 ? [1.2, 1.1] : [2, 1.7, 1.4, 1.2]) {
+                const put = arrange(p, scale, spread, false);
+                if (put) return put;
+            }
+            return arrange(p, scale, 1, partly);
+        });
+        const scales = [1.8, 1.5, 1.25, 1.05, 0.9, 0.75];
+        let placed = fill(scales[0], false);
+        for (let i = 1; i < scales.length && placed.includes(null); i++) placed = fill(scales[i], i === scales.length - 1);
+        const hidden = placed.map((own, p) => parts[p].length - (own || []).length);
+        placed.forEach((own, p) => (own || []).forEach(({ use, x, y, d }) => {
+            svg(root, "text", { x: x.toFixed(1), y: (y + d * 0.35).toFixed(1), "text-anchor": "middle", class: "emoji", opacity: taken.includes(p) ? 1 : 0.22, style: `font-size: ${d.toFixed(1)}px` }, use.emoji);
+            this.hover(svg(root, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (d * 0.62).toFixed(1), fill: "transparent", class: "column" }),
+                [`${use.emoji} разів за рік: ${show(use.total)}`, ...authors.map((name, i) => `${name}: ${show(use.counts[i])}`), ["Лише " + names[0], "Лише " + names[1], "Уживають обоє"][p]]);
+        }));
+        [0, 1].forEach(who => svg(root, "text", { x: (cx[who] + (who ? 0.24 : -0.24) * r).toFixed(1), y: (cy - r * 0.74).toFixed(1), "text-anchor": "middle", style: `fill:${SHORES[who][1]}`, class: "venn-name" }, `лише ${names[who]}: ${show(parts[who].length)}`));
+        svg(root, "text", { x: middle.toFixed(1), y: Math.min(486, cy + cross + 30 * z + 22).toFixed(1), "text-anchor": "middle", class: "venn-name both" }, `обоє: ${show(parts[2].length)}`);
+        svg(root, "path", { d: `M${middle.toFixed(1)} ${(cy + cross - 12).toFixed(1)}V${(Math.min(486, cy + cross + 30 * z + 22) - 18).toFixed(1)}`, class: "venn-lead" });
+
+        // праворуч запит і перші рядки відповіді
+        const left = wide - side - 12, right = wide - 12, names2 = authors.map(name => `[${brief(name.replace(/[[\]]/g, ""), 14)}]`);
+        const sql = [...(kind ? [`SELECT ${kind === 3 ? "b" : "a"}.emoji,`] : ["SELECT COALESCE(a.emoji,", "                b.emoji),"]), "       a.разів, b.разів", `FROM   ${names2[0]} AS a`, `${JOINS[kind]} ${names2[1]} AS b`, "  ON   b.emoji = a.emoji;"];
+        svg(root, "rect", { x: left, y: 66, width: side, height: 142, rx: 8, class: "sql-editor" });
+        sql.forEach((line, i) => this.code(root, left + 14, 90 + i * 21, line));
+        const rows = list.filter(use => taken.includes(part(use))), first = 10;
+        svg(root, "rect", { x: left, y: 218, width: side, height: 270, rx: 8, class: "sql-panel" });
+        svg(root, "rect", { x: left, y: 218, width: side, height: 26, rx: 8, class: "sql-head" });
+        const columns = [right - 122, right - 22];
+        svg(root, "text", { x: left + 50, y: 236, "text-anchor": "middle", class: "mono sql-cap" }, "emoji");
+        authors.forEach((name, i) => svg(root, "text", { x: columns[i], y: 236, "text-anchor": "end", class: "mono sql-cap", style: `fill:${SHORES[i][1]}` }, brief(name, 10)));
+        // порівну спільних і своїх, щоб у таблиці було видно й NULL
+        const mixed = kind ? rows.slice(0, first) : [...parts[2].slice(0, first - Math.min(3, parts[0].length) - Math.min(3, parts[1].length)), ...parts[0].slice(0, 3), ...parts[1].slice(0, 3)].slice(0, first);
+        mixed.forEach((use, i) => {
+            const y = 264 + i * 22, line = svg(root, "g", { class: "sql-row", style: `animation-delay:${i * 60}ms` });
+            svg(line, "text", { x: left + 50, y, "text-anchor": "middle", class: "emoji", style: "font-size: 17px" }, use.emoji);
+            use.counts.forEach((n, who) => svg(line, "text", { x: columns[who], y, "text-anchor": "end", class: n ? "mono sql-cell" : "mono sql-cell null" }, n ? show(n) : "NULL"));
+        });
+        if (!mixed.length) svg(root, "text", { x: left + side / 2, y: 340, "text-anchor": "middle", class: "mono sql-cell" }, "0 рядків");
+        const spare = hidden.reduce((a, b) => a + b, 0);
+        if (spare) svg(root, "text", { x: 12, y: 488, class: "note small" }, `Не вмістилося найрідших: ${show(spare)}`);
     }
 
     // ---------- Чек року ----------
