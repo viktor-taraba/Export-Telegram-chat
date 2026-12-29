@@ -455,6 +455,12 @@
     .sql-row { animation: fetched 0.3s ease-out both; }
     @keyframes fetched { from { opacity: 0; transform: translateX(-10px); } }
     @media (prefers-reduced-motion: reduce) { .sql-row { animation: none; } }
+    .venn-part { pointer-events: none; }
+    .venn-ring { fill: none; stroke-width: 2; pointer-events: none; }
+    .venn-lead { stroke: #f2c66b; stroke-width: 1.3; opacity: 0.7; }
+    text.venn-name { font-size: 16px; font-weight: 600; }
+    text.venn-name.both { fill: #f2c66b; }
+    text.sql-cell.null { fill: #7288a5; }
     .memory { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 1000px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
     .bubble { background: #1b2c45; border-left: 4px solid #8c9bb0; border-radius: 10px; padding: 8px 14px; }
     .bubble .who { color: #aab8cc; font-size: 15px; margin-bottom: 2px; }
