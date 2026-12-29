@@ -1582,3 +1582,101 @@ export function drift(messages: Message[], authors: string[], known: Bounds, pau
     return { quarters, now, apart: reach > 1.5 && wobble < 0.5, before: summary(head), after: summary(tail),
         first: [head[0].from, head[ends - 1].to], last: [tail[0].from, tail[ends - 1].to] };
 }
+
+// ---------- «Гордість і упередження» ----------
+export const HOLD_FROM = 1, HOLD_TO = 24;          // годин: коротша пауза ще не мовчання; крива малюється до доби
+export const FEW_HOLDS = 20;           // менше таких мовчань — висновку про людину немає
+export const FEW_DAYS = 30;            // менше днів — перше враження не порівнюємо
+/** hours — скільки тривало мовчання; broke — чи озвалася знову та сама людина (інакше першою відповіла друга, і скільки ще мовчала б перша, невідомо). */
+export interface Hold { hours: number; broke: boolean; }
+/** curve — [година, частка мовчань, які на той час ще тривали б]; half — коли лишається половина (NaN, якщо до цього не дійшло). */
+export interface Restraint { holds: Hold[]; curve: [number, number][]; half: number; }
+
+/**
+ * Крива Каплана — Маєра. Мовчання, яке перервав співрозмовник, не викидаємо і не рахуємо як витриману гордість:
+ * воно лишається серед тих, що тривають, рівно доти, доки справді тривало.
+ */
+export function survival(holds: Hold[]): [number, number][] {
+    const list = [...holds].sort((a, b) => a.hours - b.hours), curve: [number, number][] = [[HOLD_FROM, 1]];
+    let left = list.length, share = 1;
+    for (let i = 0; i < list.length;) {
+        const hours = list[i].hours;
+        let broke = 0, gone = 0;
+        while (i < list.length && list[i].hours === hours) { broke += list[i].broke ? 1 : 0; gone++; i++; }
+        if (broke) curve.push([hours, share *= 1 - broke / left]);
+        left -= gone;
+    }
+    return curve;
+}
+
+/** Частка мовчань, які тривали б довше за hours. */
+export const lasting = (curve: [number, number][], hours: number): number => curve.reduce((share, [at, next]) => at <= hours ? next : share, 1);
+
+/** Логранговий тест для кривих survival: z ≥ 1,96 — a мовчить довше, ніж b, і це не випадковість (5%), z ≤ −1,96 — навпаки. */
+export function prouder(a: Hold[], b: Hold[]): number {
+    const all = [...a.map(h => ({ ...h, first: 1 })), ...b.map(h => ({ ...h, first: 0 }))].sort((x, y) => x.hours - y.hours);
+    let left = a.length, right = b.length, over = 0, variance = 0;
+    for (let i = 0; i < all.length;) {
+        const hours = all[i].hours, n = left + right;
+        let d = 0, own = 0, gone = 0, goneOwn = 0;
+        while (i < all.length && all[i].hours === hours) { const h = all[i++]; gone++; goneOwn += h.first; if (h.broke) { d++; own += h.first; } }
+        over += d * left / n - own;
+        if (n > 1) variance += d * (left / n) * (right / n) * (n - d) / (n - 1);
+        left -= goneOwn;
+        right -= gone - goneOwn;
+    }
+    return variance ? over / Math.sqrt(variance) : 0;
+}
+
+/**
+ * Гордість: останнє слово лишилося за людиною, і понад HOLD_FROM годин ніхто не пише. Скільки вона мовчить, перш ніж озватися знову?
+ * messages — весь чат, мовчання належить року, у якому почалося.
+ */
+export function restraint(messages: Message[], authors: string[], year?: number): Restraint[] {
+    const holds: Hold[][] = authors.map(() => []);
+    between(messages, authors).forEach((m, k, list) => {
+        const next = list[k + 1];
+        if (!next || !inYear(m.day, year)) return;
+        const hours = (absolute(next) - absolute(m)) / 3600;
+        if (hours > HOLD_FROM) holds[authors.indexOf(m.author)].push({ hours, broke: next.author === m.author });
+    });
+    return holds.map((own): Restraint => {
+        const curve = survival(own), half = curve.find(([, share]) => share <= 0.5 + 1e-9);
+        return { holds: own, curve, half: half ? half[0] : NaN };
+    });
+}
+
+/** first — повідомлень за першу годину дня, rest — за решту дня; hint і fact: 0 — тихо, 1 — звичайно, 2 — жваво. */
+export interface Impression { day: number; first: number; rest: number; hint: number; fact: number; wrong: number; }
+
+/**
+ * Упередження: чи можна за першою годиною дня вгадати решту. День іде від 05:00 до 05:00, перша година — від першого повідомлення.
+ * Дні року впорядковано й поділено на три частини: третина найтихіших, звичайні, третина найжвавіших; однакові дні завжди в одній частині.
+ * wrong — наскільки помилилося перше враження, від −1 (обіцяло жвавий день, вийшов найтихіший) до 1. chance — скільки збігів було б навмання.
+ * messages — весь чат, рахуються всі учасники. Останній день даних не береться: він ще не скінчився.
+ */
+export function impressions(messages: Message[], year: number): { days: Impression[]; flow: number[][]; right: number; chance: number } {
+    const START = 5 * 3600, list: { day: number; from: number; first: number; rest: number }[] = [];
+    for (const m of messages) {
+        const at = absolute(m), day = Math.floor((at - START) / 86400);
+        let last = list[list.length - 1];
+        if (!last || last.day !== day) list.push(last = { day, from: at, first: 0, rest: 0 });
+        if (at < last.from + 3600) last.first++; else last.rest++;
+    }
+    list.pop();
+    const own = list.filter(d => yearOf(d.day) === year), places = (values: number[]) => {
+        const sorted = [...values].sort((a, b) => a - b), at = new Map<number, number>();
+        for (let i = 0; i < sorted.length;) {
+            let j = i;
+            while (j + 1 < sorted.length && sorted[j + 1] === sorted[i]) j++;
+            at.set(sorted[i], ((i + j) / 2 + 0.5) / sorted.length);
+            i = j + 1;
+        }
+        return values.map(v => at.get(v) as number);
+    };
+    const hints = places(own.map(d => d.first)), facts = places(own.map(d => d.rest)), third = (place: number) => Math.min(2, Math.floor(place * 3 + 1e-9));
+    const result = own.map((d, i): Impression => ({ day: d.day, first: d.first, rest: d.rest, hint: third(hints[i]), fact: third(facts[i]), wrong: facts[i] - hints[i] }));
+    const flow = [0, 1, 2].map(hint => [0, 1, 2].map(fact => result.filter(d => d.hint === hint && d.fact === fact).length)), n = Math.max(1, result.length);
+    const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+    return { days: result, flow, right: sum([0, 1, 2].map(i => flow[i][i])) / n, chance: sum([0, 1, 2].map(i => sum(flow[i]) / n * sum(flow.map(line => line[i])) / n)) };
+}
