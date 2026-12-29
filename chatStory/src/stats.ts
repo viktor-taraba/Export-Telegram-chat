@@ -1758,3 +1758,59 @@ export function programme(list: Dance[]): { kind: number; share: number; count: 
         return { kind, share: share[kind], count: own.length };
     });
 }
+
+// ---------- «Повня» ----------
+export const DUSK = 18 * 3600;         // ніч на екрані «Повня» — від 18:00 до 05:00, вона належить дню, у якому почалася
+export const MOON_MONTH = 29.530588853;
+export const MOON_NIGHTS = 90;         // менше ночей у даних — висновку немає
+export const MOON_SHIFTS = Array.from({ length: 24 }, (_, i) => i + 3);         // на стільки ночей зсуваємо повню, щоб перевірити, чи різниця не випадкова
+
+/** Фаза Місяця на північ після дня day (UTC): 0 — новий, 0,5 — повня. Ряд Міуса, похибка до години-двох. */
+export function moonPhase(day: number): number {
+    const t = (day + 1 + 2440587.5 - 2451545) / 36525, sin = (degrees: number) => Math.sin(degrees * Math.PI / 180);
+    const d = 297.8501921 + 445267.1114034 * t, sun = 357.5291092 + 35999.0502909 * t, moon = 134.9633964 + 477198.8675055 * t;
+    const angle = d + 6.289 * sin(moon) - 2.1 * sin(sun) + 1.274 * sin(2 * d - moon) + 0.658 * sin(2 * d) + 0.214 * sin(2 * moon) + 0.11 * sin(d);
+    return (angle / 360 % 1 + 1) % 1;
+}
+
+/** offset — скільки ночей від найближчої повні: -1, 0 і 1 — сама повня; counts — автори й, останньою, решта людей. */
+export interface MoonNight { day: number; offset: number; counts: number[]; total: number; }
+export interface FullMoon { day: number; nights: MoonNight[]; mean: number; }
+export interface Tide { nights: MoonNight[]; full: number; usual: number; stronger: number; shifts: number[]; moons: FullMoon[]; }
+
+/**
+ * Чи пишуть у повню інакше. Повня — три ночі: найближча до повного місяця й по одній до та після.
+ * Беруться ночі вибраного року, після яких у даних є ще хоча б день: інакше ніч могла б бути неповною.
+ * shifts — різниця (повня мінус решта) для несправжніх повень, зсунутих на MOON_SHIFTS ночей; stronger — скільки з них не менші за справжню.
+ * messages — весь чат.
+ */
+export function moonTide(messages: Message[], authors: string[], year: number, known: Bounds): Tide {
+    const start = Date.UTC(year, 0, 1) / 86400000, end = Date.UTC(year, 11, 31) / 86400000;
+    const away = (day: number) => Math.abs(moonPhase(day) - 0.5), peaks: number[] = [];
+    for (let day = start - 32; day <= end + 32; day++) if (away(day) < 0.1 && away(day) <= away(day - 1) && away(day) < away(day + 1)) peaks.push(day);
+    const list: MoonNight[] = [], place = new Map<number, MoonNight>();
+    for (let day = start; day <= end; day++) {
+        if (!covered(day, known) || !covered(day + 1, known)) continue;
+        const near = peaks.reduce((a, b) => Math.abs(b - day) < Math.abs(a - day) ? b : a);
+        const night = { day, offset: day - near, counts: new Array<number>(authors.length + 1).fill(0), total: 0 };
+        list.push(night);
+        place.set(day, night);
+    }
+    for (const m of messages) {
+        if (m.seconds >= NIGHT_END && m.seconds < DUSK) continue;
+        const night = place.get(m.seconds < NIGHT_END ? m.day - 1 : m.day);
+        if (!night) continue;
+        const who = authors.indexOf(m.author);
+        night.counts[who < 0 ? authors.length : who]++;
+        night.total++;
+    }
+    const mean = (own: MoonNight[]) => own.length ? own.reduce((sum, n) => sum + n.total, 0) / own.length : 0;
+    const means = (shift: number): [number, number] => {
+        const lit = (k: number) => Math.abs(list[(k + shift) % list.length].offset) <= 1;
+        return [mean(list.filter((_, k) => lit(k))), mean(list.filter((_, k) => !lit(k)))];
+    };
+    const [full, usual] = means(0), shifts = list.length >= MOON_NIGHTS ? MOON_SHIFTS.map(s => { const [a, b] = means(s); return a - b; }) : [];
+    const moons = peaks.map(day => ({ day, nights: list.filter(n => n.day - n.offset === day && Math.abs(n.offset) <= 1), mean: 0 })).filter(m => m.nights.length && inYear(m.day, year));
+    moons.forEach(m => { m.mean = mean(m.nights); });
+    return { nights: list, full, usual, shifts, stronger: shifts.filter(d => Math.abs(d) >= Math.abs(full - usual) - 1e-9).length, moons };
+}
