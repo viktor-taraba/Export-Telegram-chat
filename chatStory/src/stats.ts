@@ -1046,3 +1046,31 @@ export function danceWeeks(messages: Message[], year: number, [firstKnown, lastK
     }
     return result;
 }
+
+// ---------- «Недослухані голосові» ----------
+export const TOP_SPEED = 2;            // найбільша швидкість, на якій слухають голосові
+export const FEW_VOICES = 20;          // менше голосових із відповіддю — відсотків немає
+/** who — хто слухав і відповів; wait — скільки секунд було на прослуховування; level: 0 — не дослухано, 1 — встигнути можна лише прискоривши, 2 — часу вистачало. */
+export interface Heard { who: number; voice: Message; reply: Message; wait: number; level: 0 | 1 | 2; }
+
+/**
+ * Чи вистачало часу дослухати голосове, перш ніж відповісти. Береться голосове одного автора, після якого одразу пише другий,
+ * якщо пауза не довша за pauseHours. Коли відповідь теж голосова або кружечок, її тривалість віднято: увесь цей час її записували.
+ * Якщо запис почався ще до того, як прийшло голосове, це не відповідь на нього, і пара не рахується.
+ * messages — весь чат, пара належить року голосового.
+ */
+export function heard(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Heard[] {
+    const result: Heard[] = [], list = between(messages, authors);
+    list.forEach((voice, k) => {
+        const reply = list[k + 1];
+        if (voice.type !== "voice_message" || !(voice.duration > 0) || !inYear(voice.day, year) || !reply || reply.author === voice.author) return;
+        const gap = absolute(reply) - absolute(voice), recorded = !reply.forwarded && (reply.type === "voice_message" || reply.type === "video_message");
+        const wait = gap - (recorded && reply.duration > 0 ? reply.duration : 0);
+        if (gap > pauseHours * 3600 || wait < 0) return;
+        result.push({ who: authors.indexOf(reply.author), voice, reply, wait, level: listened(voice.duration, wait) });
+    });
+    return result;
+}
+
+/** 0 — не дослухати навіть на швидкості TOP_SPEED, 1 — лише прискоривши, 2 — часу вистачало. */
+export const listened = (duration: number, wait: number): 0 | 1 | 2 => wait < duration / TOP_SPEED ? 0 : wait < duration ? 1 : 2;
