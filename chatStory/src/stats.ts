@@ -1305,3 +1305,96 @@ export function reactions(messages: Message[], authors: string[], pauseHours = P
     const order = (r: Reaction) => { const known = r.faster.filter(v => !isNaN(v)).map(Math.log); return known.reduce((a, b) => a + b, 0) / known.length; };
     return { list: list.filter(r => r.faster.some(v => !isNaN(v))).sort((a, b) => order(b) - order(a)), usual };
 }
+// ---------- «Табло років» ----------
+export const YEAR_FEW = 100, YEAR_DAYS = 14;          // з меншої кількості повідомлень або днів прикмету року не визначаємо
+export const YEAR_MARKS = ["rate", "length", "voice", "photo", "sticker", "night", "reply"] as const;
+export type YearMark = typeof YEAR_MARKS[number];
+/** score — ln від того, у скільки разів рік відрізняється від решти років разом; value і rest — самі значення. */
+export interface YearTag { mark: YearMark; high: boolean; score: number; value: number; rest: number; }
+export interface YearRow {
+    year: number;           // 0 — усі роки разом
+    total: number;
+    days: number;           // днів року в межах даних
+    voice: number;          // секунд голосових
+    reply: number;          // медіана часу відповіді в секундах, NaN — відповідей немає
+    nights: number;         // частка ночей, коли хтось писав між 00:00 і 05:00
+    marks: Record<YearMark, number>;
+    tag: YearTag | null;    // null — рік ні в чому не перший
+    enough: boolean;
+}
+
+/** Альбом (фото однієї людини тієї самої секунди) — одне повідомлення. */
+function oncePerAlbum(messages: Message[]): Message[] {
+    const seen = new Set<string>();
+    return messages.filter(m => {
+        if (m.type !== "photo") return true;
+        const key = `${absolute(m)} ${m.author}`;
+        return seen.has(key) ? false : !!seen.add(key);
+    });
+}
+
+/** Час кожної відповіді одного з authors іншому: [день, хто відповів, секунди]. Пауза понад pauseHours — уже нова розмова. */
+function allReplies(messages: Message[], authors: string[], pauseHours: number): [number, number, number][] {
+    const list = between(messages, authors), result: [number, number, number][] = [];
+    list.forEach((m, k) => {
+        const before = list[k - 1];
+        if (!before || before.author === m.author) return;
+        const gap = absolute(m) - absolute(before);
+        if (gap <= pauseHours * 3600) result.push([m.day, authors.indexOf(m.author), gap]);
+    });
+    return result;
+}
+
+const shareOf = (messages: Message[], fits: (m: Message) => boolean): number =>
+    messages.length ? messages.filter(fits).length / messages.length : 0;
+const atNight = (m: Message): boolean => m.seconds >= 22 * 3600 || m.seconds < NIGHT_END;
+const stickerOrGif = (m: Message): boolean => m.type === "sticker" || m.type === "animation";
+/** Медіана довгого списку: числовий масив сортується в рази швидше за звичайний. */
+function middleOf(values: number[]): number {
+    const sorted = Float64Array.from(values).sort(), half = sorted.length >> 1;
+    return !sorted.length ? NaN : sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+}
+
+const measured = new WeakMap<Message, number>();
+/** Скільки знаків у власному тексті, без посилань; 0 — тексту немає. Екрани про весь чат питають про те саме повідомлення багато разів, тому відповідь пам'ятаємо. */
+function textLength(m: Message): number {
+    if (m.type !== "text" || m.forwarded) return 0;
+    let size = measured.get(m);
+    if (size === undefined) measured.set(m, size = [.../[./@]/.test(m.text) ? withoutLinks(m.text) : m.text.replace(/\s+/g, " ").trim()].length);
+    return size;
+}
+
+/**
+ * Усі роки чату поруч, останнім рядком — разом. Прикмета року — те, у чому він перший або останній серед років і найбільше
+ * відрізняється від решти років разом. До часток додано по одному відсотку, щоб рідкісний вид не вигравав через дрібницю.
+ */
+export function yearBoard(messages: Message[], authors: string[], known: Bounds, pauseHours = PAUSE_HOURS): YearRow[] {
+    const replies = allReplies(messages, authors, pauseHours), years = [...new Set(messages.map(m => yearOf(m.day)))].sort((a, b) => a - b);
+    const row = (year: number, own: Message[], waits: number[], days: number): YearRow => {
+        const one = oncePerAlbum(own), long = own.map(textLength).filter(n => n), late = new Set(own.filter(m => m.seconds < NIGHT_END).map(m => m.day));
+        const reply = middleOf(waits);
+        return { year, total: own.length, days, reply, nights: late.size / days, tag: null, enough: own.length >= YEAR_FEW && days >= YEAR_DAYS,
+            voice: own.reduce((sum, m) => sum + (m.type === "voice_message" && m.duration > 0 ? m.duration : 0), 0),
+            marks: { rate: own.length / days, length: middleOf(long), reply, voice: shareOf(one, m => m.type === "voice_message"),
+                photo: shareOf(one, m => m.type === "photo"), sticker: shareOf(one, stickerOrGif), night: shareOf(own, atNight) } };
+    };
+    const span = (year: number) => Math.min(known[1], Date.UTC(year, 11, 31) / 86400000) - Math.max(known[0], Date.UTC(year, 0, 1) / 86400000) + 1;
+    const perYear = new Map<number, Message[]>(years.map(year => [year, []])), waits = new Map<number, number[]>(years.map(year => [year, []]));
+    messages.forEach(m => (perYear.get(yearOf(m.day)) as Message[]).push(m));
+    replies.forEach(([day, , gap]) => (waits.get(yearOf(day)) as number[]).push(gap));
+    const list = years.map(year => row(year, perYear.get(year) as Message[], waits.get(year) as number[], span(year)));
+    const all = row(0, messages, replies.map(r => r[2]), known[1] - known[0] + 1), able = list.filter(r => r.enough);
+    if (able.length > 1) able.forEach(own => {
+        const others = able.filter(r => r !== own), rest = row(0, others.flatMap(r => perYear.get(r.year) as Message[]),
+            others.flatMap(r => waits.get(r.year) as number[]), others.reduce((sum, r) => sum + r.days, 0));
+        YEAR_MARKS.forEach(mark => {
+            const value = own.marks[mark], calm = rest.marks[mark], spare = ["rate", "length", "reply"].includes(mark) ? 0 : 0.01;
+            const ratio = Math.log((value + spare) / (calm + spare)), high = ratio > 0;
+            const first = others.every(r => high ? r.marks[mark] < value : r.marks[mark] > value);
+            // «рік без фото» — не прикмета, а от найтихіший рік чи короткі фрази — так
+            if (!first || !isFinite(ratio) || (!high && spare) || Math.abs(ratio) < 0.1) return;
+            if (!own.tag || Math.abs(ratio) > own.tag.score) own.tag = { mark, high, score: Math.abs(ratio), value, rest: calm };
+        });
+    });
+    return [...list, all];
+}

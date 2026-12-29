@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark } from "./stats";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.66", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.67", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -109,6 +109,14 @@ const TRIGGER_NAMES: Record<TriggerKind, [string, string, string]> = {
     series: [`COUNT(*) >= ${SERIES} -- поспіль`, "три поспіль і більше", "кілька повідомлень поспіль"]
 };
 const EVIDENT = 1.1;          // «Тригери»: менша різниця зі звичайним часом у заголовок не потрапляє
+const WHOLE = ["Табло років"];          // екрани про весь чат: року на них не вибирають
+const BOARD_HEADS = ["Рік", "Повідомлень", "На день", "Голосом", "Відповідь", "Ночі", "Чим вирізняється"];
+/** «Табло років»: прикмета, коли показник найбільший і коли найменший, та сам показник у підказці. */
+const YEAR_TAGS: Record<YearMark, [string, string, string]> = {
+    rate: ["найжвавіший", "найтихіший", "повідомлень на день"], length: ["довгі тексти", "короткі фрази", "звичайний текст"],
+    voice: ["рік голосових", "", "голосових"], photo: ["рік фото", "", "фото"], sticker: ["рік стікерів", "", "стікерів і GIF"],
+    night: ["совиний рік", "", "після 22:00 і до 05:00"], reply: ["без поспіху", "блискавичний", "звичайна відповідь"]
+};
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -334,7 +342,8 @@ export class Visual implements IVisual {
         this.years = years;
         const authors = this.authors = mainAuthors(this.messages);
         if (this.swap) authors.reverse();          // колір і місце на всіх екранах залежать від порядку авторів
-        const messages = this.messages.filter(m => yearOf(m.day) === this.year);
+        const whole = WHOLE.includes(SCREENS[this.screen]);
+        const messages = whole ? this.messages : this.messages.filter(m => yearOf(m.day) === this.year);
 
         const bar = html(this.root, "div", "bar");
         SCREENS.forEach((name, i) => {
@@ -351,7 +360,8 @@ export class Visual implements IVisual {
         });
 
         const legend = html(this.root, "div", "legend");
-        if (about) { yearRow.remove(); legend.remove(); }
+        if (about || whole) yearRow.remove();
+        if (about) legend.remove();
         authors.forEach((a, i) => {
             const item = html(legend, "span");
             html(item, "i").style.background = this.tints()[i];
@@ -365,7 +375,7 @@ export class Visual implements IVisual {
         if (["Ялинка", "Гірлянда емодзі", "Зимові гори"].includes(SCREENS[this.screen])) extra(EVEN, "порівну");
         if (["Зоряне небо", "Салют року", "Гірлянда емодзі"].includes(SCREENS[this.screen]) && messages.some(m => !authors.includes(m.author))) extra(OTHERS, "інші");
         if (SCREENS[this.screen] === "Метеорний дощ" && messages.some(m => isVoice(m) && !authors.includes(m.author))) extra(OTHERS, "інші");
-        html(legend, "span", "total", `Повідомлень: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
+        html(legend, "span", "total", `${whole ? "Повідомлень за всі роки" : "Повідомлень"}: ${messages.length}` + (this.loading ? " (дані ще завантажуються)" : ""));
 
         if (this.cut) html(this.root, "div", "warning",
             `Показано перші ${this.rows.toLocaleString("uk-UA")} ${plural(this.rows, "рядок", "рядки", "рядків")}, Power BI зупинив завантаження`);
@@ -374,7 +384,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -3496,6 +3506,66 @@ export class Visual implements IVisual {
                 : `${wait(r.medians[who])}, зазвичай ${wait(usual[who])}`)), `Відповідей: ${r.counts.map(show).join(" і ")}`]);
         });
         svg(root, "line", { x1: axis, x2: axis, y1: 96, y2: (top0 + step * list.length).toFixed(1), class: "trigger-axis" });
+    }
+
+    // ---------- Табло років ----------
+    private flights(parent: Element, messages: Message[], authors: string[]) {
+        const rows = yearBoard(messages, authors, this.bounds, this.settings.pauseHours), years = rows.slice(0, -1);
+        const show = (n: number) => Math.round(n).toLocaleString("uk-UA").replace(/\s/g, " ");
+        const hoursOf = (s: number) => s / 3600 < 9.95 ? (s / 3600).toFixed(1).replace(".", ",") : show(s / 3600);
+        const perDay = (r: YearRow) => r.total / r.days < 9.95 ? (r.total / r.days).toFixed(1).replace(".", ",") : show(r.total / r.days);
+        const reply = (s: number) => isNaN(s) ? "–" : `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+        const tagOf = (r: YearRow) => !r.enough ? "замало даних" : r.tag ? YEAR_TAGS[r.tag.mark][r.tag.high ? 0 : 1] : years.length > 1 ? "золота середина" : "перший рік";
+        const term = (days: number) => {
+            const whole = Math.floor(days / 365.25), rest = Math.floor(days / 30.44 - 12 * whole);
+            return [whole ? `${whole} ${plural(whole, "рік", "роки", "років")}` : "", rest || !whole ? `${rest} міс.` : ""].filter(t => t).join(" ");
+        };
+        const cells = rows.map(r => [r.year ? String(r.year) : "Усі", show(r.total), perDay(r), hoursOf(r.voice), reply(r.reply), show(100 * r.nights), r.year ? tagOf(r) : term(r.days)]);
+        const sizes = BOARD_HEADS.map((_, c) => Math.max(c < 3 ? 3 : 2, ...cells.map(row => [...row[c]].length)));
+
+        const [root, wide] = this.broad(parent, 500), top0 = 66, bottom = 442, flaps = sizes.reduce((a, b) => a + b, 0), gap = wide > 1000 ? 20 : 13;
+        const line = Math.min(50, (bottom - top0 - 42) / rows.length), tall = Math.min(38, line - 5), cell = Math.min(tall * 0.76, (wide - 56 - gap * 6) / flaps);
+        const width = flaps * cell + 6 * gap, left = (wide - width) / 2, font = Math.min(cell * 1.02, tall * 0.72);
+        const starts = sizes.map((_, c) => left + sizes.slice(0, c).reduce((a, b) => a + b, 0) * cell + c * gap);
+        this.head(root, 26, years.length > 1 ? `${years.length} ${plural(years.length, "рік", "роки", "років")} на одному табло` : "Поки що на табло один рік");
+        svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, "Останній стовпчик візуал визначає сам: чим цей рік найбільше відрізняється від решти");
+        svg(root, "rect", { x: (left - 16).toFixed(1), y: top0, width: (width + 32).toFixed(1), height: 34 + line * rows.length + 12, rx: 12, class: "departures" });
+        BOARD_HEADS.forEach((name, c) => svg(root, "text", { x: (starts[c] + 1).toFixed(1), y: top0 + 23, class: "gate" }, name));
+
+        // найбільше в стовпчику, а для відповіді — найменше; порівнювати є сенс лише роки, за які досить даних
+        const able = years.filter(r => r.enough), values: ((r: YearRow) => number)[] = [r => r.total, r => r.total / r.days, r => r.voice, r => -r.reply, r => r.nights];
+        const best = values.map(value => able.length > 1 ? Math.max(...able.map(value).filter(v => !isNaN(v))) : NaN);
+        const about = (r: YearRow): string[] => {
+            if (!r.tag) return [];
+            const { mark, high, value, rest } = r.tag, percent = (v: number) => (100 * v).toFixed(100 * v < 9.95 ? 1 : 0).replace(".", ",") + "%";
+            const say = (v: number) => mark === "rate" ? show(v) : mark === "length" ? `${show(v)} зн.` : mark === "reply" ? length(v) : percent(v);
+            return [`${tagOf(r)[0].toUpperCase()}${tagOf(r).slice(1)}: ${YEAR_TAGS[mark][2]} ${say(value)}, в інші роки ${say(rest)}`, high ? "Більше, ніж будь-якого іншого року" : "Менше, ніж будь-якого іншого року"];
+        };
+        rows.forEach((r, i) => {
+            const y = top0 + 34 + i * line + (r.year ? 0 : 6);
+            if (!r.year) svg(root, "line", { x1: left.toFixed(1), x2: (left + width).toFixed(1), y1: (y - 5.5).toFixed(1), y2: (y - 5.5).toFixed(1), class: "tarmac" });
+            cells[i].forEach((text, c) => {
+                const word = c === 6 || (c === 0 && !r.year), letters = [...(word ? text.toUpperCase() : text)], shift = word ? 0 : sizes[c] - letters.length;
+                for (let k = 0; k < sizes[c]; k++) {
+                    const x = starts[c] + k * cell, letter = letters[k - shift] ?? " ";
+                    svg(root, "rect", { x: (x + 0.8).toFixed(1), y: y.toFixed(1), width: (cell - 1.6).toFixed(1), height: tall.toFixed(1), rx: 3, class: "flap" });
+                    if (letter.trim()) svg(root, "text", { x: (x + cell / 2).toFixed(1), y: (y + tall / 2 + font * 0.36).toFixed(1), "text-anchor": "middle",
+                        class: `flip${c === 6 ? " gold" : ""}${r.year ? "" : " sum"}`, style: `font-size:${font.toFixed(1)}px;--wait:${(0.05 * i + 0.012 * (starts[c] - left) / cell + 0.012 * k).toFixed(2)}s` }, letter);
+                }
+                svg(root, "path", { d: `M${starts[c].toFixed(1)} ${(y + tall / 2).toFixed(1)}h${(sizes[c] * cell).toFixed(1)}`, class: "hinge" });
+                if (c && c < 6 && r.enough && r.year && values[c - 1](r) === best[c - 1] && (c !== 3 || r.voice))
+                    svg(root, "rect", { x: (starts[c] - 2.5).toFixed(1), y: (y - 2.5).toFixed(1), width: (sizes[c] * cell + 5).toFixed(1), height: (tall + 5).toFixed(1), rx: 5, class: "winner" });
+            });
+            const [begin, size] = yearSpan(r.year || 2000), part = r.year && r.days < size;
+            this.hover(svg(root, "rect", { x: left.toFixed(1), y: (y - 2).toFixed(1), width: width.toFixed(1), height: (tall + 4).toFixed(1), fill: "transparent", class: "column" }), [
+                r.year ? `${r.year} рік` : `Усі роки, ${date(this.bounds[0])} – ${date(this.bounds[1])}`,
+                ...(part ? [`Дані є за ${r.days} ${plural(r.days, "день", "дні", "днів")}: ${dayOf(Math.max(begin, this.bounds[0]))} – ${dayOf(Math.min(begin + size - 1, this.bounds[1]))}`] : []),
+                `Повідомлень: ${show(r.total)}, на день ${perDay(r)}`, `Голосових: ${length(r.voice)}`,
+                ...(isNaN(r.reply) ? [] : [`Звичайна відповідь: ${length(r.reply)}`]), `Писали після півночі: ${show(100 * r.nights)} зі 100 ночей`, ...about(r)]);
+        });
+        const partial = years.filter(r => r.days < yearSpan(r.year)[1]).map(r => r.year);
+        this.notes(root, 468, ["Голосом — годин. Відповідь — хвилини й секунди, медіана. Ночі — у скільки зі 100 писали після півночі.",
+            [able.length > 1 ? "Зелена рамка — рекорд стовпчика." : "", partial.length ? `Неповні роки: ${partial.join(", ")}, їх краще порівнювати за «на день».` : ""].filter(t => t).join(" ")].filter(t => t));
     }
 
     // ---------- Чек року ----------

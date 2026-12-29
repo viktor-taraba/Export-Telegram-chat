@@ -4,7 +4,7 @@
     "displayName": "Наш рік у чаті",
     "guid": "chatStory86DB0CA4F26347C6B553CD487559919C",
     "visualClassName": "Visual",
-    "version": "1.66.0.0",
+    "version": "1.67.0.0",
     "description": "Новорічна візуалізація чату",
     "supportUrl": "https://example.com",
     "gitHubUrl": ""
@@ -22,5 +22,5 @@
   "capabilities": "capabilities.json",
   "dependencies": null,
   "stringResources": [],
-  "version": "1.66.0.0"
+  "version": "1.67.0.0"
 }
