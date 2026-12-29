@@ -1121,3 +1121,91 @@ export function glows(messages: Message[]): { list: Glow[]; around: number[] } {
     });
     return { list, around };
 }
+
+// ---------- «Консоль запитів» ----------
+/** name — як показувати; type — вид повідомлення без тексту, інакше ""; forms — усі написання від найчастішого; counts — за авторами. */
+export interface Found { name: string; type: string; forms: string[]; counts: number[]; total: number; }
+export const FEW_TEXTS = 20;           // менше текстів за годину — середньої довжини немає
+const EDGES = /^[\s.,!?…:;()"'«»*~-]+|[\s.,!?…:;()"'«»*~-]+$/gu;
+
+/** Текст без посилань, емодзі та розділових знаків на краях: «Добраніч!» і «добраніч 🌙» — те саме. */
+export const tidy = (text: string): string => withoutLinks(text).replace(EMOJI, " ").replace(/[\u2019\u02BC\u0060\u00B4\u2032]/g, "'").replace(/\s+/g, " ").trim().replace(EDGES, "");
+
+/** Те саме українською й російською, а також різні написання: такі короткі фрази рахуються разом, хоч хто якою мовою пише. */
+const TWINS: string[][] = [["добраніч", "на добраніч", "надобраніч", "доброї ночі", "спокойной ночи", "доброй ночи"], ["доброго ранку", "добрий ранок", "доброе утро", "с добрым утром"], ["привіт", "привет"], ["бувай", "пока"],
+    ["до зустрічі", "до встречи"], ["дякую", "спасибо"], ["будь ласка", "пожалуйста"], ["вибач", "извини", "прости"], ["так", "да"], ["ні", "нет"], ["ок", "ok", "окей", "оке"], ["добре", "хорошо"], ["гаразд", "ладно"],
+    ["домовились", "домовилися", "договорились"], ["звісно", "звичайно", "конечно"], ["зрозуміло", "понятно"], ["зрозуміла", "поняла"], ["зрозумів", "понял"], ["що", "шо", "что"], ["чому", "почему"], ["чекаю", "жду"],
+    ["може", "может"], ["мабуть", "наверное"], ["нарешті", "наконец-то", "наконец"], ["клас", "класс"], ["жах", "ужас"], ["смішно", "смешно"], ["цікаво", "интересно"], ["на зв'язку", "на связи"], ["гарного дня", "хорошего дня"], ["не може бути", "не может быть"], ["я вдома", "я дома"]];
+const TWIN = new Map(TWINS.flatMap(group => group.map((form): [string, string] => [form, group[0]])));
+
+/** Чи написано все великими літерами; літер щонайменше три. */
+export const shouted = (text: string): boolean => (text.match(/\p{L}/gu) || []).length >= 3 && text === text.toUpperCase() && text !== text.toLowerCase();
+
+/** Скільки разів трапилося кожне: найчастіші перші, за рівної кількості — те, що з'явилося раніше. Відповідники з TWINS складено разом. */
+function tally(items: { name: string; type?: string; who: number }[], authors: string[]): Found[] {
+    const found = new Map<string, Found & { seen: Map<string, number> }>();
+    for (const { name, type = "", who } of items) {
+        const low = name.toLowerCase(), key = type + "|" + (TWIN.get(low) || low);
+        let own = found.get(key);
+        if (!own) found.set(key, own = { name, type, forms: [], counts: authors.map(() => 0), total: 0, seen: new Map() });
+        own.counts[who]++;
+        own.total++;
+        own.seen.set(name, (own.seen.get(name) || 0) + 1);
+    }
+    return [...found.values()].map(({ seen, ...own }) => {
+        const forms = [...seen].sort((a, b) => b[1] - a[1]).map(([form]) => form);
+        return { ...own, forms, name: forms.slice(0, 2).join(" / ") };
+    }).sort((a, b) => b.total - a.total);
+}
+
+/** Повідомлення великими літерами від двох авторів, без пересланих. */
+export const shouts = (messages: Message[], authors: string[]): Found[] => tally(between(messages, authors).filter(m => !m.forwarded && /\p{Lu}.*\p{Lu}.*\p{Lu}/su.test(m.text))
+    .map(m => ({ name: tidy(m.text), who: authors.indexOf(m.author) })).filter(item => shouted(item.name)), authors);
+
+export interface Mirror { hour: number; counts: number[]; total: number; chance: number; }     // chance — скільки було б, якби в кожну хвилину години писали однаково
+
+/** Повідомлення, коли години дорівнюють хвилинам: 11:11, 22:22. Від найчастіших. */
+export function mirrors(messages: Message[], authors: string[]): Mirror[] {
+    const list = Array.from({ length: 24 }, (_, hour): Mirror => ({ hour, counts: authors.map(() => 0), total: 0, chance: 0 }));
+    for (const m of between(messages, authors)) {
+        const own = list[Math.floor(m.seconds / 3600)];
+        own.chance += 1 / 60;
+        if (Math.floor(m.seconds / 60) % 60 !== own.hour) continue;
+        own.counts[authors.indexOf(m.author)]++;
+        own.total++;
+    }
+    return list.filter(own => own.total).sort((a, b) => b.total - a.total || a.hour - b.hour);
+}
+
+/**
+ * Чим закінчуються розмови: останнє повідомлення перед тишею, довшою за TALK_GAP. Після останньої розмови чату тиші ще не видно,
+ * тому її пропущено. messages — весь чат, рік відбирає останні повідомлення.
+ */
+export function lastWords(messages: Message[], authors: string[], year?: number): Found[] {
+    const ends = series(between(messages, authors), TALK_GAP).slice(0, -1).map(run => run[run.length - 1]).filter(m => inYear(m.day, year));
+    return tally(ends.map(m => {
+        const who = authors.indexOf(m.author), text = m.forwarded ? "" : tidy(m.text).toLowerCase();
+        if (text) return { name: text, who };
+        if (m.type !== "text" || m.forwarded) return { name: "", type: m.type, who };
+        const bare = withoutLinks(m.text);          // самі емодзі, розділові знаки або посилання
+        return bare ? { name: emojis(bare)[0] || bare, who } : { name: "", type: "link", who };
+    }), authors);
+}
+
+export interface Lengths { hour: number; counts: number[]; means: number[]; mean: number; total: number; }     // means[автор] — середня довжина або NaN
+
+/** Середня довжина текстових повідомлень двох авторів за годиною доби, без посилань і пересланих. Від найдовших. */
+export function textLengths(messages: Message[], authors: string[]): Lengths[] {
+    const count = Array.from({ length: 24 }, () => authors.map(() => 0)), sum = Array.from({ length: 24 }, () => authors.map(() => 0));
+    for (const m of between(messages, authors)) {
+        if (m.type !== "text" || m.forwarded) continue;
+        const long = [...withoutLinks(m.text)].length, hour = Math.floor(m.seconds / 3600), who = authors.indexOf(m.author);
+        if (!long) continue;
+        count[hour][who]++;
+        sum[hour][who] += long;
+    }
+    const add = (list: number[]) => list.reduce((a, b) => a + b, 0);
+    return count.map((counts, hour): Lengths => ({ hour, counts, total: add(counts), mean: add(sum[hour]) / add(counts),
+        means: counts.map((n, who) => n >= FEW_TEXTS ? sum[hour][who] / n : NaN) }))
+        .filter(own => own.total >= FEW_TEXTS).sort((a, b) => b.mean - a.mean);
+}

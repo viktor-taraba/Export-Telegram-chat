@@ -423,6 +423,38 @@
     .cursor.pace { stroke: #9cc4f5; pointer-events: none; }
     .pace.top { fill: none; stroke: #d9b8ff; stroke-width: 2.2; pointer-events: none; }
     text.times-up { fill: #ffffff; font-size: 16px; font-weight: 700; }
+    /* екрани в стилі SQL */
+    text.code { font-size: 15.5px; white-space: pre; }
+    tspan.keyword { fill: #7cb7ff; font-weight: 600; }
+    tspan.call { fill: #e3a6f2; }
+    tspan.string { fill: #f0a884; }
+    tspan.digits { fill: #a9dc9a; }
+    tspan.sign { fill: #9fb0c6; }
+    tspan.remark { fill: #86a893; }
+    .sql-panel { fill: #16263c; }
+    .sql-head { fill: #20344f; }
+    .sql-editor { fill: #0b1524; stroke: #2a3d57; }
+    .sql-file, .sql-run { cursor: pointer; }
+    .sql-file:focus-visible .sql-box, .sql-run:focus-visible rect { stroke: #ffffff; stroke-width: 2; }
+    .sql-box { fill: #1b2e48; stroke: #1b2e48; }
+    .sql-file:hover .sql-box { stroke: #7cb7ff; }
+    .sql-file.on .sql-box { fill: #24446b; stroke: #7cb7ff; }
+    .sql-leaf { fill: #5f7694; }
+    .sql-file.on .sql-leaf { fill: #f2c66b; }
+    text.sql-name { font-size: 15px; font-weight: 600; }
+    text.note.small { font-size: 14px; }
+    text.sql-line { fill: #7288a5; font-size: 14px; }
+    text.sql-cap { fill: #aab8cc; font-size: 14.5px; font-weight: 600; }
+    text.sql-cell { font-size: 15px; }
+    text.sql-cell.strong { font-weight: 700; }
+    .sql-run rect { fill: #2a7f52; }
+    .sql-run:hover rect { fill: #339864; }
+    .sql-run path, .sql-run text { fill: #ffffff; }
+    .sql-run text { font-size: 16px; font-weight: 600; }
+    .sql-chance { fill: #ffffff; }
+    .sql-row { animation: fetched 0.3s ease-out both; }
+    @keyframes fetched { from { opacity: 0; transform: translateX(-10px); } }
+    @media (prefers-reduced-motion: reduce) { .sql-row { animation: none; } }
     .memory { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 1000px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
     .bubble { background: #1b2c45; border-left: 4px solid #8c9bb0; border-radius: 10px; padding: 8px 14px; }
     .bubble .who { color: #aab8cc; font-size: 15px; margin-bottom: 2px; }
