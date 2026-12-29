@@ -1518,3 +1518,67 @@ export function geology(messages: Message[], authors: string[], known: Bounds, p
         return { from, to, counts, tags, fossils: fossils.map(({ emoji: name, count: size, rest }) => ({ emoji: name, count: size, rest })) };
     });
 }
+// ---------- «Хто на кого став схожий» ----------
+export const DRIFT_FEW = 50;          // стільки повідомлень кожного потрібно, щоб квартал рахувався
+export const DRIFT_DAYS = 45;         // і стільки днів кварталу в межах даних
+export const HABITS = ["length", "voice", "sticker", "emoji", "burst", "reply"] as const;
+export interface Drift {
+    quarters: { from: number; to: number; place: [number, number] }[];          // місце кожного: 0 — так на початку писав перший автор, 1 — другий
+    first: [number, number]; last: [number, number];                            // перші й останні дні, які порівнюємо
+    before: number[][]; after: number[][];                                      // [автор][звичка] на початку і тепер, справжні значення
+    now: [number, number];                                                      // місце кожного за останні квартали
+    apart: boolean;                                                             // на початку писали по-різному, тож шкала має сенс
+}
+
+/**
+ * Чи стали двоє авторів писати схожіше. Беремо шість звичок кожного за квартал і шукаємо його місце на прямій між тим,
+ * як на початку писав перший автор (0), і тим, як писав другий (1). Скільки хто пише й про що, не важить; слів ми не порівнюємо,
+ * тож мова повідомлень теж. null — авторів не двоє або кварталів із досить частим листуванням менше ніж чотири. messages — весь чат.
+ */
+export function drift(messages: Message[], authors: string[], known: Bounds, pauseHours = PAUSE_HOURS): Drift | null {
+    if (authors.length < 2) return null;
+    const quarterOf = (day: number) => { const d = new Date(day * 86400000); return d.getUTCFullYear() * 4 + Math.floor(d.getUTCMonth() / 3); };
+    const begin = (q: number) => Date.UTC(Math.floor(q / 4), q % 4 * 3, 1) / 86400000;
+    interface Pile { size: number; voice: number; media: number; texts: number; smiley: number; turns: number; lengths: number[]; waits: number[]; }
+    const empty = (): Pile => ({ size: 0, voice: 0, media: 0, texts: 0, smiley: 0, turns: 0, lengths: [], waits: [] });
+    const piles = new Map<number, [Pile, Pile]>();
+    let before: Message | undefined;
+    between(messages, authors).forEach(m => {
+        const q = quarterOf(m.day), who = authors.indexOf(m.author);
+        if (!piles.has(q)) piles.set(q, [empty(), empty()]);
+        const pile = (piles.get(q) as [Pile, Pile])[who], gap = before ? absolute(m) - absolute(before) : Infinity, other = !!before && before.author !== m.author;
+        if (other || gap > pauseHours * 3600) pile.turns++;
+        if (other && gap <= pauseHours * 3600) pile.waits.push(gap);
+        before = m;
+        pile.size++;
+        if (m.type === "voice_message") pile.voice++;
+        if (stickerOrGif(m)) pile.media++;
+        const size = textLength(m);
+        if (size) { pile.texts++; pile.lengths.push(size); if (ownEmojis(m).length) pile.smiley++; }
+    });
+    const merge = (list: Pile[]): Pile => list.reduce((sum, p) => ({ size: sum.size + p.size, voice: sum.voice + p.voice, media: sum.media + p.media, texts: sum.texts + p.texts,
+        smiley: sum.smiley + p.smiley, turns: sum.turns + p.turns, lengths: sum.lengths.concat(p.lengths), waits: sum.waits.concat(p.waits) }), empty());
+    const habits = (p: Pile): number[] => [middleOf(p.lengths), p.voice / p.size, p.media / p.size, p.smiley / Math.max(1, p.texts), p.size / Math.max(1, p.turns), middleOf(p.waits)];
+    // довжину, черги й швидкість порівнюємо в скільки разів, а не на скільки
+    const scaled = (values: number[]) => values.map((v, k) => k === 0 || k > 3 ? Math.log(v + (k === 5 ? 1 : 0)) : v);
+
+    const list = [...piles].sort((a, b) => a[0] - b[0]).map(([q, pair]) => ({ from: Math.max(known[0], begin(q)), to: Math.min(known[1], begin(q + 1) - 1), pair }))
+        .filter(q => q.to - q.from + 1 >= DRIFT_DAYS && q.pair.every(p => p.size >= DRIFT_FEW && p.lengths.length >= 10 && p.waits.length >= 10));
+    if (list.length < 4) return null;
+    const ends = Math.min(4, Math.floor(list.length / 2)), head = list.slice(0, ends), tail = list.slice(-ends);
+    const points = list.map(q => q.pair.map(p => scaled(habits(p))));
+    const spread = HABITS.map((_, k) => {
+        const values = points.flatMap(pair => pair.map(p => p[k])), mean = values.reduce((a, b) => a + b, 0) / values.length;
+        return Math.sqrt(values.reduce((s, v) => s + (v - mean) ** 2, 0) / values.length) || 1;
+    });
+    const average = (who: number, some: number[][][]) => HABITS.map((_, k) => some.reduce((s, pair) => s + pair[who][k], 0) / some.length / spread[k]);
+    const zero = average(0, points.slice(0, ends)), one = average(1, points.slice(0, ends)), axis = one.map((v, k) => v - zero[k]), reach = axis.reduce((s, v) => s + v * v, 0);
+    const spot = (p: number[]) => reach ? p.reduce((s, v, k) => s + (v - zero[k]) * axis[k], 0) / reach : 0;
+    const quarters = list.map((q, i) => ({ from: q.from, to: q.to, place: [0, 1].map(who => spot(points[i][who].map((v, k) => v / spread[k]))) as [number, number] }));
+    // чи відстань на початку більша за те, на скільки місця гуляють від кварталу до кварталу
+    const wobble = Math.sqrt(quarters.slice(0, ends).reduce((s, q) => s + q.place[0] ** 2 + (q.place[1] - 1) ** 2, 0) / (2 * ends));
+    const now = [0, 1].map(who => spot(average(who, points.slice(-ends)))) as [number, number];
+    const summary = (some: typeof list) => [0, 1].map(who => habits(merge(some.map(q => q.pair[who]))));
+    return { quarters, now, apart: reach > 1.5 && wobble < 0.5, before: summary(head), after: summary(tail),
+        first: [head[0].from, head[ends - 1].to], last: [tail[0].from, tail[ends - 1].to] };
+}
