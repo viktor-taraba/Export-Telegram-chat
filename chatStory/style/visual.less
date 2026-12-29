@@ -472,6 +472,18 @@
     .trigger-row { fill: #ffffff; opacity: 0.035; }
     .trigger-axis { stroke: #f2c66b; stroke-width: 1.8; pointer-events: none; }
     text.trigger-time { font-size: 14.5px; }
+    /* «Табло років»: перекидні літери, як на вокзалі; під час відкриття вони перегортаються по черзі */
+    .departures { fill: #08090d; stroke: #3a4354; stroke-width: 2; }
+    text.gate { fill: #9fabbd; font-size: 14px; font-weight: 600; }
+    .flap { fill: #262b35; }
+    .hinge { fill: none; stroke: #08090d; stroke-width: 1.2; opacity: 0.55; pointer-events: none; }
+    .tarmac { stroke: #3a4354; stroke-width: 1.5; }
+    .winner { fill: none; stroke: #7ee0a3; stroke-width: 2; pointer-events: none; }
+    text.flip { fill: #fff3d6; font-weight: 700; transform-box: fill-box; transform-origin: center; animation: flipping 0.3s ease-out var(--wait, 0s) both; }
+    text.flip.gold { fill: #f2c66b; }
+    text.flip.sum { fill: #9fd2ff; }
+    @keyframes flipping { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { text.flip { animation: none; } }
     .memory { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 1000px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
     .bubble { background: #1b2c45; border-left: 4px solid #8c9bb0; border-radius: 10px; padding: 8px 14px; }
     .bubble .who { color: #aab8cc; font-size: 15px; margin-bottom: 2px; }
