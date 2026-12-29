@@ -1720,3 +1720,41 @@ export function posted(messages: Message[], authors: string[], year?: number): L
 
 /** День, коли надійшов би n-й лист (від 1). */
 export const delivered = (n: number): number => POST_START + n * POST_DAYS;
+
+// ---------- «Бал розмов» ----------
+export const DANCES = ["Рил", "Менует", "Соло за фортепіано", "Бесіда біля стіни"];
+export const MONTH_TALKS = 8;          // менше розмов за місяць — у програмі балу риска
+/** pace — повідомлень за хвилину; step — частка сусідніх повідомлень, між якими змінився автор; kind — номер у DANCES. */
+export interface Dance { day: number; seconds: number; count: number; time: number; pace: number; step: number; kind: number; }
+
+/**
+ * Кожна розмова — танець. Розмова: паузи до TALK_GAP, від TALE_MESSAGES повідомлень двох головних авторів, пишуть обоє;
+ * альбом (фото й відео тієї самої секунди) — одне повідомлення. Швидко чи повільно і по черзі чи ні вирішують медіани всього чату,
+ * тому роки можна порівнювати між собою. messages — весь чат, розмова належить року, у якому почалася.
+ */
+export function dances(messages: Message[], authors: string[], year?: number): { list: Dance[]; pace: number; step: number } {
+    const picture = (m: Message) => m.type === "photo" || m.type === "video_file", all: Dance[] = [];
+    for (const run of series(between(messages, authors), TALK_GAP)) {
+        const talk = run.filter((m, i) => { const last = run[i - 1]; return !last || !picture(m) || !picture(last) || last.author !== m.author || absolute(last) !== absolute(m); });
+        if (talk.length < TALE_MESSAGES || new Set(talk.map(m => m.author)).size < 2) continue;
+        const time = absolute(talk[talk.length - 1]) - absolute(talk[0]), turns = talk.filter((m, i) => i && m.author !== talk[i - 1].author).length;
+        all.push({ day: talk[0].day, seconds: talk[0].seconds, count: talk.length, time, pace: (talk.length - 1) / Math.max(0.5, time / 60), step: turns / (talk.length - 1), kind: 0 });
+    }
+    const pace = median(all.map(d => d.pace)), step = median(all.map(d => d.step));
+    all.forEach(d => { d.kind = (d.pace >= pace ? 0 : 1) + (d.step >= step ? 0 : 2); });
+    return { list: all.filter(d => inYear(d.day, year)), pace, step };
+}
+
+/** Частка кожного танцю серед розмов. */
+export const partOf = (list: Dance[]): number[] => DANCES.map((_, kind) => list.length ? list.filter(d => d.kind === kind).length / list.length : 0);
+
+/** Чим вирізнявся кожен місяць: танець, частка якого найбільше разів перевищила звичну за рік. −1 — розмов замало. */
+export function programme(list: Dance[]): { kind: number; share: number; count: number }[] {
+    const usual = partOf(list);
+    return Array.from({ length: 12 }, (_, month) => {
+        const own = list.filter(d => new Date(d.day * 86400000).getUTCMonth() === month), share = partOf(own);
+        if (own.length < MONTH_TALKS) return { kind: -1, share: 0, count: own.length };
+        const times = share.map((s, k) => usual[k] ? s / usual[k] : 0), kind = times.indexOf(Math.max(...times));
+        return { kind, share: share[kind], count: own.length };
+    });
+}
