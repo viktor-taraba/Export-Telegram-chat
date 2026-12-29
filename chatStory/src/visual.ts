@@ -7,6 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW } from "./stats";
+import { MEMBERS, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +32,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.69", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.70", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -73,8 +74,8 @@ const FORWARDED = "↪ переслане";
 const PAGE_SIZE = 100;
 type DateMode = "between" | "day" | "from" | "to";
 const DATE_MODES: [DateMode, string][] = [["between", "Період"], ["day", "Один день"], ["from", "З дати"], ["to", "По дату"]];
-/** Рожеві екрани: фарбуються разом із кнопками. rosy — світлий, plum — темний; решта екранів сині. */
-const PINK: Record<string, string> = { "Чатик": "rosy", "Телефон": "plum", "Диско-куля": "plum" };
+/** Рожеві екрани: фарбуються разом із кнопками. rosy — світлий, plum — темний, violet — фіолетовий; решта екранів сині. */
+const PINK: Record<string, string> = { "Чатик": "rosy", "Телефон": "plum", "Диско-куля": "plum", "BTS": "violet" };
 const ROSE = ["#ff86b0", "#a9b8ff"];           // двоє авторів на темно-рожевому тлі
 const PET_MOODS: [string, string, string][] = [["ситий", "#f0588f", "ситий"], ["нормально", "#ffa9c5", "не голодний"], ["голодний", "#8593e6", "голодний"]];      // підпис, колір, у підказці
 /** «Чатик»: власний звірок із квадратиків. D — контур, L — тіло, G — листочок, W — блиск, P — щічки, K — очі, R — рот, B — сльоза. */
@@ -217,6 +218,8 @@ export class Visual implements IVisual {
     private records: Message[] = [];
     private authors: string[] = [];
     private who = -1;
+    private star = 0;                              // «BTS»: про кого з двох авторів сцена
+    private casted: { messages: Message[]; key: string; result: Casting } | null = null;
     private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
     private query = 0;                             // «Консоль запитів»: номер у FILES
     private join = 0;                              // «JOIN емодзі»: номер у JOINS
@@ -341,7 +344,7 @@ export class Visual implements IVisual {
     private render() {
         this.root.textContent = "";
         this.drawn = this.margin = null;
-        ["rosy", "plum"].forEach(theme => this.root.classList.toggle(theme, PINK[SCREENS[this.screen]] === theme));
+        ["rosy", "plum", "violet"].forEach(theme => this.root.classList.toggle(theme, PINK[SCREENS[this.screen]] === theme));
         if (this.missing.length) {
             const names = this.missing.map(r => r === "messageId" ? "message_id" : r === "duration" ? "duration_seconds" : r);
             html(this.root, "div", "empty", "Додайте поля з таблиці messages: " + names.join(", "));
@@ -399,11 +402,11 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
-    private tints(): string[] { return PINK[SCREENS[this.screen]] === "plum" ? ROSE : COLORS; }
+    private tints(): string[] { return ["plum", "violet"].includes(PINK[SCREENS[this.screen]]) ? ROSE : COLORS; }
 
     /** lines може бути функцією, якщо підказка залежить від місця курсора. */
     private hover(node: Element, lines: string[] | ((event: MouseEvent) => string[])) {
@@ -3762,6 +3765,112 @@ export class Visual implements IVisual {
                 [name, HABIT_NOTES[k], ...authors.map((author, who) => `${author}: на початку ${show(before[who][k], k)}, тепер ${show(after[who][k], k)}`)]);
         });
         this.notes(root, 503, [`Початок: ${period(found.first)}, тепер: ${period(found.last)}. «Поспіль» — скільки повідомлень людина пише за раз.`]);
+    }
+
+    // ---------- BTS ----------
+    /** Образи всіх місяців рахуються з усього чату, тож пам'ятаємо їх, доки не змінилися дані або порядок авторів. */
+    private cast(authors: string[]): Casting {
+        const key = authors.join("\n");
+        if (!this.casted || this.casted.messages !== this.messages || this.casted.key !== key) this.casted = { messages: this.messages, key, result: casting(this.messages, authors) };
+        return this.casted.result;
+    }
+
+    private stage(parent: Element, messages: Message[], authors: string[]) {
+        if (!messages.length || authors.length < 2) { html(parent, "div", "empty", messages.length ? "Для цього екрана потрібні двоє авторів." : "За цей рік повідомлень немає."); return; }
+        const cast = this.cast(authors), me = this.star, he = 1 - me, parts = cast.years.map(map => map.get(this.year)), proofs = cast.proofs[me].get(this.year), mine = parts[me], win = mine ? mine.member : -1;
+        const [root, wide] = this.broad(parent, 520), cx = wide / 2, narrow = wide < 1100, was = me ? "був" : "була";
+        const show = (v: number | undefined, i: number) => v === undefined || isNaN(v) ? "?" : v.toFixed(MEMBERS[i].unit === "виду" ? 1 : 0).replace(".", ",");
+        const fade = (id: string, stops: [number, string, number][], tag = "linearGradient") => {
+            const node = svg(svg(root, "defs"), tag, { id, ...(tag === "linearGradient" ? { x1: 0, y1: 0, x2: 0, y2: 1 } : { cx: 0.5, cy: 0.5, r: 0.5 }) });
+            stops.forEach(([offset, color, opacity]) => svg(node, "stop", { offset, "stop-color": color, "stop-opacity": opacity }));
+            return `url(#${id})`;
+        };
+
+        for (let k = 0; k < wide / 17; k++) svg(root, "circle", { cx: (wide * noise(k, 141)).toFixed(1), cy: (240 * noise(k, 142)).toFixed(1), r: (0.5 + noise(k, 143)).toFixed(1), opacity: (0.15 + 0.45 * noise(k, 144)).toFixed(2), class: "fleck" });
+        svg(root, "ellipse", { cx, cy: 104, rx: Math.min(430, wide / 2), ry: 104, fill: fade("halo", [[0, "#b97bff", 0.5], [1, "#b97bff", 0]], "radialGradient") });
+
+        // переможець посередині, решта в сталому порядку
+        const order = MEMBERS.map((_, i) => i).filter(i => i !== win);
+        if (win >= 0) order.splice(3, 0, win);
+        const cell = wide / MEMBERS.length, xOf = (k: number) => cell * (k + 0.5), floor = 336, usual = 256, high = 148;
+        const top = Math.max(1.6, ...parts.flatMap(p => p ? p.score.filter(s => !isNaN(s)) : []));
+        const y = (score: number) => score >= 0 ? usual - (usual - high) * score / top : usual + (floor - 24 - usual) * Math.min(1, -score / top);
+        svg(root, "line", { x1: 14, x2: wide - 14, y1: usual, y2: usual, class: "ordinary" });
+        const beam = fade("ray", [[0, "#b98cff", 0.55], [1, "#b98cff", 0.16]]), bright = fade("ray-best", [[0, "#fff0fb", 0.85], [1, "#fff0fb", 0.45]]), glow = fade("ray-glow", [[0, "#ff9fe0", 0], [0.4, "#ff9fe0", 0.28], [1, "#ff9fe0", 0.2]]);
+        const disc = fade("disc", [[0, "#ffffff", 0.8], [1, "#b98cff", 0.35]], "radialGradient"), brightDisc = fade("disc-best", [[0, "#ffffff", 1], [1, "#fff0fb", 0.6]], "radialGradient");
+        order.forEach((i, k) => {
+            const x = xOf(k), best = i === win, score = mine ? mine.score[i] : NaN, other = parts[he] ? parts[he].score[i] : NaN, half = (best ? 0.36 : 0.27) * Math.min(cell, 160), own = y(score);
+            if (!isNaN(score)) {
+                const lid = best ? 10 : 7;
+                if (best) svg(root, "path", { d: `M${x - 13} ${floor}L${x - 1.9 * half} ${high - 20}H${x + 1.9 * half}L${x + 13} ${floor}Z`, fill: glow });
+                svg(root, "path", { d: `M${(x - 5).toFixed(1)} ${floor}L${(x - half).toFixed(1)} ${own.toFixed(1)}A${half.toFixed(1)} ${lid} 0 0 1 ${(x + half).toFixed(1)} ${own.toFixed(1)}L${(x + 5).toFixed(1)} ${floor}Z`, fill: best ? bright : beam, class: best ? "ray best" : "ray" });
+                svg(root, "ellipse", { cx: x.toFixed(1), cy: own.toFixed(1), rx: half.toFixed(1), ry: lid, fill: best ? brightDisc : disc });
+            }
+            if (!isNaN(other)) {
+                const at = y(other), aside = Math.abs(at - own) < 11 ? half + 9 : 0;
+                if (at < own - 11) svg(root, "line", { x1: x, x2: x, y1: (own - 8).toFixed(1), y2: at.toFixed(1), stroke: ROSE[he], class: "rise" });
+                svg(root, "circle", { cx: (x + aside).toFixed(1), cy: at.toFixed(1), r: 5.5, fill: ROSE[he], class: "rival" });
+            }
+        });
+        svg(root, "ellipse", { cx, cy: floor + 7, rx: wide / 2 - 12, ry: 14, class: "stage-side" });
+        svg(root, "ellipse", { cx, cy: floor + 3, rx: wide / 2 - 12, ry: 13, fill: fade("floor", [[0, "#7d4bc4", 1], [1, "#3a1a6e", 1]]) });
+        order.forEach((i, k) => svg(root, "ellipse", { cx: xOf(k).toFixed(1), cy: floor + 1, rx: 11, ry: 3.6, class: i === win ? "lamp best" : "lamp" }));
+
+        svg(root, "text", { x: cx, y: 22, "text-anchor": "middle", class: "asks" }, `Ким з BTS ти ${was} в цьому році?`);
+        svg(root, "text", { x: cx, y: 82, "text-anchor": "middle", class: "idol" }, win < 0 ? "?" : MEMBERS[win].name);
+        svg(root, "text", { x: cx, y: 113, "text-anchor": "middle", class: "golden" }, win < 0 ? "замало повідомлень, щоб сказати" : MEMBERS[win].image);
+        const legend: [string, string][] = [["ordinary", narrow ? "звичайний місяць" : "звичайний місяць вашого чату"], ["rival", narrow ? authors[he] : `де на цій сцені ${authors[he]}`]];
+        legend.forEach(([kind, text], k) => {
+            if (k) svg(root, "circle", { cx: 26, cy: 38, r: 5, fill: ROSE[he], class: kind });
+            else svg(root, "line", { x1: 14, x2: 38, y1: 16, y2: 16, class: kind });
+            svg(root, "text", { x: 46, y: 21 + 22 * k, class: "note" }, text);
+        });
+        const his = parts[he] ? parts[he].member : -1, turn = svg(root, "text", { x: wide - 14, y: 22, "text-anchor": "end", class: "turn", tabindex: 0, role: "button" }), flip = () => { this.star = he; this.render(); };
+        turn.textContent = `А ${authors[he]}? `;
+        svg(turn, "tspan", { fill: ROSE[he], class: "strong" }, his < 0 ? "?" : MEMBERS[his].name);
+        turn.addEventListener("click", flip);
+        turn.addEventListener("keydown", (event: KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } });
+        this.hover(turn, [his < 0 ? authors[he] : `${authors[he]}: ${MEMBERS[his].name}, ${MEMBERS[his].habit}`, "Натисни, щоб побачити цю сцену"]);
+
+        order.forEach((i, k) => {
+            const x = xOf(k).toFixed(1), member = MEMBERS[i], best = i === win;
+            svg(root, "text", { x, y: 374, "text-anchor": "middle", class: "name" }, member.name);
+            svg(root, "text", { x, y: 393, "text-anchor": "middle", class: best ? "habit golden" : "habit note" }, member.habit);
+            const line = svg(root, "text", { x, y: 415, "text-anchor": "middle", class: "habit note" });
+            [me, he].forEach((who, j) => {
+                if (j) svg(line, "tspan", {}, " і ");
+                svg(line, "tspan", { fill: ROSE[who], class: "strong" }, show(parts[who]?.values[i], i));
+            });
+            svg(line, "tspan", {}, " " + member.unit);
+            this.hover(svg(root, "rect", { x: (cell * k).toFixed(1), y: 125, width: cell.toFixed(1), height: 298, fill: "transparent", class: "column" }), [best ? `Чому ${member.name}` : `${member.name}: ${member.habit}`, member.fans, member.measure + ":",
+                ...authors.map((a, who) => `${a}: ${show(parts[who]?.values[i], i)}`), `Звичайний місяць: ${show(cast.usual[i].mean, i)}`,
+                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i])]);
+        });
+
+        // зала: вогник — день, під ним хто цього місяця
+        svg(root, "text", { x: 14, y: 442, class: "note" }, `Ким ${was} щомісяця`);
+        const perDay = new Map<number, number>(), room = (wide - 28) / 12, step = Math.min(10, (room - 8) / 11.5);
+        messages.forEach(m => { if (m.author === authors[me]) perDay.set(m.day, (perDay.get(m.day) || 0) + 1); });
+        const most = Math.max(1, ...perDay.values());
+        MONTHS.forEach((name, m) => {
+            const left = 14 + room * m, middle = left + room / 2, part = cast.months[me].get(this.year * 12 + m), who = part ? part.member : -1, first = Date.UTC(this.year, m, 1) / 86400000, size = Date.UTC(this.year, m + 1, 1) / 86400000 - first;
+            for (let d = 0; d < size; d++) {
+                const count = perDay.get(first + d) || 0, light = count ? 0.25 + 0.75 * Math.sqrt(count / most) : 0.1, row = Math.floor(d / 11);
+                svg(root, "circle", { cx: (middle + step * (d % 11 - 5 + (row % 2 ? 0.25 : -0.25))).toFixed(1), cy: 456 + 9 * row, r: (1.2 + 2 * light).toFixed(1), opacity: light.toFixed(2), class: who >= 0 && who === win ? "fan best" : "fan" });
+            }
+            svg(root, "text", { x: middle.toFixed(1), y: 495, "text-anchor": "middle", class: who >= 0 && who === win ? "monthly golden" : "monthly" }, who < 0 ? "—" : MEMBERS[who].name);
+            svg(root, "text", { x: middle.toFixed(1), y: 512, "text-anchor": "middle", class: "monthly note" }, name);
+            this.hover(svg(root, "rect", { x: left.toFixed(1), y: 446, width: room.toFixed(1), height: 72, fill: "transparent", class: "column" }), [`${MONTHS_LONG[m]}, ${authors[me]}`,
+                ...(who < 0 ? [part ? "Замало повідомлень, щоб сказати" : "Повідомлень немає"] : [`${MEMBERS[who].name}: ${MEMBERS[who].habit}`, `${MEMBERS[who].measure}: ${show(part.values[who], who)}`]), ...(part ? [`Повідомлень: ${part.count.toLocaleString("uk-UA")}`] : [])]);
+        });
+    }
+
+    /** Приклад із чату до звички i: показуємо в підказці, щоб було видно, звідки число. */
+    private proof(i: number, found: Proof | null | undefined): string[] {
+        if (!found) return [];
+        const letters = [...found.text.replace(/\s+/g, " ").trim()], quote = `«${letters.length > 90 ? letters.slice(0, 88).join("").trim() + "…" : letters.join("")}»`;
+        const label = ["Найдовше міркування", "Смішніше за все було", "Найчастіше", "Найгучніше", "Найдовший сміх", "Підхоплене слово"][i];
+        return label ? [`${label}: ${quote}, ${found.day ? dayOf(found.day) : `${found.size} ${plural(found.size, "раз", "рази", "разів")}`}`] : [];
     }
 
     // ---------- Чек року ----------
