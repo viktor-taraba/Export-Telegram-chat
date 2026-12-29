@@ -322,7 +322,7 @@ export function median(values: number[]): number {
 /** Адреси: зі схемою, www., пошта, домен зі скісною рискою (t.me/abc). */
 const URL = /https?:\/\/\S+|www\.\S+|[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+\.\S+|(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|укр)\/\S*/giu;
 const WORD = /[\p{L}\p{N}]+(?:['\u2019\u02BC\u0060\u00B4\u2018\u2032-][\p{L}\p{N}]+)*/gu;
-const withoutLinks = (text: string): string => text.replace(URL, " ").replace(/\s+/g, " ").trim();
+export const withoutLinks = (text: string): string => text.replace(URL, " ").replace(/\s+/g, " ").trim();
 
 /**
  * Дужка-усмішка: «привіт)», «ахах))))», «:)». Це закривна дужка без пари.

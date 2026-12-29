@@ -64,4 +64,4 @@ function create({ fetchMoreData = () => true, roles = ROLES } = {}) {
         }
     };
 }
-module.exports = { create, row, ROLES, dom, api };
+module.exports = { create, row, ROLES, dom, api, load };
