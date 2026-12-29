@@ -1263,3 +1263,45 @@ export function races(messages: Message[], authors: string[], year?: number): Ra
     result.chains.sort((a, b) => b.length - a.length);
     return result;
 }
+
+// ---------- «Тригери» ----------
+export const FEW_REPLIES = 20;         // менше відповідей — медіани немає
+export const TRIGGERS = ["question", "shout", "emoji", "photo", "voice", "circle", "sticker", "animation", "link", "short", "long", "series"] as const;
+export type TriggerKind = typeof TRIGGERS[number];
+export const SHORT_TEXT = 5, LONG_TEXT = 200, SERIES = 3;          // символів у короткому й довгому тексті, повідомлень поспіль
+/** counts, medians — за тим, хто відповідає; faster — у скільки разів швидше, ніж зазвичай, NaN — відповідей замало. */
+export interface Reaction { kind: TriggerKind; counts: number[]; medians: number[]; faster: number[]; }
+
+/** Ознаки повідомлення, на яке відповіли; run — котре воно поспіль від того самого автора. Слова не важать, лише знаки, довжина й вид, тож мова однакова. */
+function traitsOf(m: Message, run: number): TriggerKind[] {
+    const text = m.forwarded ? "" : withoutLinks(m.text), long = [...text].length, written = m.type === "text" && !m.forwarded;
+    const checks: Record<TriggerKind, boolean> = { question: text.includes("?"), shout: text.includes("!"), emoji: written && emojis(text).length > 0, photo: m.type === "photo", voice: m.type === "voice_message", circle: m.type === "video_message",
+        sticker: m.type === "sticker", animation: m.type === "animation", link: !!m.text.match(URL), short: written && long > 0 && long <= SHORT_TEXT, long: long > LONG_TEXT, series: run >= SERIES };
+    return TRIGGERS.filter(kind => checks[kind]);
+}
+
+/**
+ * Скільки чекають на відповідь залежно від того, яким було останнє повідомлення співрозмовника. Час той самий, що й у «Пінг-понзі»:
+ * від останнього чужого повідомлення до відповіді, якщо пауза не довша за pauseHours. usual[автор] — його звичайна медіана.
+ * messages — весь чат, відповідь належить року, коли її написано. Перші ті, що пришвидшують найбільше.
+ */
+export function reactions(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): { list: Reaction[]; usual: number[] } {
+    const all: number[][] = authors.map(() => []), times = new Map(TRIGGERS.map((kind): [TriggerKind, number[][]] => [kind, authors.map(() => [])]));
+    let run = 0;
+    between(messages, authors).forEach((m, i, list) => {
+        const before = list[i - 1], gap = before ? absolute(m) - absolute(before) : Infinity;
+        if (before && before.author !== m.author && gap <= pauseHours * 3600 && inYear(m.day, year)) {
+            const who = authors.indexOf(m.author);
+            all[who].push(gap);
+            traitsOf(before, run).forEach(kind => (times.get(kind) as number[][])[who].push(gap));
+        }
+        run = before && before.author === m.author && gap <= TALK_GAP ? run + 1 : 1;
+    });
+    const usual = all.map(median);
+    const list = TRIGGERS.map((kind): Reaction => {
+        const own = times.get(kind) as number[][], medians = own.map(median);
+        return { kind, counts: own.map(l => l.length), medians, faster: medians.map((time, who) => own[who].length >= FEW_REPLIES ? Math.max(1, usual[who]) / Math.max(1, time) : NaN) };
+    });
+    const order = (r: Reaction) => { const known = r.faster.filter(v => !isNaN(v)).map(Math.log); return known.reduce((a, b) => a + b, 0) / known.length; };
+    return { list: list.filter(r => r.faster.some(v => !isNaN(v))).sort((a, b) => order(b) - order(a)), usual };
+}
