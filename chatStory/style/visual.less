@@ -2,6 +2,10 @@
     position: relative; width: 100%; height: 100%; box-sizing: border-box; padding: 10px;
     display: flex; flex-direction: column; overflow: hidden;
     background: #0f1c2e; color: #eef2f7; font-family: "Segoe UI", sans-serif; font-size: 16px;
+    // групи екранів — вкладки над кнопками; вибрана підкреслена
+    .groups { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: 8px; border-bottom: 1px solid #2f4566; }
+    .groups button, .groups button.on { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 3px 1px 4px; margin-bottom: -1px; color: #aab8cc; }
+    .groups button.on { color: #f2d58a; border-bottom-color: #f2d58a; font-weight: 600; }
     .bar { display: flex; flex-wrap: wrap; gap: 6px; }
     button, select { background: #1b2c45; color: #eef2f7; border: 1px solid #2f4566; border-radius: 14px; padding: 3px 10px; cursor: pointer; font: inherit; }
     button.on { background: #f2d58a; color: #1b2c45; border-color: #f2d58a; }
@@ -361,6 +365,9 @@
     &.rosy .bar button, &.rosy .years button { background: #ffffff; color: #5b1a3a; border-color: #f2a9c3; }
     &.rosy .bar button.on, &.rosy .years button.on { background: #c9276a; color: #ffffff; border-color: #c9276a; }
     &.rosy .years, &.rosy .total { color: #853a5e; }
+    &.rosy .groups { border-bottom-color: #f2a9c3; }
+    &.rosy .groups button { color: #853a5e; }
+    &.rosy .groups button.on { color: #c9276a; border-bottom-color: #c9276a; }
     &.rosy text { fill: #5b1a3a; }
     &.rosy text.note { fill: #853a5e; }
     &.rosy .outside { fill: #f7c6d8; opacity: 0.55; }
@@ -370,6 +377,9 @@
     &.plum .bar button, &.plum .years button { background: #56204f; color: #fff1f6; border-color: #8f4479; }
     &.plum .bar button.on, &.plum .years button.on { background: #ffb3cf; color: #4a1434; border-color: #ffb3cf; }
     &.plum .years, &.plum .total, &.plum .empty { color: #f3c6da; }
+    &.plum .groups { border-bottom-color: #8f4479; }
+    &.plum .groups button { color: #f3c6da; }
+    &.plum .groups button.on { color: #ffb3cf; border-bottom-color: #ffb3cf; }
     &.plum text { fill: #fff1f6; }
     &.plum text.note { fill: #f3c6da; }
     &.plum .outside { fill: #2c0b2f; opacity: 0.45; }
@@ -507,6 +517,9 @@
     &.violet .bar button, &.violet .years button { background: #2c1457; color: #fbf3ff; border-color: #6a43a8; }
     &.violet .bar button.on, &.violet .years button.on { background: #d9b8ff; color: #240c4a; border-color: #d9b8ff; }
     &.violet .years, &.violet .total, &.violet .empty { color: #cdb8ea; }
+    &.violet .groups { border-bottom-color: #6a43a8; }
+    &.violet .groups button { color: #cdb8ea; }
+    &.violet .groups button.on { color: #d9b8ff; border-bottom-color: #d9b8ff; }
     &.violet text { fill: #fbf3ff; }
     &.violet text.note { fill: #cdb8ea; }
     &.violet text.golden { fill: #ffe1a0; font-weight: 600; }
@@ -608,6 +621,9 @@
     &.cellar .bar button, &.cellar .years button { background: #3a291b; color: #f3ead6; border-color: #6a4c30; }
     &.cellar .bar button.on, &.cellar .years button.on { background: #e8b45c; color: #2a1a0d; border-color: #e8b45c; }
     &.cellar .years, &.cellar .total, &.cellar .empty { color: #cdbd9f; }
+    &.cellar .groups { border-bottom-color: #6a4c30; }
+    &.cellar .groups button { color: #cdbd9f; }
+    &.cellar .groups button.on { color: #e8b45c; border-bottom-color: #e8b45c; }
     &.cellar text { fill: #f3ead6; }
     &.cellar text.note { fill: #cdbd9f; }
     &.cellar text.note.small { font-size: 13px; }

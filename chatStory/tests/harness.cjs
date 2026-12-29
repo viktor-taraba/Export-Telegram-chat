@@ -52,9 +52,18 @@ function create({ fetchMoreData = () => true, roles = ROLES } = {}) {
                 table: { columns: roles.map(r => ({ roles: { [r]: true } })), rows } }] });
         },
         click(name) {
-            const button = all("button").find(b => b.textContent === name);
+            const find = () => all("button").find(b => b.textContent === name);
+            let button = find();
+            // екран з іншої групи: спершу відкриваємо його групу
+            for (const tab of all(".groups button")) { if (button) break; tab.onclick(); button = find(); }
             if (!button) throw new Error("немає кнопки " + name);
             button.onclick();
+        },
+        /** Назви всіх екранів, група за групою, як їх видно на кнопках. */
+        screens() {
+            const names = [];
+            for (const tab of all(".groups button").map(b => b.textContent)) { this.click(tab); names.push(...all(".bar button").map(b => b.textContent)); }
+            return names;
         },
         texts: (selector = "svg text") => all(selector).map(n => n.textContent),
         year: () => all(".years button.on")[0]?.textContent,

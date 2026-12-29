@@ -17,7 +17,7 @@ test("розробка: числа на екрані збігаються з ф�
     const v = open(), all = tips(v).flat().join("\n"), code = read("src/visual.ts");
     const version = JSON.parse(read("pbiviz.json")).visual.version.split(".").slice(0, 2).join(".");
     assert.ok(v.texts().includes(version), "версія на екрані не та, що в pbiviz.json: " + version);
-    assert.ok(v.texts(".count").includes(String(v.all(".bar button").length)));
+    assert.ok(v.texts(".count").includes(String(v.screens().length)));
     const capabilities = JSON.parse(read("capabilities.json"));
     assert.equal(ROLES.length, 7);
     assert.ok(all.includes(`Обов'язкових полів 7, додаткових ${capabilities.dataRoles.length - 7}`));

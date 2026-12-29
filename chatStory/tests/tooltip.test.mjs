@@ -39,7 +39,7 @@ test("підказка: шрифт росте разом із візуалом �
 });
 test("підказка: одна й та сама на всіх екранах, без вбудованих підказок браузера", () => {
     const v = open(), silent = ["Книга", "Чомучка", "Спогад", "Цей день", "Повідомлення"], bare = [];
-    for (const name of v.texts(".bar button")) {
+    for (const name of v.screens()) {
         v.click(name);
         assert.equal(v.all("title, [title]").length, 0, name);
         const found = v.all(".body *").some(node => {

@@ -34,7 +34,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.77", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.78", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -111,6 +111,21 @@ const TRIGGER_NAMES: Record<TriggerKind, [string, string, string]> = {
 };
 const EVIDENT = 1.1;          // «Тригери»: менша різниця зі звичайним часом у заголовок не потрапляє
 const WHOLE = ["Табло років", "Геологія чату", "Хто на кого став схожий"];          // екрани про весь чат: року на них не вибирають
+/** Групи екранів: кнопки видно лише для групи вибраного екрана. Кожен екран рівно в одній групі (перевіряє groups.test.mjs). */
+const GROUPS: [string, string[]][] = [
+    ["Новорічні", ["Сніжний календар", "Ялинка", "Салют року", "Тост року", "Гірлянда емодзі", "Зимові гори", GLOBE, "Чек року"]],
+    ["Ритм і час", ["Годинник", "Кільце року", "Роза вітрів", "Ранок і ніч", "Ритм тижня", "Безсонні ночі", "Годинник із зозулею", "Мандрівка роком", "Рік до року"]],
+    ["Як ми говоримо", ["Пінг-понг", "Живий діалог", "Текст чи голос", "Голосові", "Платівка голосових", "Недослухані голосові", "Сяйво типів", "Чомучка"]],
+    ["Небо й природа", ["Зоряне небо", "Північне сяйво", "Метеорний дощ", "Дві галактики", "Гори в тумані", "Озеро", "Річка розмови"]],
+    ["Книги й Відьмак", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови"]],
+    ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
+    ["Електрика", ["Осцилограф", "Пакети", "LED-матриця", "Паяння"]],
+    ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною"]],
+    ["SQL", ["Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери"]],
+    ["Усі роки", WHOLE],
+    ["Пошук і довідка", ["Спогад", "Цей день", "Повідомлення", MAKING]]
+];
+const groupOf = (screen: string): string => (GROUPS.find(([, names]) => names.includes(screen)) || GROUPS[0])[0];
 const BOARD_HEADS = ["Рік", "Повідомлень", "На день", "Голосом", "Відповідь", "Ночі", "Чим вирізняється"];
 /** «Табло років»: прикмета, коли показник найбільший і коли найменший, та сам показник у підказці. */
 const YEAR_TAGS: Record<YearMark, [string, string, string]> = {
@@ -240,6 +255,7 @@ export class Visual implements IVisual {
     private dates: { mode: DateMode; from: number | null; to: number | null } = { mode: "between", from: null, to: null };      // дати без року, див. monthDay
     private missing: string[] = ROLES;
     private screen = 0;
+    private visited: Record<string, string> = {};      // група -> екран, який у ній відкривали востаннє
     private year = 0;
     private years: number[] = [];                  // роки, за які є повідомлення
     private chosenYear: number | null = null;      // рік, на який натиснули; null — ще не вибирали
@@ -372,8 +388,17 @@ export class Visual implements IVisual {
         const whole = WHOLE.includes(SCREENS[this.screen]);
         const messages = whole ? this.messages : this.messages.filter(m => yearOf(m.day) === this.year);
 
+        // спершу групи, під ними кнопки лише екранів вибраної групи; група пам'ятає, який її екран відкривали востаннє
+        const group = groupOf(SCREENS[this.screen]);
+        this.visited[group] = SCREENS[this.screen];
+        const tabs = html(this.root, "div", "groups");
+        GROUPS.forEach(([title, names]) => {
+            const tab = html(tabs, "button", title === group ? "on" : "", title);
+            tab.onclick = () => { if (title !== group) { this.screen = SCREENS.indexOf(this.visited[title] || names[0]); this.render(); } };
+        });
         const bar = html(this.root, "div", "bar");
         SCREENS.forEach((name, i) => {
+            if (groupOf(name) !== group) return;
             const button = html(bar, "button", i === this.screen ? "on" : "", name === GLOBE ? `${GLOBE} на ${this.year + 1} рік` : name);
             button.onclick = () => { this.screen = i; this.render(); };
         });
