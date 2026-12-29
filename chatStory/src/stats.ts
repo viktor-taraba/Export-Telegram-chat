@@ -1074,3 +1074,50 @@ export function heard(messages: Message[], authors: string[], pauseHours = PAUSE
 
 /** 0 — не дослухати навіть на швидкості TOP_SPEED, 1 — лише прискоривши, 2 — часу вистачало. */
 export const listened = (duration: number, wait: number): 0 | 1 | 2 => wait < duration / TOP_SPEED ? 0 : wait < duration ? 1 : 2;
+
+// ---------- «Сяйво типів» ----------
+export const GLOWS = ["voice_message", "photo", "video_message", "animation", "sticker", "file"];
+export const GLOW_STEP = 900;          // секунд між сусідніми точками кривої
+export const GLOW_FEW = 30;            // стільки повідомлень потрібно: виду за рік — щоб показати криву, усіх поруч із годиною — щоб рахувати частку
+/** lift — у скільки разів частіше за звичайне, для кожних чверті години від півночі; null — даних поруч замало. peak — номер найвищої точки, -1 — виразної немає. */
+export interface Glow { type: string; total: number; share: number; near: number[]; lift: (number | null)[]; peak: number; }
+
+/**
+ * О котрій годині який вид повідомлень помітніший, ніж зазвичай. Частка виду серед повідомлень за годину до і годину після
+ * (що ближче, то більша вага) ділиться на його частку за весь рік. Порівнюються частки, тож людна година сама собою нічого не підсвічує.
+ * Альбом (фото однієї людини тієї самої секунди) — одне повідомлення. messages — повідомлення одного року.
+ */
+export function glows(messages: Message[]): { list: Glow[]; around: number[] } {
+    const size = 86400 / GLOW_STEP, reach = 3600 / GLOW_STEP, bins = new Map<string, number[]>(), album = new Set<string>();
+    const all = new Array<number>(size).fill(0);
+    for (const m of messages) {
+        if (m.type === "photo") {
+            const key = `${absolute(m)} ${m.author}`;
+            if (album.has(key)) continue;
+            album.add(key);
+        }
+        const at = Math.round(m.seconds / GLOW_STEP) % size;
+        if (!bins.has(m.type)) bins.set(m.type, new Array<number>(size).fill(0));
+        (bins.get(m.type) as number[])[at]++;
+        all[at]++;
+    }
+    const nearby = (own: number[]) => own.map((_, i) => {
+        let sum = 0;
+        for (let k = 1 - reach; k < reach; k++) sum += own[(i + k + size) % size] * (1 - Math.abs(k) / reach);
+        return sum;
+    });
+    const sum = (list: number[]) => list.reduce((a, b) => a + b, 0), around = nearby(all), whole = sum(all);
+    const list = GLOWS.map((type): Glow => {
+        const own = bins.get(type) || all.map(() => 0), total = sum(own), share = total / Math.max(1, whole), near = nearby(own);
+        const lift = near.map((n, i) => total < GLOW_FEW || around[i] < GLOW_FEW ? null : n / around[i] / share);
+        // вершина має бути не випадкова: щонайменше 3 очікувані повідомлення й відхилення від 3,5 похибки, бо точок багато
+        let peak = -1;
+        lift.forEach((v, i) => {
+            const expected = around[i] * share;
+            if (v === null || expected < 3 || near[i] - expected < 3.5 * Math.sqrt(expected * (1 - share))) return;
+            if (peak < 0 || v > (lift[peak] as number)) peak = i;
+        });
+        return { type, total, share, near, lift, peak };
+    });
+    return { list, around };
+}
