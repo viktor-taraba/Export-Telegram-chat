@@ -484,6 +484,15 @@
     text.flip.sum { fill: #9fd2ff; }
     @keyframes flipping { from { transform: scaleY(0); } to { transform: scaleY(1); } }
     @media (prefers-reduced-motion: reduce) { text.flip { animation: none; } }
+    .seam { fill: none; stroke: #000000; stroke-width: 1; opacity: 0.13; pointer-events: none; }
+    .pebbles { fill: none; stroke-width: 3.4; stroke-linecap: round; opacity: 0.8; pointer-events: none; }
+    .rift { fill: none; stroke: #ffffff; stroke-width: 1.2; opacity: 0.35; pointer-events: none; }
+    text.era { fill: #ffffff; font-size: 23px; font-weight: 700; paint-order: stroke; stroke: rgba(10, 16, 26, 0.45); stroke-width: 3px; }
+    .era-note { fill: #f4f7fb; font-size: 15.5px; font-weight: 600; paint-order: stroke; stroke: rgba(10, 16, 26, 0.45); stroke-width: 3px; }
+    .fossil { fill: rgba(8, 14, 24, 0.34); stroke: #ffffff; stroke-opacity: 0.35; stroke-width: 1.2; }
+    .turf { fill: #4f8a55; }
+    .blades { fill: none; stroke: #6bb072; stroke-width: 1.5; stroke-linecap: round; }
+    text.note.today { fill: #f2c66b; }
     .memory { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 1000px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
     .bubble { background: #1b2c45; border-left: 4px solid #8c9bb0; border-radius: 10px; padding: 8px 14px; }
     .bubble .who { color: #aab8cc; font-size: 15px; margin-bottom: 2px; }
