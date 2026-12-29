@@ -1680,3 +1680,43 @@ export function impressions(messages: Message[], year: number): { days: Impressi
     const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
     return { days: result, flow, right: sum([0, 1, 2].map(i => flow[i][i])) / n, chance: sum([0, 1, 2].map(i => sum(flow[i]) / n * sum(flow.map(line => line[i])) / n)) };
 }
+
+// ---------- «Поштою 1813 року» ----------
+export const POST_DAYS = 2;            // днів у дорозі: припущення для Англії часів роману
+export const POST_START = Date.UTC(1813, 0, 28) / 86400000;          // день, коли вийшла друком «Гордість і упередження»
+/** Події, повз які проїжджає пошта: дата й два короткі рядки. Перші важливіші: якщо всім не вистачає місця, лишаються вони. */
+export const MILESTONES: { day: number; lines: [string, string] }[] = [
+    { day: POST_START, lines: ["виходить", "роман"] },
+    { day: Date.UTC(1840, 4, 1) / 86400000, lines: ["перша поштова", "марка"] },
+    { day: Date.UTC(1876, 2, 7) / 86400000, lines: ["патент", "на телефон"] },
+    { day: Date.UTC(2013, 7, 14) / 86400000, lines: ["з'являється", "Telegram"] },
+    { day: Date.UTC(1969, 6, 20) / 86400000, lines: ["людина", "на Місяці"] },
+    { day: Date.UTC(1903, 11, 17) / 86400000, lines: ["перший політ", "літака"] },
+    { day: Date.UTC(1991, 7, 24) / 86400000, lines: ["незалежність", "України"] },
+    { day: Date.UTC(1825, 8, 27) / 86400000, lines: ["перша парова", "залізниця"] },
+    { day: Date.UTC(1889, 2, 31) / 86400000, lines: ["відкрито", "Ейфелеву вежу"] },
+    { day: Date.UTC(1863, 0, 10) / 86400000, lines: ["перше метро", "в Лондоні"] },
+    { day: Date.UTC(1927, 4, 21) / 86400000, lines: ["переліт через", "Атлантику"] },
+    { day: Date.UTC(1953, 4, 29) / 86400000, lines: ["люди", "на Евересті"] },
+    { day: Date.UTC(1851, 4, 1) / 86400000, lines: ["Всесвітня", "виставка"] },
+    { day: Date.UTC(1911, 11, 14) / 86400000, lines: ["Південний", "полюс"] },
+    { day: Date.UTC(1939, 8, 1) / 86400000, lines: ["друга світова", "війна"] }
+];
+export interface Letter { who: number; day: number; seconds: number; count: number; }
+
+/**
+ * Розмова паперовими листами: один лист — усі повідомлення людини поспіль, доки не відповість друга. Відповідь пишуть, коли лист прийшов,
+ * тому дорога кожного листа додається до попередніх. messages — весь чат, лист належить року свого першого повідомлення.
+ */
+export function posted(messages: Message[], authors: string[], year?: number): Letter[] {
+    const result: Letter[] = [];
+    for (const m of between(messages, authors)) {
+        const who = authors.indexOf(m.author), last = result[result.length - 1];
+        if (last && last.who === who) last.count++;
+        else result.push({ who, day: m.day, seconds: m.seconds, count: 1 });
+    }
+    return result.filter(l => inYear(l.day, year));
+}
+
+/** День, коли надійшов би n-й лист (від 1). */
+export const delivered = (n: number): number => POST_START + n * POST_DAYS;
