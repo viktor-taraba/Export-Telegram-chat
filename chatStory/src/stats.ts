@@ -1229,3 +1229,37 @@ export function joined(messages: Message[], authors: string[], least = FEW_EMOJI
     }
     return [...found.values()].filter(use => use.total >= least).sort((a, b) => b.total - a.total);
 }
+
+// ---------- «Одночасний запис» ----------
+export const TYPING = 6;               // символів за секунду: швидше на телефоні майже не друкують
+export const RACE_GAP = 60;            // секунд: пізніша відповідь не вважається одночасною, хай яка довга
+export const FEW_TURNS = 60;           // менше відповідей за годину доби — частки немає
+/** chains — повідомлення навперехрест від найдовшого ланцюжка; counts[автор] — скільки разів надіслав, не бачивши чужого; hours[година] — [наосліп, усіх відповідей]. */
+export interface Races { chains: Message[][]; counts: number[]; total: number; turns: number; hours: [number, number][]; }
+
+/**
+ * Коли обоє друкували водночас: другий надіслав текст швидше, ніж устиг би набрати його після чужого повідомлення навіть зі швидкістю TYPING.
+ * Дані мають точність до секунди, тому до паузи додано ще одну. Рахуються лише сусідні тексти двох авторів, без посилань і пересланого,
+ * бо їх не набирають. messages — весь чат, пара належить року другого повідомлення, ланцюжок — року першої пари.
+ */
+export function races(messages: Message[], authors: string[], year?: number): Races {
+    const result: Races = { chains: [], counts: authors.map(() => 0), total: 0, turns: 0, hours: Array.from({ length: 24 }, (): [number, number] => [0, 0]) };
+    const typed = (m: Message) => m.type === "text" && !m.forwarded && m.text.length > 0 && !m.text.match(URL);
+    let chain: Message[] | null = null;
+    between(messages, authors).forEach((m, i, list) => {
+        const before = list[i - 1], pair = !!before && before.author !== m.author && typed(before) && typed(m), gap = pair ? absolute(m) - absolute(before) : 0;
+        const blind = pair && gap <= RACE_GAP && [...m.text].length > TYPING * (gap + 1);
+        if (!blind) chain = null;
+        if (pair && gap <= TALK_GAP && inYear(m.day, year)) {
+            const hour = result.hours[Math.floor(m.seconds / 3600)];
+            result.turns++;
+            hour[1]++;
+            if (blind) { hour[0]++; result.total++; result.counts[authors.indexOf(m.author)]++; }
+        }
+        if (!blind) return;
+        if (chain) chain.push(m);
+        else { chain = [before, m]; if (inYear(m.day, year)) result.chains.push(chain); }
+    });
+    result.chains.sort((a, b) => b.length - a.length);
+    return result;
+}
