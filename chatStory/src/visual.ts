@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP } from "./stats";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -31,9 +31,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.62", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.63", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -94,6 +94,11 @@ const GLOW_NAMES: Record<string, [string, string]> = {          // «Сяйво 
     voice_message: ["Голосові", "#f2b04c"], photo: ["Фото", "#54dba4"], sticker: ["Стікери", "#b9acff"],
     video_message: ["Кружечки", "#ff92bb"], animation: ["GIF", "#66dce8"], file: ["Файли", "#c0cde0"]
 };
+/** Екрани в стилі SQL: на які частини розбити рядок запиту, щоб розфарбувати їх. */
+const SQL_PARTS = /--.*|N?'[^']*'|\[[^\]]*\]|[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu;
+const SQL_WORDS = new Set("SELECT FROM JOIN FULL INNER LEFT RIGHT ON AND OR WHERE GROUP BY ORDER DESC AS WITH HAVING OVER CREATE TRIGGER AFTER INSERT IF LIKE IS NULL COLLATE BEGIN COMMIT".split(" "));
+const SQL_CALLS = new Set("COUNT AVG CAST YEAR LEN UPPER LOWER DATEPART DATEDIFF LEAD COALESCE IIF".split(" "));
+const FILES: [string, string][] = [["капслок", "хто пише великими"], ["дзеркальний_час", "о 11:11 і 22:22"], ["останнє_слово", "чим закінчуються розмови"], ["найдовші_тексти", "о котрій пишуть довше"]];
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -180,6 +185,7 @@ export class Visual implements IVisual {
     private authors: string[] = [];
     private who = -1;
     private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
+    private query = 0;                             // «Консоль запитів»: номер у FILES
     private picked: Message | null = null;
     private pastDay = "";
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
@@ -357,7 +363,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -3136,6 +3142,128 @@ export class Visual implements IVisual {
         svg(root, "text", { x: wide / 2, y: 52, "text-anchor": "middle" }, "У скільки разів частіше, ніж зазвичай, трапляється кожен вид о цій порі");
         this.notes(root, 490, ["Пунктир — звичайна частка виду за рік (×1). Масштаб у всіх спільний."
             + (rare.length ? ` Замало даних: ${rare.map(g => `${name(g)[0] === "G" ? name(g) : name(g).toLowerCase()} (${show(g.total)})`).join(", ")}.` : "")]);
+    }
+
+    // ---------- Консоль запитів ----------
+    /** Рядок запиту SQL із підсвіткою. */
+    private code(parent: Element, x: number, y: number, line: string) {
+        const row = svg(parent, "text", { x: x.toFixed(1), y: y.toFixed(1), class: "mono code", "xml:space": "preserve" });
+        (line.match(SQL_PARTS) || []).forEach(part => svg(row, "tspan", { class: part.startsWith("--") ? "remark" : /^N?'/.test(part) ? "string"
+            : SQL_WORDS.has(part) ? "keyword" : SQL_CALLS.has(part) ? "call" : /^\d+$/.test(part) ? "digits" : /^[\p{L}[]/u.test(part) ? "plain" : "sign" }, part));
+    }
+
+    /** Кнопка всередині малюнка: миша, Enter і пробіл. */
+    private press(node: SVGElement, name: string, action: () => void) {
+        const attrs: Record<string, string> = { role: "button", tabindex: "0", "aria-label": name };
+        for (const key in attrs) node.setAttribute(key, attrs[key]);
+        node.onclick = action;
+        node.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action(); } };
+    }
+
+    /** Відповідь на вибраний запит: заголовок, пояснення, текст запиту й рядки таблиці. */
+    private ask(messages: Message[], authors: string[]): { title: string; about: string; note: string; sql: string[]; first: string; value: string;
+        rows: { name: string; value: string; parts: number[]; own: string[]; chance?: number; tip: string[] }[]; rest: number } {
+        const show = (n: number) => n.toLocaleString("uk-UA"), times = (n: number) => `${show(n)} ${plural(n, "раз", "рази", "разів")}`, year = this.year;
+        const each = (counts: number[]) => authors.map((name, i) => `${name}: ${show(counts[i])}`), hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+        const found = (list: Found[], label: (f: Found) => string) => ({ rows: list.slice(0, 8).map(f => ({ name: label(f), value: show(f.total), parts: f.counts, own: f.counts.map(show),
+            tip: [label(f), `Усього: ${times(f.total)}`, ...each(f.counts), ...(f.forms.length > 2 ? ["Написання: " + brief(f.forms.join(", "), 90)] : [])] })), rest: Math.max(0, list.length - 8) });
+        if (this.query === 0) {
+            const list = shouts(messages, authors), sums = authors.map((_, i) => list.reduce((sum, f) => sum + f.counts[i], 0));
+            return { ...found(list, f => f.name), first: "text", value: "разів",
+                title: list.length ? `Великими літерами: ${authors.map((name, i) => `${brief(name, 12)} ${show(sums[i])}`).join(", ")}` : "Великими літерами ніхто не писав",
+                about: list.length ? `Найчастіше «${brief(list[0].name, 24)}», ${times(list[0].total)}` : "За цей рік таких повідомлень немає",
+                note: "Уся фраза великими, від трьох літер. Українські й російські відповідники складено разом.",
+                sql: ["SELECT   text, COUNT(*) AS разів", "FROM     messages", `WHERE    YEAR(date) = ${year} AND is_forwarded = 0`, "  AND    LEN(text) >= 3", "  AND    text = UPPER(text) COLLATE Ukrainian_100_BIN2", "  AND    text <> LOWER(text) COLLATE Ukrainian_100_BIN2", "GROUP BY text", "ORDER BY разів DESC;"] };
+        }
+        if (this.query === 1) {
+            const list = mirrors(messages, authors), total = list.reduce((sum, m) => sum + m.total, 0), name = (m: Mirror) => clock(m.hour * 3660);
+            const chance = Math.round(messages.filter(m => authors.includes(m.author)).length / 60);
+            return { rows: list.slice(0, 8).map(m => ({ name: name(m), value: show(m.total), parts: m.counts, own: m.counts.map(show), chance: m.chance,
+                tip: [`Рівно о ${name(m)}`, `Усього: ${times(m.total)}`, ...each(m.counts), `Випадково було б: ${m.chance.toFixed(1).replace(".", ",")}`] })), rest: Math.max(0, list.length - 8),
+                first: "час", value: "разів", title: list.length ? `Найчастіше дзеркальний час — ${name(list[0])}, ${times(list[0].total)}` : "У дзеркальний час ніхто не писав",
+                about: `Коли години дорівнюють хвилинам. За рік таких повідомлень ${show(total)}, випадково було б ${show(chance)}`,
+                note: "Біла риска — скільки було б випадково, якби в кожну хвилину цієї години писали однаково.",
+                sql: ["SELECT   DATEPART(hour, time) AS година,", "         COUNT(*) AS разів", "FROM     messages", `WHERE    YEAR(date) = ${year}`, "  AND    DATEPART(hour, time) = DATEPART(minute, time)", "GROUP BY DATEPART(hour, time)", "ORDER BY разів DESC;"] };
+        }
+        if (this.query === 2) {
+            const list = lastWords(this.messages, authors, year), label = (f: Found) => f.type ? `[${f.type === "link" ? "посилання" : (TYPES[f.type] || TYPES.unknown)[1].toLowerCase()}]` : f.name;
+            const best = list.find(f => !f.type);
+            return { ...found(list, label), first: "text", value: "разів",
+                title: best ? `Розмови найчастіше закінчує «${brief(best.name, 20)}»: ${times(best.total)}` : "Розмови закінчуються без слів",
+                about: `Останнє повідомлення перед тишею, довшою за ${TALK_GAP / 60} хвилин`,
+                note: "У [ ] — повідомлення без тексту. Українські й російські відповідники складено разом.",
+                sql: ["WITH m AS (SELECT IIF(text = '', type, text) AS text,", "       date, CAST(date AS datetime)", "       + CAST(time AS datetime) AS ts FROM messages),", "n AS (SELECT text, date, ts, LEAD(ts) OVER", "       (ORDER BY ts) AS далі FROM m)", "SELECT   text, COUNT(*) AS разів FROM n", `WHERE    DATEDIFF(second, ts, далі) > ${TALK_GAP}`, `  AND    YEAR(date) = ${year}`, "GROUP BY text ORDER BY разів DESC;"] };
+        }
+        const list = textLengths(messages, authors), chars = (n: number) => isNaN(n) ? "–" : show(Math.round(n));
+        const signs = (n: number) => `${chars(n)} ${plural(Math.round(n), "символ", "символи", "символів")}`;
+        return { rows: list.slice(0, 8).map(l => ({ name: hour(l.hour), value: chars(l.mean), parts: [l.mean], own: l.means.map(chars),
+            tip: [`${hour(l.hour)}–${hour((l.hour + 1) % 24)}`, `У середньому: ${signs(l.mean)}`, ...authors.map((name, i) => `${name}: ${isNaN(l.means[i]) ? "замало текстів" : signs(l.means[i])}`), `Текстів: ${show(l.total)}`] })), rest: Math.max(0, list.length - 8),
+            first: "година", value: "знаків", title: list.length ? `Найдовші тексти о ${hour(list[0].hour)}, у середньому ${signs(list[0].mean)}` : "Замало текстів, щоб порівняти години",
+            about: "Середня довжина текстового повідомлення за годиною доби", note: `Рахуються тексти без посилань і пересланого. Година, за яку їх менше ніж ${FEW_TEXTS}, не показана.`,
+            sql: ["SELECT   DATEPART(hour, time) AS година,", "         AVG(1.0 * LEN(text)) AS знаків", "FROM     messages", `WHERE    YEAR(date) = ${year} AND type = 'text'`, "  AND    is_forwarded = 0", "GROUP BY DATEPART(hour, time)", `HAVING   COUNT(*) >= ${FEW_TEXTS}`, "ORDER BY знаків DESC;"] };
+    }
+
+    private console(parent: Element, messages: Message[], authors: string[]) {
+        const [root, wide] = this.broad(parent, 500), answer = this.ask(messages, authors), side = 244, left = side + 24, right = wide - 12;
+        this.head(root, 26, answer.title);
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, answer.about);
+
+        // зліва файли із запитами
+        svg(root, "rect", { x: 12, y: 64, width: side, height: 424, rx: 10, class: "sql-panel" });
+        svg(root, "text", { x: 26, y: 89, class: "note" }, "Запити");
+        FILES.forEach(([name, about], i) => {
+            const y = 100 + i * 60, file = svg(root, "g", { class: i === this.query ? "sql-file on" : "sql-file" });
+            svg(file, "rect", { x: 20, y, width: side - 16, height: 52, rx: 7, class: "sql-box" });
+            svg(file, "path", { d: `M30 ${y + 11}h10l5 5v13h-15z`, class: "sql-leaf" });
+            svg(file, "text", { x: 52, y: y + 23, class: "mono sql-name" }, name + ".sql");
+            svg(file, "text", { x: 52, y: y + 43, class: "note small" }, about);
+            this.press(file, name + ".sql", () => { this.query = i; this.render(); });
+            this.hover(file, [name + ".sql", about[0].toUpperCase() + about.slice(1)]);
+        });
+        this.wrap(answer.note, 28).forEach((line, i) => svg(root, "text", { x: 26, y: 366 + i * 19, class: "note small" }, line));
+        svg(root, "text", { x: 26, y: 476, class: "note small" }, "Мова запитів: SQL Server");
+
+        // редактор
+        const top0 = 96, bottom = top0 + 192;
+        svg(root, "path", { d: `M${left} ${top0}V72q0 -8 8 -8H${left + 200}q8 0 8 8V${top0}Z`, class: "sql-editor" });
+        svg(root, "text", { x: left + 14, y: 85, class: "mono sql-name" }, FILES[this.query][0] + ".sql");
+        const run = svg(root, "g", { class: "sql-run" });
+        svg(run, "rect", { x: right - 118, y: 62, width: 118, height: 29, rx: 7 });
+        svg(run, "path", { d: `M${right - 104} 69l12 7.5l-12 7.5z` });
+        svg(run, "text", { x: right - 84, y: 82 }, "Виконати");
+        this.press(run, "Виконати", () => this.render());
+        svg(root, "rect", { x: left, y: top0, width: right - left, height: bottom - top0, rx: 8, class: "sql-editor" });
+        answer.sql.forEach((line, i) => {
+            svg(root, "text", { x: left + 28, y: top0 + 23 + i * 20, "text-anchor": "end", class: "mono sql-line" }, String(i + 1));
+            this.code(root, left + 42, top0 + 23 + i * 20, line);
+        });
+
+        // результат: рядки з'являються по одному, наче їх щойно прочитано
+        const grid = bottom + 10, y0 = grid + 43, barFrom = left + Math.max(236, Math.min(330, (right - left) * 0.3)), duo = authors.length > 1, barTo = right - (duo ? 176 : 90);
+        svg(root, "rect", { x: left, y: grid, width: right - left, height: 488 - grid, rx: 8, class: "sql-panel" });
+        svg(root, "rect", { x: left, y: grid, width: right - left, height: 26, rx: 8, class: "sql-head" });
+        const cap = (x: number, text: string, anchor: string, who = -1) => svg(root, "text", { x: x.toFixed(1), y: grid + 18, "text-anchor": anchor, class: "mono sql-cap", ...(who < 0 ? {} : { style: `fill:${SHORES[who][1]}` }) }, text);
+        cap(left + 42, answer.first, "start");
+        cap(barFrom - 12, answer.value, "end");
+        authors.forEach((name, i) => cap(duo ? right - 98 + i * 86 : right - 12, brief(name, 9), "end", i));
+        const most = Math.max(1, ...answer.rows.map(row => Math.max(row.chance || 0, row.parts.reduce((a, b) => a + b, 0)))), unit = (barTo - barFrom) / most;
+        answer.rows.forEach((row, i) => {
+            const y = y0 + i * 18.4, line = svg(root, "g", { class: "sql-row", style: `animation-delay:${i * 70}ms` });
+            svg(line, "text", { x: left + 28, y: y.toFixed(1), "text-anchor": "end", class: "mono sql-line" }, String(i + 1));
+            svg(line, "text", { x: left + 42, y: y.toFixed(1), class: "mono sql-cell" }, brief(row.name, Math.floor((barFrom - left - 100) / 9)));
+            svg(line, "text", { x: (barFrom - 12).toFixed(1), y: y.toFixed(1), "text-anchor": "end", class: "mono sql-cell strong" }, row.value);
+            let x = barFrom;
+            row.parts.forEach((part, who) => {
+                if (part) svg(line, "rect", { x: x.toFixed(1), y: (y - 12).toFixed(1), width: Math.max(1, part * unit - 1).toFixed(1), height: 13, rx: 2, fill: row.parts.length > 1 || !duo && this.query < 3 ? COLORS[who] : EVEN });
+                x += part * unit;
+            });
+            if (row.chance) svg(line, "rect", { x: (barFrom + row.chance * unit - 1).toFixed(1), y: (y - 14).toFixed(1), width: 2, height: 17, class: "sql-chance" });
+            row.own.forEach((text, who) => svg(line, "text", { x: (duo ? right - 98 + who * 86 : right - 12).toFixed(1), y: y.toFixed(1), "text-anchor": "end", class: "mono sql-cell" }, text));
+            this.hover(svg(root, "rect", { x: left, y: (y - 14).toFixed(1), width: right - left, height: 18.4, fill: "transparent", class: "column" }), row.tip);
+        });
+        if (!answer.rows.length) svg(root, "text", { x: (left + right) / 2, y: 400, "text-anchor": "middle", class: "mono sql-cell" }, "0 рядків");
+        svg(root, "text", { x: right - 130, y: 82, "text-anchor": "end", class: "note small" },
+            answer.rest ? `Показано ${answer.rows.length} з ${(answer.rest + answer.rows.length).toLocaleString("uk-UA")}` : "");
     }
 
     // ---------- Чек року ----------
