@@ -1814,3 +1814,49 @@ export function moonTide(messages: Message[], authors: string[], year: number, k
     moons.forEach(m => { m.mean = mean(m.nights); });
     return { nights: list, full, usual, shifts, stronger: shifts.filter(d => Math.abs(d) >= Math.abs(full - usual) - 1e-9).length, moons };
 }
+
+// ---------- «Зілля довгої розмови» ----------
+export const BREWS = ["ask", "voice", "photo", "sticker", "link", "evening", "morning", "weekend"] as const;         // з чого може початися розмова
+export type Brew = typeof BREWS[number];
+export const FEW_BREWS = 20;           // менше розмов — відсотка немає
+export const BREW_SURE = 3;            // похибок: слабші відхилення надто схожі на випадок, бо порівнюється багато початків
+export interface Potion { what: Brew[]; total: number; long: number; share: number; sure: number; }         // sure — відхилення від звичайного в похибках
+export interface Cellar { potions: Potion[]; best: Potion | null; total: number; long: number; usual: number; size: number; }
+
+/** Які складники має початок розмови: що це за повідомлення й коли воно прийшло. */
+export function brewed(m: Message): Brew[] {
+    const text = m.forwarded ? "" : m.text || "", what: Brew[] = [];
+    if (withoutLinks(text).includes("?")) what.push("ask");
+    if (m.type === "voice_message") what.push("voice");
+    if (m.type === "photo" || m.type === "video_file") what.push("photo");
+    if (m.type === "sticker" || m.type === "animation") what.push("sticker");
+    if (text.replace(URL, "") !== text) what.push("link");
+    if (m.seconds >= EVENING_START || m.seconds < NIGHT_END) what.push("evening");
+    if (m.seconds >= NIGHT_END && m.seconds < 9 * 3600) what.push("morning");
+    if (((m.day + 3) % 7 + 7) % 7 > 4) what.push("weekend");
+    return what;
+}
+
+/**
+ * Які розмови виходять довгими залежно від першого повідомлення. Розмова: паузи до TALK_GAP, пишуть обоє головних авторів, альбом — одне повідомлення.
+ * Довга — від size повідомлень; size добирається так, щоб довгою була щонайбільше третина розмов року.
+ * best — пара складників, після якої довгих розмов найбільше; null — жодна не відрізняється від звичайного напевно.
+ * messages — весь чат, розмова належить року, у якому почалася.
+ */
+export function cellar(messages: Message[], authors: string[], year?: number): Cellar {
+    const picture = (m: Message) => m.type === "photo" || m.type === "video_file", talks: { what: Set<Brew>; size: number }[] = [];
+    for (const run of series(between(messages, authors), TALK_GAP)) {
+        if (!inYear(run[0].day, year) || new Set(run.map(m => m.author)).size < 2) continue;
+        const size = run.filter((m, k) => !(k && picture(m) && picture(run[k - 1]) && m.author === run[k - 1].author && absolute(m) === absolute(run[k - 1]))).length;
+        talks.push({ what: new Set(brewed(run[0])), size });
+    }
+    const sizes = talks.map(t => t.size).sort((a, b) => b - a), size = talks.length ? sizes[Math.floor(talks.length / 3)] + 1 : 0;
+    const total = talks.length, long = talks.filter(t => t.size >= size).length, usual = total ? long / total : 0;
+    const brew = (what: Brew[]): Potion => {
+        const own = talks.filter(t => what.every(w => t.what.has(w))), hits = own.filter(t => t.size >= size).length, n = own.length;
+        const spread = Math.sqrt(n * usual * (1 - usual) * (total > 1 ? (total - n) / (total - 1) : 0));
+        return { what, total: n, long: hits, share: n ? hits / n : 0, sure: spread ? (hits - n * usual) / spread : 0 };
+    };
+    const pairs = BREWS.flatMap((a, i) => BREWS.slice(i + 1).map(b => brew([a, b]))).filter(p => p.total >= FEW_BREWS && p.sure >= BREW_SURE);
+    return { potions: BREWS.map(b => brew([b])), best: pairs.length ? pairs.reduce((a, b) => b.share > a.share ? b : a) : null, total, long, usual, size };
+}
