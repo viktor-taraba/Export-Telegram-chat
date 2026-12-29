@@ -130,7 +130,7 @@ test("усі екрани відкриваються з одним, двома �
     for (const [name, rows] of Object.entries(sets)) {
         const v = create();
         v.update(rows);
-        const screens = v.texts(".bar button");
+        const screens = v.screens();
         assert.equal(screens.length, 59);
         for (const screen of screens) {
             v.click(screen);
@@ -141,7 +141,7 @@ test("усі екрани відкриваються з одним, двома �
 test("розмітка з повідомлень не виконується", () => {
     const v = create();
     v.update([row("2026-02-01 10:00", "<img src=x>", "text", "<script>alert(1)</script> досить довгий текст"), row("2026-02-01 10:01", "B")]);
-    for (const screen of v.texts(".bar button")) {
+    for (const screen of v.screens()) {
         v.click(screen);
         assert.equal(v.element.querySelector("img, script"), null, screen);
     }
