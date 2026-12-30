@@ -5,17 +5,19 @@ import { Message, mainAuthors, smiles, withoutLinks, yearOf } from "./stats";
  * У чаті двоє можуть писати різними мовами, тому списки слів мають українські й російські відповідники парами,
  * а решта міряється тим, що від мови не залежить: довжиною, розділовими знаками, буквами, типами повідомлень.
  */
+export const SHORT_VOICE = 15;         // секунд: до стількох голосове вважається короткою відповіддю (вибір Viktor'а 30.12); Telegram дає цілі секунди
 export interface Member { name: string; habit: string; image: string; fans: string; measure: string; unit: string; }
 export const MEMBERS: Member[] = [
     { name: "RM", habit: "міркує вголос", image: "вдумливий лідер із книжкою", unit: "зі 100", fans: "Фанати знають його як вдумливого читача, що гарно говорить", measure: "Розгорнутих міркувань зі 100 повідомлень («бо», «якщо», «думаю»; «потому что», «если»)" },
     { name: "Jin", habit: "смішить", image: "король татових жартів", unit: "зі 100", fans: "Фанати люблять його татові жарти", measure: "Скільки зі 100 реплік розсмішили співрозмовника" },
-    { name: "SUGA", habit: "небагатослівно", image: "кілька сухих слів, і все сказано", unit: "зі 100", fans: "Фанати люблять його короткі сухі репліки", measure: "Повідомлень з одного-двох спокійних слів зі 100" },
+    { name: "SUGA", habit: "небагатослівно", image: "кілька сухих слів, і все сказано", unit: "зі 100", fans: "Фанати люблять його короткі сухі репліки", measure: `Коротких відповідей зі 100 текстових і голосових: текст з одного-двох спокійних слів або голосове до ${SHORT_VOICE} секунд` },
     { name: "j-hope", habit: "гучна радість", image: "сонечко гурту, яке чути здалеку", unit: "зі 100", fans: "Фанати звуть його сонечком: найгучніший і найенергійніший", measure: "Повідомлень із «!», КАПСОМ чи «урааа» зі 100" },
     { name: "Jimin", habit: "регоче", image: "від сміху падає зі стільця", unit: "зі 100", fans: "Фанати жартують, що від сміху він падає зі стільця", measure: "Повідомлень зі сміхом зі 100" },
     { name: "V", habit: "свої слова", image: "вигадав слово, і його підхопили всі", unit: "зі 100", fans: "Він вигадав «borahae», і слово підхопили всі", measure: "Скільки зі 100 нових спільних слів прозвучали від цієї людини вперше" },
     { name: "Jung Kook", habit: "вміє все", image: "золотий макне, якому вдається все", unit: "виду", fans: "Його звуть золотим макне, бо він уміє все", measure: "Різних видів повідомлень на кожні 50" }
 ];
-const [WHY, JOKE, TERSE, LOUD, LAUGH, WORDS, KINDS] = MEMBERS.map((_, i) => i);
+const [WHY, JOKE, , LOUD, LAUGH, WORDS, KINDS] = MEMBERS.map((_, i) => i);
+export const TERSE = 2;                // SUGA
 
 export const THOUGHT_WORDS = 8;        // коротші повідомлення міркуванням не вважаються, навіть із «думаю»
 export const FEW_TEXTS = 50;           // менше текстів, реплік або сміху за період — числа немає
@@ -107,9 +109,10 @@ export function catching(rows: Message[], authors: string[], words: string[][]):
 export const monthOf = (day: number): number => { const d = new Date(day * 86400000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 export interface Part { count: number; values: number[]; score: number[]; member: number; }       // за рік або місяць; NaN — замало даних; member -1 — невідомо хто
 export interface Proof { text: string; day: number; size: number; }
-export interface Casting { usual: { mean: number; spread: number }[]; years: Map<number, Part>[]; months: Map<number, Part>[]; proofs: Map<number, (Proof | null)[]>[]; }
+/** brief — коротких голосових за рік у кожного автора (SUGA). */
+export interface Casting { usual: { mean: number; spread: number }[]; years: Map<number, Part>[]; months: Map<number, Part>[]; proofs: Map<number, (Proof | null)[]>[]; brief: Map<number, number>[]; }
 
-interface Tally { count: number; texts: number; own: number; sums: number[]; turns: number; fresh: number; pieces: number; run: string[]; }
+interface Tally { count: number; texts: number; said: number; own: number; sums: number[]; turns: number; fresh: number; pieces: number; run: string[]; }
 
 /** Порівняння кожного з двох авторів зі звичайним місяцем їхнього чату. rows — увесь чат за часом. */
 export function casting(messages: Message[], authors: string[] = mainAuthors(messages)): Casting {
@@ -117,7 +120,7 @@ export function casting(messages: Message[], authors: string[] = mainAuthors(mes
     const proofs: Map<number, (Proof | null)[]>[] = [new Map(), new Map()], short = [new Map<number, Map<string, number>>(), new Map<number, Map<string, number>>()];
     const both = (who: number, day: number): Tally[] => [yearOf(day), monthOf(day)].map((key, i) => {
         let t = tallies[i][who].get(key);
-        if (!t) tallies[i][who].set(key, t = { count: 0, texts: 0, own: 0, sums: MEMBERS.map(() => 0), turns: 0, fresh: 0, pieces: 0, run: [] });
+        if (!t) tallies[i][who].set(key, t = { count: 0, texts: 0, said: 0, own: 0, sums: MEMBERS.map(() => 0), turns: 0, fresh: 0, pieces: 0, run: [] });
         return t;
     });
     const prove = (who: number, trait: number, m: Message, size: number, text = m.text) => {
@@ -125,6 +128,7 @@ export function casting(messages: Message[], authors: string[] = mainAuthors(mes
         if (!list[trait] || size > list[trait].size) list[trait] = { text, day: m.day, size };
         proofs[who].set(year, list);
     };
+    const brief = [new Map<number, number>(), new Map<number, number>()];
     const words: string[][] = [];
     let previous: Message | null = null, answered: Message | null = null;          // answered — остання репліка, на яку вже відповіли
     rows.forEach(m => {
@@ -134,9 +138,16 @@ export function casting(messages: Message[], authors: string[] = mainAuthors(mes
         places.forEach(t => t.count++);
         if (own && (text || m.sticker)) places.forEach(t => { t.own++; if (funny) t.sums[LAUGH]++; });
         if (funny) prove(who, LAUGH, m, (text.match(/[хx]/gi) || []).length + 2 * (text.match(new RegExp(FUNNY, "gu")) || []).length, text);
+        // SUGA: коротка відповідь — текст з одного-двох спокійних слів або коротке голосове; тон голосу невідомий, тому тут лише тривалість
+        const voice = own && m.type === "voice_message" && m.duration > 0;
+        if (voice) {
+            const quick = m.duration <= SHORT_VOICE;
+            places.forEach(t => { t.said++; if (quick) t.sums[TERSE]++; });
+            if (quick) brief[who].set(yearOf(m.day), (brief[who].get(yearOf(m.day)) || 0) + 1);
+        }
         if (text) {
-            const loud = shouting(text, list), why = reasoning(text, list), terse = !funny && !loud && list.length > 0 && list.length < 3 && !FACE.test(text) && !smiles(text);
-            places.forEach(t => { t.texts++; if (why) t.sums[WHY]++; if (loud) t.sums[LOUD]++; if (terse) t.sums[TERSE]++; });
+            const loud = shouting(text, list), why = reasoning(text, list), terse = !voice && !funny && !loud && list.length > 0 && list.length < 3 && !FACE.test(text) && !smiles(text);
+            places.forEach(t => { t.texts++; if (!voice) t.said++; if (why) t.sums[WHY]++; if (loud) t.sums[LOUD]++; if (terse) t.sums[TERSE]++; });
             if (why) prove(who, WHY, m, list.length, text);
             if (loud) prove(who, LOUD, m, 3 * (text.match(/!/g) || []).length + (text.match(/[А-ЯЁІЇЄҐ]/g) || []).length, text);
             if (terse) {
@@ -174,7 +185,7 @@ export function casting(messages: Message[], authors: string[] = mainAuthors(mes
     }));
 
     const share = (a: number, b: number, few: number) => b >= few ? 100 * a / b : NaN;
-    const values = (t: Tally): number[] => t.sums.map((sum, i) => i === JOKE ? share(sum, t.turns, FEW_TURNS) : i === LAUGH ? share(sum, t.own, FEW_TEXTS)
+    const values = (t: Tally): number[] => t.sums.map((sum, i) => i === JOKE ? share(sum, t.turns, FEW_TURNS) : i === LAUGH ? share(sum, t.own, FEW_TEXTS) : i === TERSE ? share(sum, t.said, FEW_TEXTS)
         : i === WORDS ? share(sum, t.fresh, FEW_NEW) : i === KINDS ? (t.pieces ? sum / t.pieces : NaN) : share(sum, t.texts, FEW_TEXTS));
     const raw = tallies.map(period => period.map(map => new Map([...map].map(([key, t]) => [key, { count: t.count, values: values(t) }]))));
     // звичайний місяць: середнє двох авторів; коливання — з місяця в місяць у тієї самої людини
@@ -189,5 +200,5 @@ export function casting(messages: Message[], authors: string[] = mainAuthors(mes
         const known = score.filter(s => !isNaN(s)).length;
         return [key, { ...p, score, member: known < 4 ? -1 : score.reduce((best, s, i) => !isNaN(s) && (best < 0 || s > score[best]) ? i : best, -1) }];
     }));
-    return { usual, years: raw[0].map(judge), months: raw[1].map(judge), proofs };
+    return { usual, years: raw[0].map(judge), months: raw[1].map(judge), proofs, brief };
 }
