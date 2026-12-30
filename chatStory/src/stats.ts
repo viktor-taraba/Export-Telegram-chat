@@ -1861,3 +1861,55 @@ export function cellar(messages: Message[], authors: string[], year?: number): C
     const pairs = BREWS.flatMap((a, i) => BREWS.slice(i + 1).map(b => brew([a, b]))).filter(p => p.total >= FEW_BREWS && p.sure >= BREW_SURE);
     return { potions: BREWS.map(b => brew([b])), best: pairs.length ? pairs.reduce((a, b) => b.share > a.share ? b : a) : null, total, long, usual, size };
 }
+
+// ---------- Бестіарій ----------
+export const BEASTS = ["echo", "night", "wake", "flood", "long", "cross"] as const;          // шість вигаданих істот, кожна — звичка з часу, типу, тривалості чи довжини
+export type Beast = typeof BEASTS[number];
+export const FLOOD_RUN = 5, FLOOD_GAP = 60;          // Ревун: стільки повідомлень поспіль від однієї людини, кожне до хвилини після попереднього
+export const CROSS_GAP = 10;          // Перехрестень: обоє написали з різницею до 10 секунд, тобто розминулися
+export const ECHO_GAP = 600;          // Відлунь: відповідь тим самим форматом до 10 хвилин
+export const NIGHT_FROM = 3600, NIGHT_TO = 5 * 3600;          // Недоспань: повідомлення з 01:00 до 05:00
+export const LONG_VOICE = 120, LONG_CHARS = 500;          // Довгосув: голосове від 2 хвилин або власний текст від 500 знаків
+export const WAKE_SILENCE = 8 * 3600;          // Будило: перше повідомлення після 8 годин тиші
+export interface Sighting {
+    beast: Beast;
+    count: number;
+    by: number[];          // скільки разів кожен із головних авторів
+    last: number;          // день, коли істота з'явилася востаннє; -1 — не з'являлася
+    record: number;          // Ревун: найдовша серія; Недоспань: найбільше за одну ніч; Відлунь: найдовший ланцюжок; Довгосув: найдовше голосове, с; Будило: найдовша тиша, с
+    chars: number;          // Довгосув: найдовший текст, знаків
+    kind: string;          // Відлунь: тип повідомлень у найдовшому ланцюжку
+}
+
+/**
+ * «Бестіарій»: скільки разів за рік з'являлася кожна істота. Лише двоє головних авторів, переслане не рахується, альбом (фото й відео однієї людини тієї самої секунди) — одне повідомлення.
+ * Слова не потрібні, тож мова чату не має значення. Подія належить року свого повідомлення; попереднє може бути з минулого року.
+ */
+export function bestiary(messages: Message[], authors: string[], year?: number): Sighting[] {
+    const seen = new Map<Beast, Sighting>(BEASTS.map(beast => [beast, { beast, count: 0, by: authors.map(() => 0), last: -1, record: 0, chars: 0, kind: "" }]));
+    const see = (beast: Beast, m: Message) => { const s = seen.get(beast) as Sighting; s.count++; s.by[authors.indexOf(m.author)]++; s.last = m.day; return s; };
+    const picture = (m: Message) => m.type === "photo" || m.type === "video_file", nightly = new Map<number, number>();
+    let prev: Message | null = null, run = 0, chain = 0;
+    for (const m of between(messages, authors)) {
+        if (m.forwarded) continue;
+        if (prev && picture(m) && picture(prev) && m.author === prev.author && absolute(m) === absolute(prev)) continue;
+        const gap = prev ? absolute(m) - absolute(prev) : Infinity, other = !!prev && prev.author !== m.author, mine = inYear(m.day, year);
+        run = prev && !other && gap <= FLOOD_GAP ? run + 1 : 1;
+        const echo = !!prev && other && prev.type === m.type && m.type !== "text" && gap <= ECHO_GAP;
+        chain = echo ? (chain || 1) + 1 : 0;
+        prev = m;
+        if (!mine) continue;
+        if (run === FLOOD_RUN) see("flood", m);
+        if (run >= FLOOD_RUN) { const s = seen.get("flood") as Sighting; s.record = Math.max(s.record, run); }
+        if (other && gap <= CROSS_GAP) see("cross", m);
+        if (m.seconds >= NIGHT_FROM && m.seconds < NIGHT_TO) { const n = (nightly.get(m.day) || 0) + 1, s = see("night", m); nightly.set(m.day, n); s.record = Math.max(s.record, n); }
+        if (echo) { const s = see("echo", m); if (chain > s.record) { s.record = chain; s.kind = m.type; } }
+        const chars = m.type === "text" ? [...m.text].length : 0;
+        if ((m.type === "voice_message" && m.duration >= LONG_VOICE) || chars >= LONG_CHARS) {
+            const s = see("long", m);
+            if (m.type === "voice_message") s.record = Math.max(s.record, m.duration); else s.chars = Math.max(s.chars, chars);
+        }
+        if (gap >= WAKE_SILENCE && gap < Infinity) { const s = see("wake", m); s.record = Math.max(s.record, gap); }
+    }
+    return BEASTS.map(beast => seen.get(beast) as Sighting);
+}
