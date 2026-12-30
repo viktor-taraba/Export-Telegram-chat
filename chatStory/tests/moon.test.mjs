@@ -42,30 +42,32 @@ test("повня: ніч від 18:00 до 05:00 належить дню, у я�
 });
 test("повня: справжня різниця не збіг, випадкова — збіг", () => {
     const yes = open(year(offset => Math.abs(offset) <= 1 ? 20 : 10));
-    assert.ok(yes.texts().includes("У повню пишете більше на 100%"), yes.texts().slice(-60).join("|"));
-    assert.ok(yes.texts().includes("Жодна з 24 несправжніх повень") && yes.texts().includes("Ні, не збіг"));
-    assert.equal(yes.all("circle.fake").length, 24); assert.equal(yes.all("circle.fake.strong").length, 0);
-    assert.equal(yes.all("path.eye").length, 26); assert.equal(yes.all("path.eye.shut").length, 0);
+    assert.ok(yes.texts().includes("У повний місяць пишете більше на 100%"), yes.texts().slice(-60).join("|"));
+    assert.ok(yes.texts().includes("Не схоже на збіг") && yes.texts().includes("+100%"));
+    assert.ok(yes.texts().includes("Перевірка: ми 24 рази позначали повнею інші ночі. Жодного разу різниця не вийшла такою великою."));
+    assert.ok(yes.texts().includes("20") && yes.texts().includes("10"));
+    assert.equal(yes.all("g.moon-face").length, 14); assert.equal(yes.all("g.moon-face path.lit-moon.full").length, 13);
     const less = open(year(offset => Math.abs(offset) <= 1 ? 5 : 10));
-    assert.ok(less.texts().includes("У повню пишете менше на 50%"));
-    assert.equal(less.all("path.eye.shut").length, 26);
+    assert.ok(less.texts().includes("У повний місяць пишете менше на 50%") && less.texts().includes("−50%"));
+    assert.equal(less.all("g.moon-face path.lit-moon.full").length, 0);
     const no = open(year((_, k) => (k * 7919) % 23));
-    assert.ok(no.texts().includes("Повня на вас не діє") && no.texts().includes("Так, схоже на збіг"));
+    assert.ok(no.texts().includes("Повний місяць на вас не діє") && no.texts().includes("Схоже на збіг"));
+    assert.ok(no.texts().some(t => /^Перевірка: ми 24 рази позначали повнею інші ночі\. У \d+ з них різниця вийшла така сама чи більша\.$/.test(t)));
     [yes, less, no].forEach(clean);
 });
-test("повня: підказки кола, очей і кружечків", () => {
-    const v = open(year(offset => Math.abs(offset) <= 1 ? 20 : 10)), ring = v.all("path.column"), eyes = v.all("rect.column");
-    assert.equal(ring.length, 30); assert.equal(eyes.length, 13);
-    assert.deepEqual(v.tip(ring[14]).slice(0, 4), ["Повня", "У середньому 20 повідомлень за ніч", "Оля: 13", "Тарас: 7,0"]);
-    assert.equal(v.tip(ring[13])[0], "1 ніч до повні"); assert.equal(v.tip(ring[17])[0], "3 ночі після повні"); assert.equal(v.tip(ring[0])[0], "14 ночей до повні");
-    assert.equal(v.tip(eyes[0])[0], "Повня в ніч на 3 січня");
-    assert.equal(v.tip(eyes[0]).length, 5);
-    assert.equal(v.tip(v.all("circle.fake")[0])[0], "Несправжня повня, на 3 ночі зсунута");
+test("повня: підказки половин, повень року й висновку", () => {
+    const v = open(year(offset => Math.abs(offset) <= 1 ? 20 : 10)), spots = v.all("rect.column");
+    assert.equal(spots.length, 15);
+    assert.deepEqual(v.tip(spots[0]), ["Ночі повного місяця", "У середньому 20 повідомлень за ніч", "Оля: 13", "Тарас: 7,0", "Таких ночей у даних: 39"]);
+    assert.deepEqual(v.tip(spots[1]), ["Звичайні ночі", "У середньому 10 повідомлень за ніч", "Оля: 6,0", "Тарас: 4,0", "Таких ночей у даних: 326"]);
+    assert.equal(v.tip(spots[2])[0], "Повня в ніч на 3 січня");
+    assert.equal(v.tip(spots[2]).length, 5);
+    assert.equal(v.tip(v.all("text.golden").find(t => t.textContent === "Не схоже на збіг"))[0], "Чи не збіг це?");
 });
 test("повня: замало даних, жодної ночі, один автор, решта людей", () => {
     const few = open(year(() => 5, START, START + 40));
-    assert.ok(few.texts().includes("Чи діє на вас повня") && few.texts().includes("Замало ночей у даних,"));
-    assert.equal(few.all("circle.fake").length, 0);
+    assert.ok(few.texts().includes("Чи діє на вас повний місяць") && few.texts().includes("Поки не зрозуміло, чи це збіг"));
+    assert.ok(few.texts().includes("Замало ночей у даних, для перевірки потрібно хоча б 90."));
     assert.ok(open([row("2026-03-01 12:00", "Оля"), row("2026-03-02 12:00", "Тарас")]).element.textContent.includes("немає повідомлень, написаних уночі"));
     const one = open([row("2026-03-01 19:00", "Оля"), row("2026-03-02 12:00", "Оля")]);
     const guest = open([...year(() => 6), row("2026-06-30 20:00", "Гість")]);
