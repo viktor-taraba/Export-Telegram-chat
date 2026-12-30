@@ -95,7 +95,7 @@ test("bts: екран, підказка, друга людина й заміна
     v.all("text.turn")[0].dispatchEvent(new dom.window.MouseEvent("click"));
     assert.equal(asks(), "Ким з BTS ти був в цьому році?"); assert.equal(idol(), "SUGA");
     assert.ok(v.tip(v.all("rect.column")[3]).some(line => line.startsWith("Найчастіше: «ну да», ")));
-    assert.ok(v.tip(v.all("rect.column")[3]).includes("Коротких голосових (до 3 с): Оля 0, Тарас 0"));
+    assert.ok(v.tip(v.all("rect.column")[3]).includes("Коротких голосових (до 15 с): Оля 0, Тарас 0"));
     clean(v);
     const other = create(); other.update(rows, { settings: { swap: true } }); other.click("BTS");
     assert.equal(other.texts("svg text.idol")[0], "SUGA");          // після заміни кольорів «вона» — друга людина

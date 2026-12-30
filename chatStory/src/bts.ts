@@ -5,7 +5,7 @@ import { Message, mainAuthors, smiles, withoutLinks, yearOf } from "./stats";
  * У чаті двоє можуть писати різними мовами, тому списки слів мають українські й російські відповідники парами,
  * а решта міряється тим, що від мови не залежить: довжиною, розділовими знаками, буквами, типами повідомлень.
  */
-export const SHORT_VOICE = 3;          // секунд: стільки триває голосове з одного-двох слів разом із натисканням кнопки; Telegram дає цілі секунди
+export const SHORT_VOICE = 15;         // секунд: до стількох голосове вважається короткою відповіддю (вибір Viktor'а 30.12); Telegram дає цілі секунди
 export interface Member { name: string; habit: string; image: string; fans: string; measure: string; unit: string; }
 export const MEMBERS: Member[] = [
     { name: "RM", habit: "міркує вголос", image: "вдумливий лідер із книжкою", unit: "зі 100", fans: "Фанати знають його як вдумливого читача, що гарно говорить", measure: "Розгорнутих міркувань зі 100 повідомлень («бо», «якщо», «думаю»; «потому что», «если»)" },
