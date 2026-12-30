@@ -86,3 +86,24 @@ test("табло: клітинки в межах полотна й не накл
     }
     place = [0, 0];
 });
+test("табло: «не замовкають» — рік, коли голосових на день найбільше, поруч із «роком голосових»", () => {
+    const list = [...year(2024, 4), ...year(2025, 4, { type: k => k % 4 ? "text" : "voice_message" }), ...year(2026, 12, { type: k => k % 6 ? "text" : "voice_message" })];
+    const [a, b, c] = S.yearBoard(list, AB, [first(2024), first(2026, 12, 31)]);
+    assert.deepEqual([c.tag.mark, c.tag.high], ["voices", true]);
+    assert.ok(Math.abs(c.tag.value - 2) < 0.01 && Math.abs(c.tag.rest - 0.5) < 0.01, `${c.tag.value} ${c.tag.rest}`);
+    assert.deepEqual([b.tag.mark, b.tag.high], ["voice", true]);
+    assert.notEqual(a.tag?.mark, "voices");
+    // без голосових в інші роки виграє частка, а не ділення на нуль; найменше голосових на день — не прикмета
+    const [none, only] = S.yearBoard([...year(2025, 4), ...year(2026, 6, { type: k => k % 2 ? "text" : "voice_message" })], AB, [first(2025), first(2026, 12, 31)]);
+    assert.equal(only.tag.mark, "voice");
+    assert.ok(!none.tag || none.tag.mark !== "voices");
+});
+test("табло: «НЕ ЗАМОВКАЮТЬ» на перекидних літерах і в підказці", () => {
+    const v = open([...rows(2024, 4), ...rows(2025, 3), ...rows(2025, 1, "voice_message"), ...rows(2026, 10), ...rows(2026, 2, "voice_message")]);
+    const letters = v.texts("text.flip").join("");
+    ["НЕЗАМОВКАЮТЬ", "РІКГОЛОСОВИХ"].forEach(t => assert.ok(letters.includes(t), t + " " + letters));
+    const tip = v.tip(v.all("rect.column")[2]);
+    assert.ok(tip.some(t => /^Не замовкають: голосових на день 1,9, в інші роки 0,5$/.test(t)), tip.join("|"));
+    assert.ok(tip.includes("Більше, ніж будь-якого іншого року"));
+    clean(v);
+});
