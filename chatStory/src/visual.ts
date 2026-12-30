@@ -30,17 +30,73 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 ];
 const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
+const JSON_SCREEN = "Експорт JSON";          // технічний екран про result.json і скрипт експорту
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.87", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.89", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
     { version: "1.18", when: "25 гру", screens: 17, note: "Додалися Роза вітрів і автотести" },
     { version: "1.26", when: "26 гру", screens: 23, note: "Зоряне небо, річка, салют, тост, гірлянда" },
     { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, галактики, зозуля й цей екран" }
+];
+/** «Експорт JSON»: що знає візуал про отримані рядки, для підказок. Додаткового поля немає — null. */
+interface JsonFacts { rows: number; kinds: [string, number][]; forwarded: number | null; stickers: number | null; timed: number }
+const SCRIPT = REPO + "/blob/main/tg_to_powerbi.py";
+const n = (value: number): string => value.toLocaleString("uk-UA");
+const absent = "Поле не додано у візуал, тому порахувати не можу.";
+/** Поля одного повідомлення в result.json (з різних повідомлень разом), як їх пише Telegram Desktop. kept — скрипт їх переносить, sign — лише розпізнає за ними тип. */
+const JSON_FIELDS: { key: string; value: string; kept: boolean | "sign"; tip: (f: JsonFacts) => string[] }[] = [
+    { key: "id", value: "4812", kept: true, tip: () => ["Номер повідомлення в чаті.", "Стає колонкою message_id у всіх чотирьох таблицях."] },
+    { key: "type", value: "\"message\"", kept: true, tip: () => ["message — звичайне повідомлення, service — службове (дзвінок, закріплення).", "Для службових скрипт бере назву дії з поля action, наприклад phone_call."] },
+    { key: "date", value: "\"2026-03-14T21:07:33\"", kept: true, tip: () => ["Дата й час одним рядком.", "Скрипт ділить його по літері T на колонки date і time."] },
+    { key: "date_unixtime", value: "\"1773515253\"", kept: false, tip: () => ["Той самий момент у секундах від 1970 року.", "Скрипт його не бере: досить поля date."] },
+    { key: "edited", value: "\"2026-03-14T21:09:02\"", kept: false, tip: () => ["Коли повідомлення востаннє редагували.", "Скрипт його не бере. Попереднього тексту в експорті немає взагалі."] },
+    { key: "from", value: "\"Оля\"", kept: true, tip: () => ["Ім'я автора, як воно було підписане в Telegram.", "Стає колонкою author. У службових повідомлень ім'я в полі actor."] },
+    { key: "from_id", value: "\"user12345\"", kept: false, tip: () => ["Внутрішній номер автора в Telegram.", "Скрипт його не бере: автор розпізнається за іменем."] },
+    { key: "reply_to_message_id", value: "4810", kept: false, tip: () => ["На яке повідомлення це відповідь.", "Скрипт його не бере."] },
+    { key: "forwarded_from", value: "\"Тарас\"", kept: true, tip: f => ["Звідки переслано. Саме ім'я скрипт не зберігає,", "лише позначку: is_forwarded = 1, інакше 0.", f.forwarded === null ? absent : `Пересланих у даних візуалу: ${n(f.forwarded)}`] },
+    { key: "media_type", value: "\"voice_message\"", kept: true, tip: () => ["Вид вкладення: голосове, кружечок, стікер, GIF, відео, аудіо.", "Стає колонкою type."] },
+    { key: "photo", value: "\"photos/p_7.jpg\"", kept: "sign", tip: () => ["Шлях до фото в папці експорту, якщо файли теж завантажено.", "Скрипт бачить лише, що фото є, і пише type = photo. Сам шлях не зберігає. Так само з полем file."] },
+    { key: "duration_seconds", value: "14", kept: true, tip: f => ["Тривалість у секундах.", "Скрипт бере її лише для голосових, кружечків, відео й дзвінків.", `Рядків із тривалістю в даних візуалу: ${n(f.timed)}`] },
+    { key: "sticker_emoji", value: "\"🙂\"", kept: true, tip: f => ["Емодзі, до якого прив'язаний стікер.", "Стає колонкою sticker_emoji і рядком у emojis.", f.stickers === null ? absent : `Стікерів з емодзі в даних візуалу: ${n(f.stickers)}`] },
+    { key: "text", value: "[\"див. \", {…}]", kept: true, tip: () => ["Текст: рядок або список шматків, де посилання й жирний шрифт — окремі об'єкти.", "Скрипт склеює шматки й замінює перенесення рядків пробілами."] },
+    { key: "text_entities", value: "[{…}]", kept: true, tip: () => ["Той самий текст, розбитий на шматки з позначкою виду: link, mention, phone…", "З нього скрипт бере слова, пропускаючи посилання, пошту, телефони й згадки."] },
+    { key: "reactions", value: "[{…}]", kept: true, tip: () => ["Реакції: емодзі, кількість і хто відреагував останнім (recent).", "Стають таблицею reactions."] }
+];
+const SCRIPT_STEPS: { name: string; text: string; tip: (f: JsonFacts) => string[] }[] = [
+    { name: "Читає файл", text: "UTF-8, перевіряє цілість", tip: () => ["Файл має бути експортом одного чату, зі списком messages.", "Якщо початок файлу відрізано і лишився сам список повідомлень, скрипт прочитає й так.", "Порожній чи пошкоджений файл: скрипт пише, у якому рядку помилка."] },
+    { name: "Тип повідомлення", text: "media_type, photo, file…", tip: f => ["Спершу media_type, потім photo, file, poll, location, contact, game.", "Без жодного з них: text, якщо є текст, інакше unknown.",
+        "Найчастіші типи в даних візуалу: " + f.kinds.slice(0, 3).map(([kind, many]) => `${kind} ${n(many)}`).join(", ")] },
+    { name: "Дата й час", text: "date ділиться по T", tip: () => ["2026-03-14T21:07:33 стає датою 2026-03-14 і часом 21:07:33.", "Часовий пояс не змінюється: як записав Telegram, так і лишається."] },
+    { name: "Текст", text: "одним рядком", tip: () => ["Шматки тексту склеюються, перенесення рядків стають пробілами,", "бо інакше Power BI ламає рядки CSV."] },
+    { name: "Емодзі", text: "❤ і ❤️ — одне", tip: () => ["Telegram пише деякі емодзі то з невидимим знаком U+FE0F, то без нього.", "Скрипт записує їх однаково. Набір емодзі той самий, що й у візуалі."] },
+    { name: "Слова", text: "без посилань і згадок", tip: () => ["Без посилань, пошти, телефонів, @згадок і команд ботів.", "Малими літерами, апостроф завжди '. Слова будь-якою мовою: і українські, і російські."] },
+    { name: "Реакції", text: "рядок на кожну", tip: () => ["Одна реакція — один рядок. Якщо Telegram не вказав, хто відреагував,", "автор, дата й час порожні. Платна реакція — paid, власний емодзі — custom."] }
+];
+const CSV_TABLES: { name: string; columns: string; use: string; tip: (f: JsonFacts) => string[] }[] = [
+    { name: "messages", columns: "message_id, date, time, author, type, duration_seconds, text, is_forwarded, sticker_emoji", use: "бере візуал",
+        tip: f => ["Рядок на повідомлення. Саме цю таблицю бере візуал:", "7 полів обов'язкові, is_forwarded і sticker_emoji — за бажанням.", `Зараз візуал отримав рядків: ${n(f.rows)}`] },
+    { name: "reactions", columns: "message_id, date, time, author, reaction", use: "візуал поки не бере", tip: () => ["Рядок на реакцію. Дата й автор — того, хто відреагував.", "Візуал поки не враховує реакцій."] },
+    { name: "emojis", columns: "message_id, date, time, author, emoji", use: "візуал рахує сам з text", tip: () => ["Рядок на емодзі з тексту чи стікера.", "Візуал цієї таблиці не бере: емодзі він знаходить у text і sticker_emoji сам, тим самим набором."] },
+    { name: "words", columns: "message_id, date, time, author, word", use: "візуал рахує сам з text", tip: () => ["Рядок на слово. Для звітів Power BI без візуалу.", "Візуал ділить text на слова сам."] }
+];
+const EXPORT_LACKS: [string, string[]][] = [
+    ["хто й коли прочитав", ["Позначок про прочитання Telegram в експорт не пише."]],
+    ["видалені повідомлення", ["В експорт потрапляє лише те, що лишилося в чаті на момент експорту."]],
+    ["текст до редагування", ["Є лише остання версія й час редагування (edited)."]],
+    ["самі фото й голосові", ["Файли лежать у папках поруч із result.json, якщо їх завантажили.", "У JSON — лише шлях до файлу, тож скрипт знає тільки тип і тривалість."]]
+];
+const SCRIPT_DROPS: [string, string[]][] = [
+    ["на що відповідали", ["Поле reply_to_message_id скрипт не переносить."]],
+    ["коли редагували", ["Поле edited скрипт не переносить."]],
+    ["номери авторів", ["from_id не переноситься: автор — за іменем."]],
+    ["шляхи до файлів", ["Поля photo і file скрипт бере лише як ознаку типу.", "Самих шляхів у таблицях немає."]],
+    ["питання опитувань", ["Для опитування лишається тип poll, без питання й варіантів."]],
+    ["ім'я, звідки переслано", ["Лишається тільки позначка is_forwarded."]]
 ];
 const ROWS_AT_ONCE = 30000, CODE_LINES = 3000, AUTOTESTS = 170;          // порція рядків; рядків коду й тестів щонайменше стільки
 /** «Книга»: приємні слова, що самі пишуться довкола неї. Рядок — одне місце на екрані, слова в ньому змінюють одне одного. */
@@ -123,7 +179,7 @@ const GROUPS: [string, string[]][] = [
     ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною"]],
     ["SQL", ["Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери"]],
     ["Усі роки", WHOLE],
-    ["Пошук і довідка", ["Спогад", "Цей день", "Повідомлення", MAKING]]
+    ["Пошук і довідка", ["Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN]]
 ];
 const groupOf = (screen: string): string => (GROUPS.find(([, names]) => names.includes(screen)) || GROUPS[0])[0];
 const BOARD_HEADS = ["Рік", "Повідомлень", "На день", "Голосом", "Відповідь", "Ночі", "Чим вирізняється"];
@@ -254,6 +310,7 @@ export class Visual implements IVisual {
     private filter = { search: "", author: "", type: "", page: 0, newest: false };
     private dates: { mode: DateMode; from: number | null; to: number | null } = { mode: "between", from: null, to: null };      // дати без року, див. monthDay
     private missing: string[] = ROLES;
+    private linkedRoles: string[] = [];          // які з додаткових полів додано у візуал
     private screen = 0;
     private visited: Record<string, string> = {};      // група -> екран, який у ній відкривали востаннє
     private year = 0;
@@ -350,6 +407,7 @@ export class Visual implements IVisual {
         (table ? table.columns : []).forEach((column, i) =>
             [...ROLES, ...OPTIONAL].forEach(role => { if (column.roles && column.roles[role]) index[role] = i; }));
         this.missing = ROLES.filter(role => index[role] === undefined);
+        this.linkedRoles = OPTIONAL.filter(role => index[role] !== undefined);
         if (!table || this.missing.length) { this.messages = []; this.records = []; return; }
         this.records = ordered(table.rows.map(row => ({
             id: Number(row[index.messageId]),
@@ -403,7 +461,7 @@ export class Visual implements IVisual {
             button.onclick = () => { this.screen = i; this.render(); };
         });
 
-        const about = SCREENS[this.screen] === MAKING;          // екран про сам візуал: рік і автори тут ні до чого
+        const about = [MAKING, JSON_SCREEN].includes(SCREENS[this.screen]);          // екрани про сам візуал і скрипт: рік і автори тут ні до чого
         const yearRow = html(this.root, "div", "years");
         html(yearRow, "span", "", "Рік:");
         years.forEach(y => {
@@ -437,7 +495,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.curious, this.memory, this.past, this.table, this.making, this.exportJson][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -4934,6 +4992,104 @@ export class Visual implements IVisual {
             svg(root, "text", { x: cx.toFixed(1), y: (y - 10).toFixed(1), "text-anchor": "middle", class: "count" }, String(screens));
             sign(cx, version, when);
             this.zone(root, cx - step / 2 + 3, 356, step - 6, 178, [`Версія ${version}, ${when}`, `${plural(screens, "Екран", "Екрани", "Екранів")}: ${screens}`, note]);
+        });
+    }
+
+    // ---------- Експорт JSON ----------
+    private exportJson(parent: Element) {
+        const controls = html(parent, "div", "controls"), holder = html(parent, "div", "snowwrap");
+        const link = html(controls, "button", "on", "Скрипт на GitHub ↗");
+        link.onclick = () => this.host.launchUrl(SCRIPT);
+        this.hover(link, ["Скрипт tg_to_powerbi.py на GitHub", "Відкриється в новій вкладці браузера. Power BI може попросити підтвердження.", "Якщо не відкрилося, введіть адресу, що поруч."]);
+        html(controls, "span", "address", SCRIPT.replace("https://", ""));
+
+        const height = 600, [root, wide] = this.broad(holder, height);
+        this.farStars(root, height);
+        this.head(root, 24, "Від result.json до таблиць");
+        const gap = Math.max(26, wide * 0.03), room = wide - 32 - 2 * gap;
+        const a = [16, 16 + room * 0.36], b = [a[1] + gap, a[1] + gap + room * 0.27], c = [b[1] + gap, wide - 16];
+        const records = this.records, count = (test: (m: Message) => boolean) => records.filter(test).length;
+        const kinds = new Map<string, number>();
+        records.forEach(m => kinds.set(m.type, (kinds.get(m.type) || 0) + 1));
+        const facts: JsonFacts = {
+            rows: this.rows, kinds: [...kinds].sort((x, y) => y[1] - x[1]),
+            forwarded: this.linkedRoles.includes("forwarded") ? count(m => !!m.forwarded) : null,
+            stickers: this.linkedRoles.includes("sticker") ? count(m => !!m.sticker) : null,
+            timed: count(m => m.duration > 0)
+        };
+        this.jsonLines(root, a[0], a[1], facts);
+        this.scriptSteps(root, b[0], b[1], facts);
+        this.csvTables(root, c[0], c[1], facts);
+        [a[1], b[1]].forEach(x => this.arrow(root, `M${(x + 4).toFixed(1)} 250H${(x + gap - 6).toFixed(1)}`, x + gap - 6, 250, 0));
+        this.lacking(root, 16, wide / 2 - gap / 2, "Чого в експорті немає", EXPORT_LACKS);
+        this.lacking(root, wide / 2 + gap / 2, wide - 16, "Що скрипт не переносить", SCRIPT_DROPS);
+    }
+
+    /** Ліворуч: поля одного повідомлення в result.json; ті, що скрипт не бере, закреслені. */
+    private jsonLines(root: SVGElement, left: number, right: number, facts: JsonFacts) {
+        const top0 = 74, step = 18.5, chars = Math.floor((right - left - 46) / 7.8);
+        svg(root, "text", { x: ((left + right) / 2).toFixed(1), y: 60, "text-anchor": "middle", class: "step mono" }, "result.json");
+        svg(root, "rect", { x: left, y: top0, width: (right - left).toFixed(1), height: step * (JSON_FIELDS.length + 2) + 14, rx: 14, class: "card" });
+        const line = (y: number, text: string, kind: string) => svg(root, "text", { x: left + 30, y, class: "json " + kind }, text);
+        line(top0 + 24, "{", "");
+        JSON_FIELDS.forEach(({ key, value, kept, tip }, i) => {
+            const y = top0 + 24 + step * (i + 1), full = `  "${key}": ${value},`;
+            line(y, full.length > chars ? `  "${key}": …,` : full, kept ? "" : "gone");
+            if (kept) svg(root, "circle", { cx: left + 16, cy: y - 5, r: 4, class: kept === true ? "kept" : "kept sign" });
+            else svg(root, "text", { x: left + 16, y, "text-anchor": "middle", class: "json gone mark" }, "×");
+            this.zone(root, left + 4, y - 14, right - left - 8, step, [`"${key}"`, ...tip(facts)]);
+        });
+        line(top0 + 24 + step * (JSON_FIELDS.length + 1), "}", "");
+        const legend = top0 + step * (JSON_FIELDS.length + 2) + 36;
+        [["●", "у таблиці"], ["○", "лише тип"], ["×", "не бере"]].forEach(([sign, text], i) => {
+            const x = left + 8 + i * (right - left) / 3;
+            svg(root, "text", { x: x.toFixed(1), y: legend, class: i === 2 ? "json gone mark" : "json kept-sign" }, sign);
+            svg(root, "text", { x: (x + 16).toFixed(1), y: legend, class: "caption small" }, text);
+        });
+    }
+
+    /** Посередині: що скрипт робить із полями, крок за кроком. */
+    private scriptSteps(root: SVGElement, left: number, right: number, facts: JsonFacts) {
+        const top0 = 74, tall = 40, space = 7, cx = (left + right) / 2;
+        svg(root, "text", { x: cx.toFixed(1), y: 60, "text-anchor": "middle", class: "step mono" }, "tg_to_powerbi.py");
+        SCRIPT_STEPS.forEach(({ name, text, tip }, i) => {
+            const y = top0 + i * (tall + space);
+            svg(root, "rect", { x: left, y, width: (right - left).toFixed(1), height: tall, rx: 10, class: "card" });
+            svg(root, "text", { x: cx.toFixed(1), y: y + 17, "text-anchor": "middle", class: "caption strong" }, name);
+            svg(root, "text", { x: cx.toFixed(1), y: y + 34, "text-anchor": "middle", class: "caption small" }, text);
+            this.zone(root, left, y, right - left, tall, [name, ...tip(facts)]);
+        });
+    }
+
+    /** Праворуч: чотири таблиці CSV і що з кожною робить візуал. */
+    private csvTables(root: SVGElement, left: number, right: number, facts: JsonFacts) {
+        let y = 74;
+        const cx = (left + right) / 2, chars = Math.floor((right - left - 24) / 7.9);
+        svg(root, "text", { x: cx.toFixed(1), y: 60, "text-anchor": "middle", class: "step" }, "4 таблиці CSV");
+        CSV_TABLES.forEach(({ name, columns, use, tip }, i) => {
+            const lines = this.wrap(columns, chars), tall = 50 + 17 * lines.length;
+            svg(root, "rect", { x: left, y, width: (right - left).toFixed(1), height: tall, rx: 10, class: i ? "card" : "card chosen" });
+            svg(root, "text", { x: left + 12, y: y + 21, class: "slot-name" }, name + ".csv");
+            lines.forEach((text, k) => svg(root, "text", { x: left + 12, y: y + 40 + 17 * k, class: "json small" }, text));
+            svg(root, "text", { x: left + 12, y: y + tall - 9, class: i ? "caption small" : "caption small taken" }, use);
+            this.zone(root, left, y, right - left, tall, [name + ".csv", ...tip(facts)]);
+            y += tall + 8;
+        });
+    }
+
+    /** Унизу: підписи-острівці про те, чого бракує. */
+    private lacking(root: SVGElement, left: number, right: number, title: string, items: [string, string[]][]) {
+        const top0 = 504, high = 27, pad = 10;
+        svg(root, "text", { x: left + 4, y: top0 - 12, class: "caption strong" }, title);
+        let x = left, row = 0;
+        items.forEach(([text, tip]) => {
+            const width = text.length * 7.6 + 2 * pad;
+            if (x > left && x + width > right) { x = left; row++; }
+            const y = top0 + row * (high + 7);
+            svg(root, "rect", { x: x.toFixed(1), y, width: width.toFixed(1), height: high, rx: 13, class: "slot" });
+            svg(root, "text", { x: (x + width / 2).toFixed(1), y: y + 18, "text-anchor": "middle", class: "caption small" }, text);
+            this.zone(root, x, y, width, high, [text, ...tip]);
+            x += width + 8;
         });
     }
 }
