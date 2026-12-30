@@ -130,7 +130,7 @@ const BOARD_HEADS = ["Рік", "Повідомлень", "На день", "Го�
 /** «Табло років»: прикмета, коли показник найбільший і коли найменший, та сам показник у підказці. */
 const YEAR_TAGS: Record<YearMark, [string, string, string]> = {
     rate: ["найжвавіший", "найтихіший", "повідомлень на день"], length: ["довгі тексти", "короткі фрази", "звичайний текст"],
-    voice: ["рік голосових", "", "голосових"], photo: ["рік фото", "", "фото"], sticker: ["рік стікерів", "", "стікерів і GIF"],
+    voice: ["рік голосових", "", "голосових"], voices: ["не замовкають", "", "голосових на день"], photo: ["рік фото", "", "фото"], sticker: ["рік стікерів", "", "стікерів і GIF"],
     night: ["совиний рік", "", "після 22:00 і до 05:00"], reply: ["без поспіху", "блискавичний", "звичайна відповідь"]
 };
 /** «Геологія чату»: назва епохи й колір шару, коли риса сильніша, ніж зазвичай, і коли слабша. Порожня назва — за цим не називаємо. */
@@ -3591,7 +3591,7 @@ export class Visual implements IVisual {
         const about = (r: YearRow): string[] => {
             if (!r.tag) return [];
             const { mark, high, value, rest } = r.tag, percent = (v: number) => (100 * v).toFixed(100 * v < 9.95 ? 1 : 0).replace(".", ",") + "%";
-            const say = (v: number) => mark === "rate" ? show(v) : mark === "length" ? `${show(v)} зн.` : mark === "reply" ? length(v) : percent(v);
+            const say = (v: number) => mark === "rate" ? show(v) : mark === "voices" ? (v < 9.95 ? v.toFixed(1).replace(".", ",") : show(v)) : mark === "length" ? `${show(v)} зн.` : mark === "reply" ? length(v) : percent(v);
             return [`${tagOf(r)[0].toUpperCase()}${tagOf(r).slice(1)}: ${YEAR_TAGS[mark][2]} ${say(value)}, в інші роки ${say(rest)}`, high ? "Більше, ніж будь-якого іншого року" : "Менше, ніж будь-якого іншого року"];
         };
         rows.forEach((r, i) => {
