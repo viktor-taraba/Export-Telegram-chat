@@ -7,7 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE } from "./stats";
-import { MEMBERS, casting, Casting, Proof } from "./bts";
+import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -34,7 +34,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.88", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.93", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -130,7 +130,7 @@ const BOARD_HEADS = ["Рік", "Повідомлень", "На день", "Го�
 /** «Табло років»: прикмета, коли показник найбільший і коли найменший, та сам показник у підказці. */
 const YEAR_TAGS: Record<YearMark, [string, string, string]> = {
     rate: ["найжвавіший", "найтихіший", "повідомлень на день"], length: ["довгі тексти", "короткі фрази", "звичайний текст"],
-    voice: ["рік голосових", "", "голосових"], photo: ["рік фото", "", "фото"], sticker: ["рік стікерів", "", "стікерів і GIF"],
+    voice: ["рік голосових", "", "голосових"], voices: ["не замовкають", "", "голосових на день"], photo: ["рік фото", "", "фото"], sticker: ["рік стікерів", "", "стікерів і GIF"],
     night: ["совиний рік", "", "після 22:00 і до 05:00"], reply: ["без поспіху", "блискавичний", "звичайна відповідь"]
 };
 /** «Геологія чату»: назва епохи й колір шару, коли риса сильніша, ніж зазвичай, і коли слабша. Порожня назва — за цим не називаємо. */
@@ -3591,7 +3591,7 @@ export class Visual implements IVisual {
         const about = (r: YearRow): string[] => {
             if (!r.tag) return [];
             const { mark, high, value, rest } = r.tag, percent = (v: number) => (100 * v).toFixed(100 * v < 9.95 ? 1 : 0).replace(".", ",") + "%";
-            const say = (v: number) => mark === "rate" ? show(v) : mark === "length" ? `${show(v)} зн.` : mark === "reply" ? length(v) : percent(v);
+            const say = (v: number) => mark === "rate" ? show(v) : mark === "voices" ? (v < 9.95 ? v.toFixed(1).replace(".", ",") : show(v)) : mark === "length" ? `${show(v)} зн.` : mark === "reply" ? length(v) : percent(v);
             return [`${tagOf(r)[0].toUpperCase()}${tagOf(r).slice(1)}: ${YEAR_TAGS[mark][2]} ${say(value)}, в інші роки ${say(rest)}`, high ? "Більше, ніж будь-якого іншого року" : "Менше, ніж будь-якого іншого року"];
         };
         rows.forEach((r, i) => {
@@ -3822,7 +3822,7 @@ export class Visual implements IVisual {
         };
 
         for (let k = 0; k < wide / 17; k++) svg(root, "circle", { cx: (wide * noise(k, 141)).toFixed(1), cy: (240 * noise(k, 142)).toFixed(1), r: (0.5 + noise(k, 143)).toFixed(1), opacity: (0.15 + 0.45 * noise(k, 144)).toFixed(2), class: "fleck" });
-        svg(root, "ellipse", { cx, cy: 104, rx: Math.min(430, wide / 2), ry: 104, fill: fade("halo", [[0, "#b97bff", 0.5], [1, "#b97bff", 0]], "radialGradient") });
+        svg(root, "ellipse", { cx, cy: 104, rx: Math.min(430, wide / 2), ry: 104, fill: fade("halo", [[0, "#ff8fd8", 0.52], [0.6, "#d07bff", 0.2], [1, "#b97bff", 0]], "radialGradient") });
 
         // переможець посередині, решта в сталому порядку
         const order = MEMBERS.map((_, i) => i).filter(i => i !== win);
@@ -3831,8 +3831,8 @@ export class Visual implements IVisual {
         const top = Math.max(1.6, ...parts.flatMap(p => p ? p.score.filter(s => !isNaN(s)) : []));
         const y = (score: number) => score >= 0 ? usual - (usual - high) * score / top : usual + (floor - 24 - usual) * Math.min(1, -score / top);
         svg(root, "line", { x1: 14, x2: wide - 14, y1: usual, y2: usual, class: "ordinary" });
-        const beam = fade("ray", [[0, "#b98cff", 0.55], [1, "#b98cff", 0.16]]), bright = fade("ray-best", [[0, "#fff0fb", 0.85], [1, "#fff0fb", 0.45]]), glow = fade("ray-glow", [[0, "#ff9fe0", 0], [0.4, "#ff9fe0", 0.28], [1, "#ff9fe0", 0.2]]);
-        const disc = fade("disc", [[0, "#ffffff", 0.8], [1, "#b98cff", 0.35]], "radialGradient"), brightDisc = fade("disc-best", [[0, "#ffffff", 1], [1, "#fff0fb", 0.6]], "radialGradient");
+        const beam = fade("ray", [[0, "#ffa3de", 0.7], [0.5, "#e08cf0", 0.38], [1, "#c08cff", 0.18]]), bright = fade("ray-best", [[0, "#fff0fb", 0.85], [1, "#fff0fb", 0.45]]), glow = fade("ray-glow", [[0, "#ff9fe0", 0], [0.4, "#ff9fe0", 0.28], [1, "#ff9fe0", 0.2]]);
+        const disc = fade("disc", [[0, "#ffffff", 0.85], [1, "#ff9fdc", 0.45]], "radialGradient"), brightDisc = fade("disc-best", [[0, "#ffffff", 1], [1, "#fff0fb", 0.6]], "radialGradient");
         order.forEach((i, k) => {
             const x = xOf(k), best = i === win, score = mine ? mine.score[i] : NaN, other = parts[he] ? parts[he].score[i] : NaN, half = (best ? 0.36 : 0.27) * Math.min(cell, 160), own = y(score);
             if (!isNaN(score)) {
@@ -3848,7 +3848,7 @@ export class Visual implements IVisual {
             }
         });
         svg(root, "ellipse", { cx, cy: floor + 7, rx: wide / 2 - 12, ry: 14, class: "stage-side" });
-        svg(root, "ellipse", { cx, cy: floor + 3, rx: wide / 2 - 12, ry: 13, fill: fade("floor", [[0, "#7d4bc4", 1], [1, "#3a1a6e", 1]]) });
+        svg(root, "ellipse", { cx, cy: floor + 3, rx: wide / 2 - 12, ry: 13, fill: fade("floor", [[0, "#b04aa8", 1], [1, "#43176b", 1]]) });
         order.forEach((i, k) => svg(root, "ellipse", { cx: xOf(k).toFixed(1), cy: floor + 1, rx: 11, ry: 3.6, class: i === win ? "lamp best" : "lamp" }));
 
         svg(root, "text", { x: cx, y: 22, "text-anchor": "middle", class: "asks" }, `Ким з BTS ти ${was} в цьому році?`);
@@ -3879,7 +3879,8 @@ export class Visual implements IVisual {
             svg(line, "tspan", {}, " " + member.unit);
             this.hover(svg(root, "rect", { x: (cell * k).toFixed(1), y: 125, width: cell.toFixed(1), height: 298, fill: "transparent", class: "column" }), [best ? `Чому ${member.name}` : `${member.name}: ${member.habit}`, member.fans, member.measure + ":",
                 ...authors.map((a, who) => `${a}: ${show(parts[who]?.values[i], i)}`), `Звичайний місяць: ${show(cast.usual[i].mean, i)}`,
-                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i])]);
+                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i]),
+                ...(i === TERSE ? [`Коротких голосових (до ${SHORT_VOICE} с): ${authors.map((a, who) => `${a} ${(cast.brief[who].get(this.year) || 0).toLocaleString("uk-UA")}`).join(", ")}`] : [])]);
         });
 
         // зала: вогник — день, під ним хто цього місяця
