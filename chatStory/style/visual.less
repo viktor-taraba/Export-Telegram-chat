@@ -321,13 +321,53 @@
     .shell { fill: #1a2434; }
     .insulator { fill: #e9e4d6; }
     .pin { fill: #c9a24a; }
-    .analyzer { fill: #0b1522; stroke: #2f4566; stroke-width: 1.5; }
-    .graticule-line { stroke: #5f86a0; stroke-width: 1; opacity: 0.28; }
-    .frame-box { fill: #12202f; stroke-width: 1.6; }
-    .frame-box:hover { fill: #2a3f58; }
-    .frame-box.best { fill: #f2c66b; }
-    text.frame-count { font-size: 16px; font-weight: 600; pointer-events: none; }
-    text.frame-count.best { fill: #1b2433; }
+    .heart-shadow { fill: #04100a; opacity: 0.55; }
+    .heart-board { fill: #136a40; stroke: #d8b25a; stroke-width: 2.5; }
+    .heart-trace { fill: none; stroke: #3aa86a; stroke-width: 3.5; stroke-opacity: 0.6; stroke-linecap: round; }
+    .heart-chip { fill: #1b1e24; }
+    .heart-chip.dot { fill: #0c0e12; }
+    text.heart-chip-name { fill: #b9bec7; font-size: 13px; font-weight: 600; }
+    .heart-pin { fill: #c8ccd2; }
+    .heart-holder { fill: #2a2f38; }
+    .heart-cell { fill: #c3cad3; stroke: #8a94a1; stroke-width: 2; }
+    text.heart-cell-name { fill: #3d4552; font-size: 12px; font-weight: 700; }
+    .heart-button { cursor: pointer; }
+    .heart-switch { fill: #2b2f37; }
+    .heart-cap { fill: #11141a; }
+    .heart-button:hover .heart-cap { fill: #f2c66b; }
+    text.silk.small, text.silk.small.pale { font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+    .heart-rim { fill: #c9ced6; stroke: #7d8794; stroke-width: 2; }
+    .heart-lens { fill: #8b94a2; }
+    .heart-body:hover .heart-rim { stroke: #ffffff; }
+    .heart-shine { fill: #ffffff; opacity: 0.8; pointer-events: none; }
+    .heart-layer { pointer-events: none; }
+    .heart-pick { cursor: pointer; }
+    .heart-pill, .heart-card { fill: #17263b; stroke: #3a5070; stroke-width: 1.5; }
+    .heart-pick:hover .heart-pill, .heart-pick:hover .heart-card { stroke: #8fb0d8; }
+    .heart-pick.on .heart-pill { fill: #f2c66b; stroke: #f2c66b; }
+    .heart-pick.on .heart-pill + text { fill: #1b2433; font-weight: 600; }
+    .heart-pick.on .heart-card { stroke: #f2c66b; stroke-width: 2.5; }
+    .heart-pick.on text.note { fill: #f2c66b; }
+    .heart-now { fill: none; stroke: #f2c66b; stroke-width: 2.5; opacity: 0; animation: heart-slot calc(var(--turn) * 5) linear infinite; animation-delay: calc((var(--slot) - 5) * var(--turn)); }
+    // кожен режим — свій шар; «по черзі» показує шари один за одним
+    .heart-auto .heart-layer.slotted:not(.m-rainbow) { opacity: 0; }
+    .heart-auto .heart-layer.slotted { animation: heart-slot calc(var(--turn) * 5) linear infinite; animation-delay: calc((var(--slot) - 5) * var(--turn)); }
+    @keyframes heart-slot { 0% { opacity: 0; } 2% { opacity: 1; } 18% { opacity: 1; } 20% { opacity: 0; } 100% { opacity: 0; } }
+    .m-rainbow .heart-led { animation: heart-rainbow 6s linear infinite; animation-delay: calc(var(--u) * -6s); }
+    @keyframes heart-rainbow { 0%, 100% { fill: #ff4d4d; } 14% { fill: #ff9f1a; } 28% { fill: #ffe14d; } 42% { fill: #4dff88; } 57% { fill: #33e0ff; } 71% { fill: #4d79ff; } 85% { fill: #c74dff; } }
+    .m-beat .heart-led { animation: heart-beat 1.4s ease-out infinite; animation-delay: calc(var(--r) * 0.45s); }
+    @keyframes heart-beat { 0%, 50%, 100% { opacity: 0.25; } 8% { opacity: 1; } 17% { opacity: 0.45; } 26% { opacity: 1; } }
+    .m-spark .heart-led { animation: heart-spark var(--dur) linear infinite; animation-delay: var(--wait); }
+    @keyframes heart-spark { 0%, 72%, 100% { opacity: 0.12; } 78% { opacity: 1; } }
+    .m-meet .heart-led { animation: heart-meet 2.6s ease-in infinite; animation-delay: calc(var(--k) * 0.2s - 2.6s); }
+    @keyframes heart-meet { 0% { opacity: 1; } 22%, 100% { opacity: 0.1; } }
+    .m-year .heart-led { opacity: var(--level); animation: heart-glimmer 3s ease-in-out infinite alternate; animation-delay: calc(var(--u) * -3s); }
+    @keyframes heart-glimmer { from { opacity: var(--level); } to { opacity: calc(var(--level) * 0.7); } }
+    @media (prefers-reduced-motion: reduce) {
+        .heart-led, .heart-now { animation: none !important; }
+        .heart-auto .heart-layer.slotted { animation: none; }
+        .m-beat .heart-led, .m-meet .heart-led, .m-spark .heart-led { opacity: 0.8; }
+    }
     .board { fill: #0f3148; stroke: #4c88a5; stroke-width: 1.5; }
     .gilt { fill: #d8b25a; }
     .drill { fill: #0f1c2e; }
