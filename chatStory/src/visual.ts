@@ -7,7 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE } from "./stats";
-import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
+import { MEMBERS, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -34,7 +34,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.81", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.88", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -3879,8 +3879,7 @@ export class Visual implements IVisual {
             svg(line, "tspan", {}, " " + member.unit);
             this.hover(svg(root, "rect", { x: (cell * k).toFixed(1), y: 125, width: cell.toFixed(1), height: 298, fill: "transparent", class: "column" }), [best ? `Чому ${member.name}` : `${member.name}: ${member.habit}`, member.fans, member.measure + ":",
                 ...authors.map((a, who) => `${a}: ${show(parts[who]?.values[i], i)}`), `Звичайний місяць: ${show(cast.usual[i].mean, i)}`,
-                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i]),
-                ...(i === TERSE ? [`Коротких голосових (до ${SHORT_VOICE} с): ${authors.map((a, who) => `${a} ${(cast.brief[who].get(this.year) || 0).toLocaleString("uk-UA")}`).join(", ")}`] : [])]);
+                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i])]);
         });
 
         // зала: вогник — день, під ним хто цього місяця
@@ -4208,109 +4207,77 @@ export class Visual implements IVisual {
     private fullMoon(parent: Element, _messages: Message[], authors: string[]) {
         const { nights: list, full, usual, stronger, shifts, moons } = moonTide(this.messages, authors, this.year, this.bounds), show = (n: number) => n.toLocaleString("uk-UA");
         if (!list.some(n => n.total)) { html(parent, "div", "empty", "За цей рік немає повідомлень, написаних уночі."); return; }
-        const [root, wide] = this.broad(parent, 500), cx = wide / 2, cy = 206, inner = 80, reach = 58, colors = [...COLORS.slice(0, authors.length), OTHERS];
-        const average = (n: number) => n >= 10 ? show(Math.round(n)) : n.toFixed(1).replace(".", ","), people = [...authors, "Інші"], known = shifts.length > 0, real = known && !stronger;
+        const [root, wide] = this.broad(parent, 500), cx = wide / 2, people = [...authors, "Інші"], colors = [...COLORS.slice(0, authors.length), OTHERS], known = shifts.length > 0, real = known && !stronger;
+        const average = (n: number) => n >= 10 ? show(Math.round(n)) : n.toFixed(1).replace(".", ",");
         const word = (n: number) => `${average(n)} ${n >= 10 ? plural(Math.round(n), "повідомлення", "повідомлення", "повідомлень") : "повідомлення"} за ніч`;
+        const count = (n: number) => `${show(n)} ${plural(n, "ніч", "ночі", "ночей")}`, lit = list.filter(n => Math.abs(n.offset) <= 1), dark = list.filter(n => Math.abs(n.offset) > 1);
+        const byWho = (own: typeof list) => people.map((_, who) => own.length ? own.reduce((sum, n) => sum + (n.counts[who] || 0), 0) / own.length : 0);
         this.farStars(root, 330);
-
-        // Місяць: сяйво, диск і моря — лише для краси
         const glow = (id: string, stops: [number, string, number][], at: Record<string, number> = {}) => {
             const light = svg(svg(root, "defs"), "radialGradient", { id, ...at });
             stops.forEach(([offset, color, opacity]) => svg(light, "stop", { offset, "stop-color": color, "stop-opacity": opacity }));
             return `url(#${id})`;
         };
-        svg(root, "circle", { cx, cy, r: 215, fill: glow("moonlight", [[0, "#f3dfa8", 0.34], [0.45, "#d9b872", 0.12], [1, "#d9b872", 0]]), class: "halo" });
-        svg(root, "circle", { cx, cy, r: 50, fill: glow("moon-face", [[0, "#fff6d8", 1], [0.72, "#ecd59a", 1], [1, "#c9a565", 1]], { cx: 0.4, cy: 0.38, r: 0.66 }) });
-        [[-22, -18, 13], [13, -27, 8], [22, 7, 15], [-12, 21, 10], [-34, 9, 6], [5, 1, 5], [9, 33, 6]].forEach(([dx, dy, r]) => {
-            svg(root, "circle", { cx: cx + dx, cy: cy + dy, r, class: "crater" });
-            svg(root, "circle", { cx: cx + dx + 1, cy: cy + dy + 1.6, r: (r * 0.84).toFixed(1), class: "crater lit" });
-        });
-
-        // коло: ночі від найближчої повні, вона вгорі, далі за годинниковою стрілкою
-        const ring = Array.from({ length: 30 }, (_, i) => i - 14).map(offset => {
-            const own = list.filter(n => n.offset === offset), sum = people.map((_, who) => own.reduce((all, n) => all + (n.counts[who] || 0), 0));
-            return { offset, nights: own.length, parts: sum.map(v => own.length ? v / own.length : 0) };
-        });
-        const total = (parts: number[]) => parts.reduce((a, b) => a + b, 0), most = Math.max(...ring.map(r => total(r.parts)), usual) || 1;
-        ring.forEach(({ offset, nights: count, parts }) => {
-            const turn = offset / 30, lit = Math.abs(offset) <= 1, [mx, my] = polar(cx, cy, 65, turn), phase = 0.5 + offset / MOON_MONTH, r = 5.6;
-            const side = Math.cos(2 * Math.PI * phase), limb = phase < 0.5 ? 1 : 0, back = (side > 0) === (phase < 0.5) ? 0 : 1;
-            const spot = svg(root, "g", { transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)})` });
+        /** Місяць у фазі phase: 0 — новий, 0,5 — повний. */
+        const moon = (x: number, y: number, r: number, phase: number, bright: boolean) => {
+            const side = Math.cos(2 * Math.PI * phase), limb = phase < 0.5 ? 1 : 0, back = (side > 0) === (phase < 0.5) ? 0 : 1, spot = svg(root, "g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, class: "moon-face" });
             svg(spot, "circle", { cx: 0, cy: 0, r, class: "dark-moon" });
-            svg(spot, "path", { d: `M0 ${-r}A${r} ${r} 0 0 ${limb} 0 ${r}A${(Math.abs(side) * r).toFixed(2)} ${r} 0 0 ${back} 0 ${-r}Z`, class: lit ? "lit-moon full" : "lit-moon" });
-            let from = inner;
-            parts.forEach((value, who) => {
-                const to = from + reach * value / most, [a, b] = polar(cx, cy, from, turn), [c, d] = polar(cx, cy, to, turn);
-                if (value) svg(root, "line", { x1: a.toFixed(1), y1: b.toFixed(1), x2: c.toFixed(1), y2: d.toFixed(1), stroke: colors[who === people.length - 1 ? colors.length - 1 : who], class: lit ? "moonbeam full" : "moonbeam" });
-                from = to;
-            });
-            const edges = [[56, -0.5], [142, -0.5], [142, 0.5], [56, 0.5]].map(([radius, half]) => polar(cx, cy, radius, turn + half / 30).map(v => v.toFixed(1)).join(" "));
-            const name = !offset ? "Повня" : offset < 0 ? `${-offset} ${plural(-offset, "ніч", "ночі", "ночей")} до повні` : `${offset} ${plural(offset, "ніч", "ночі", "ночей")} після повні`;
-            this.hover(svg(root, "path", { d: `M${edges.join("L")}Z`, fill: "transparent", class: "column" }), [name, ...(count ? [`У середньому ${word(total(parts))}`,
-                ...people.map((person, who) => `${person}: ${average(parts[who])}`).filter((_, who) => who < authors.length || parts[who]), `Таких ночей у даних: ${count}`] : [OUTSIDE_TEXT])]);
-        });
-        svg(root, "circle", { cx, cy, r: (inner + reach * usual / most).toFixed(1), class: "usual-night" });
-
-        // ліворуч дві середні, праворуч перевірка на збіг
-        const left = (cx - 142) / 2, right = wide - left;
-        const sum = (y: number, value: number, note: string, big: boolean) => {
-            svg(root, "text", { x: left.toFixed(1), y, "text-anchor": "middle", class: big ? "moon-sum full" : "moon-sum" }, average(value));
-            svg(root, "text", { x: left.toFixed(1), y: y + 22, "text-anchor": "middle", class: "note" }, note);
+            svg(spot, "path", { d: `M0 ${-r}A${r} ${r} 0 0 ${limb} 0 ${r}A${(Math.abs(side) * r).toFixed(2)} ${r} 0 0 ${back} 0 ${-r}Z`, class: bright ? "lit-moon full" : "lit-moon" });
         };
-        sum(156, full, "за ніч у повню", true);
-        sum(246, usual, "у решту ночей", false);
-        svg(root, "text", { x: right.toFixed(1), y: 112, "text-anchor": "middle", class: "golden" }, "Чи не збіг це?");
-        if (known) {
-            const strong = (d: number) => Math.abs(d) >= Math.abs(full - usual) - 1e-9;
-            shifts.forEach((d, i) => {
-                const spot = svg(root, "circle", { cx: (right - 55 + 22 * (i % 6)).toFixed(1), cy: 136 + 22 * Math.floor(i / 6), r: 7.5, class: strong(d) ? "fake strong" : "fake" });
-                this.hover(spot, [`Несправжня повня, на ${MOON_SHIFTS[i]} ${plural(MOON_SHIFTS[i], "ніч", "ночі", "ночей")} зсунута`, `Різниця: ${d < 0 ? "−" : "+"}${average(Math.abs(d))} за ніч`, `У справжню: ${full < usual ? "−" : "+"}${average(Math.abs(full - usual))}`]);
-            });
-            [`${stronger ? stronger : "Жодна"} з ${shifts.length} несправжніх повень`, stronger === 1 || !stronger ? "дала таку різницю чи більшу" : "дали таку різницю чи більшу"]
-                .forEach((text, i) => svg(root, "text", { x: right.toFixed(1), y: 230 + 20 * i, "text-anchor": "middle", class: "note" }, text));
-            svg(root, "text", { x: right.toFixed(1), y: 280, "text-anchor": "middle", class: "golden" }, real ? "Ні, не збіг" : "Так, схоже на збіг");
-        } else ["Замало ночей у даних,", `потрібно хоча б ${MOON_NIGHTS}`].forEach((text, i) => svg(root, "text", { x: right.toFixed(1), y: 142 + 20 * i, "text-anchor": "middle", class: "note" }, text));
 
-        // ліс, а в ньому очі: одна пара на кожну повню року
-        this.pines(root, 398, 44, 17, 141, "pines back");
-        this.pines(root, 410, 50, 21, 151, "pines");
-        const wax = glow("eye", [[0, "#ffc23d", 0.75], [0.5, "#ffb020", 0.28], [1, "#ffb020", 0]]), wildest = Math.max(...moons.map(m => m.mean)) || 1, step = (wide - 40) / Math.max(1, moons.length);
-        moons.forEach((moon, i) => {
-            const x = 20 + step * (i + 0.5), y = 392 + 8 * (i % 2), awake = moon.mean > usual, a = 3 + 7 * Math.sqrt(moon.mean / wildest), b = awake ? a * 0.62 : a * 0.2;
-            [-1, 1].forEach(side => {
-                const ex = x + side * (a + 3), low = side * a * 0.3;
-                if (awake) svg(root, "ellipse", { cx: ex.toFixed(1), cy: y, rx: (a * 2.2).toFixed(1), ry: (a * 1.9).toFixed(1), fill: wax });
-                svg(root, "path", { d: `M${(ex - a).toFixed(1)} ${(y - low).toFixed(1)}Q${ex.toFixed(1)} ${(y - b * 1.6).toFixed(1)} ${(ex + a).toFixed(1)} ${(y + low).toFixed(1)}Q${ex.toFixed(1)} ${(y + b * 1.6).toFixed(1)} ${(ex - a).toFixed(1)} ${(y - low).toFixed(1)}Z`, class: awake ? "eye" : "eye shut" });
-                if (awake) svg(root, "ellipse", { cx: ex.toFixed(1), cy: y, rx: (a * 0.17 + 0.3).toFixed(1), ry: (b * 0.85).toFixed(1), class: "slit" });
+        // дві половини: ночі повного місяця й звичайні ночі
+        const left = Math.min(wide * 0.27, cx - 180), right = wide - left, sky = 146;
+        svg(root, "circle", { cx: left.toFixed(1), cy: sky, r: 190, fill: glow("moonlight", [[0, "#f3dfa8", 0.34], [0.45, "#d9b872", 0.12], [1, "#d9b872", 0]]), class: "halo" });
+        svg(root, "circle", { cx: left.toFixed(1), cy: sky, r: 62, fill: glow("moon-face", [[0, "#fff6d8", 1], [0.72, "#ecd59a", 1], [1, "#c9a565", 1]], { cx: 0.4, cy: 0.38, r: 0.66 }) });
+        [[-27, -22, 16], [16, -33, 10], [27, 9, 18], [-15, 26, 12], [-42, 11, 7], [6, 1, 6], [11, 41, 7]].forEach(([dx, dy, r]) => {
+            svg(root, "circle", { cx: (left + dx).toFixed(1), cy: sky + dy, r, class: "crater" });
+            svg(root, "circle", { cx: (left + dx + 1).toFixed(1), cy: sky + dy + 1.6, r: (r * 0.84).toFixed(1), class: "crater lit" });
+        });
+        moon(right, sky, 62, 0.16, false);
+        const half = (x: number, own: typeof list, value: number, big: boolean, what: string, which: string) => {
+            svg(root, "text", { x: x.toFixed(1), y: 270, "text-anchor": "middle", class: big ? "moon-sum full" : "moon-sum" }, average(value));
+            svg(root, "text", { x: x.toFixed(1), y: 296, "text-anchor": "middle" }, what);
+            svg(root, "text", { x: x.toFixed(1), y: 316, "text-anchor": "middle", class: "note" }, which);
+            const parts = byWho(own), shown = people.map((person, who) => ({ person, who, value: parts[who] })).filter(p => p.who < authors.length || p.value);
+            const step = 96, from = x - step * (shown.length - 1) / 2;
+            shown.forEach((p, k) => {
+                const at = from + step * k;
+                svg(root, "circle", { cx: (at - 34).toFixed(1), cy: 334, r: 5, fill: colors[p.who === people.length - 1 ? colors.length - 1 : p.who] });
+                svg(root, "text", { x: (at - 25).toFixed(1), y: 339, class: "note" }, `${brief(p.person, 9)} ${average(p.value)}`);
             });
-            const at = new Date(moon.day * 86400000), when = `${at.getUTCDate()}.${String(at.getUTCMonth() + 1).padStart(2, "0")}`;
-            svg(root, "text", { x: x.toFixed(1), y: 430, "text-anchor": "middle", class: awake ? "part golden" : "part dim" }, average(moon.mean));
-            svg(root, "text", { x: x.toFixed(1), y: 449, "text-anchor": "middle", class: "note" }, when);
-            this.hover(svg(root, "rect", { x: (x - step / 2).toFixed(1), y: 374, width: step.toFixed(1), height: 80, fill: "transparent", class: "column" }), [`Повня в ніч на ${dayOf(moon.day + 1)}`,
-                ...moon.nights.map(n => `${dayOf(n.day)}, від 18:00: ${show(n.total)}`), `У середньому ${word(moon.mean)}, звичайно ${average(usual)}`]);
+            this.hover(svg(root, "rect", { x: (x - 150).toFixed(1), y: 70, width: 300, height: 280, fill: "transparent", class: "column" }), [big ? "Ночі повного місяця" : "Звичайні ночі",
+                ...(own.length ? [`У середньому ${word(value)}`, ...shown.map(p => `${p.person}: ${average(p.value)}`), `Таких ночей у даних: ${show(own.length)}`] : [OUTSIDE_TEXT])]);
+        };
+        half(left, lit, full, true, "за ніч у повний місяць", `${count(lit.length)}: повня й по ночі до та після`);
+        half(right, dark, usual, false, "за звичайну ніч", `решта ${count(dark.length)} року`);
+        const change = usual ? Math.round(100 * (full / usual - 1)) : 0;
+        svg(root, "text", { x: cx, y: 150, "text-anchor": "middle", class: "moon-change" }, !lit.length ? "?" : !change ? "=" : `${change > 0 ? "+" : "−"}${Math.abs(change)}%`);
+        svg(root, "text", { x: cx, y: 174, "text-anchor": "middle", class: "note" }, "у повний місяць");
+
+        // кожна повня року
+        const step = Math.min(90, (wide - 40) / Math.max(1, moons.length)), first = cx - step * (moons.length - 1) / 2;
+        if (moons.length) svg(root, "text", { x: cx, y: 374, "text-anchor": "middle", class: "note" }, "Кожна повня року: світлі — ночі, коли писали більше, ніж звичайно");
+        moons.forEach((one, i) => {
+            const x = first + step * i, awake = one.mean > usual, at = new Date(one.day * 86400000), when = `${at.getUTCDate()}.${String(at.getUTCMonth() + 1).padStart(2, "0")}`;
+            if (awake) svg(root, "circle", { cx: x.toFixed(1), cy: 398, r: 26, fill: glow(`small-moon-${i}`, [[0, "#f3dfa8", 0.42], [0.5, "#d9b872", 0.14], [1, "#d9b872", 0]]), class: "halo" });
+            moon(x, 398, 11, 0.5, awake);
+            svg(root, "text", { x: x.toFixed(1), y: 428, "text-anchor": "middle", class: awake ? "part golden" : "part dim" }, average(one.mean));
+            svg(root, "text", { x: x.toFixed(1), y: 446, "text-anchor": "middle", class: "note" }, when);
+            this.hover(svg(root, "rect", { x: (x - step / 2).toFixed(1), y: 382, width: step.toFixed(1), height: 70, fill: "transparent", class: "column" }), [`Повня в ніч на ${dayOf(one.day + 1)}`,
+                ...one.nights.map(n => `${dayOf(n.day)}, від 18:00: ${show(n.total)}`), `У середньому ${word(one.mean)}, звичайно ${average(usual)}`]);
         });
 
-        const change = usual ? Math.round(100 * Math.abs(full / usual - 1)) : 0;
-        this.head(root, 26, !known ? "Чи діє на вас повня" : real ? `У повню пишете ${full > usual ? "більше" : "менше"}` + (change ? ` на ${change}%` : "") : "Повня на вас не діє");
-        svg(root, "text", { x: cx, y: 50, "text-anchor": "middle" }, "Скільки пишете з 18:00 до 05:00. Повня — три найясніші ночі місяця");
-        this.notes(root, 474, ["Промінь — скільки ночей до повні чи після неї, пунктир — решта ночей у середньому.", "Очі в лісі — повні року: розплющені, коли писали більше, ніж зазвичай."]);
-    }
+        // чи не збіг: простими словами
+        const tries = `${shifts.length} ${plural(shifts.length, "раз", "рази", "разів")}`;
+        const verdict = svg(root, "text", { x: cx, y: 472, "text-anchor": "middle", class: "golden" }, !known ? "Поки не зрозуміло, чи це збіг" : real ? "Не схоже на збіг" : "Схоже на збіг");
+        const how = !known ? `Замало ночей у даних, для перевірки потрібно хоча б ${MOON_NIGHTS}.`
+            : `Перевірка: ми ${tries} позначали повнею інші ночі. ${stronger ? `У ${stronger} з них різниця вийшла така сама чи більша.` : "Жодного разу різниця не вийшла такою великою."}`;
+        svg(root, "text", { x: cx, y: 492, "text-anchor": "middle", class: "note" }, how);
+        if (known) this.hover(verdict, ["Чи не збіг це?", "Повню по черзі зсували на 3–26 ночей", `і щоразу рахували різницю з рештою ночей.`, `Таку саму чи більшу дали: ${stronger} з ${shifts.length}`,
+            real ? "Тож справжня повня таки особлива." : "Тож така різниця буває й без повні."]);
 
-    /** Хвойний ліс, лише для краси. ground — рівень землі, height — звичайна висота дерева. */
-    private pines(root: SVGElement, ground: number, height: number, step: number, salt: number, kind: string) {
-        const end = 2 * this.middle(root) + 700;
-        let trees = `M-3000 ${ground - 12}V1600H6000V${ground - 12}Z`;
-        for (let x = -700, k = 0; x < end; x += step * (0.6 + 0.8 * noise(k++, salt))) {
-            const own = height * (0.65 + 0.7 * noise(k, salt + 1)), rows = 7, half = own * 0.24;
-            let near = "", far = "";
-            for (let i = 1; i <= rows; i++) {
-                const y = ground - own + own * i / rows, w = half * Math.pow(i / rows, 0.85) * (0.75 + 0.4 * noise(9 * k + i, salt + 2));
-                near += `L${(x - w).toFixed(1)} ${y.toFixed(1)}L${(x - w * 0.42).toFixed(1)} ${(y - own * 0.03).toFixed(1)}`;
-                far = `L${(x + w * 0.42).toFixed(1)} ${(y - own * 0.03).toFixed(1)}L${(x + w).toFixed(1)} ${y.toFixed(1)}` + far;
-            }
-            trees += `M${x.toFixed(1)} ${(ground - own).toFixed(1)}${near}${far}Z`;
-        }
-        svg(root, "path", { d: trees, class: kind });
+        this.head(root, 26, !known || !lit.length ? "Чи діє на вас повний місяць" : real ? `У повний місяць пишете ${full > usual ? "більше" : "менше"}` + (change ? ` на ${Math.abs(change)}%` : "") : "Повний місяць на вас не діє");
+        svg(root, "text", { x: cx, y: 50, "text-anchor": "middle" }, "Скільки ви пишете за ніч, з 18:00 до 05:00: у ночі повного місяця й у звичайні");
     }
 
     // ---------- Зілля довгої розмови ----------
