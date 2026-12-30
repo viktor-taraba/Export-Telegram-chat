@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, economy, ECONOMY_DAYS } from "./stats";
 import { MEMBERS, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
@@ -32,9 +32,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.83", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.90", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -120,7 +120,7 @@ const GROUPS: [string, string[]][] = [
     ["Книги й чари", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови"]],
     ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
     ["Електрика", ["Осцилограф", "Пакети", "LED-матриця", "Паяння"]],
-    ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною"]],
+    ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною", "Економічне диво"]],
     ["SQL", ["Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери"]],
     ["Усі роки", WHOLE],
     ["Пошук і довідка", ["Спогад", "Цей день", "Повідомлення", MAKING]]
@@ -437,7 +437,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.miracle, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -4278,6 +4278,93 @@ export class Visual implements IVisual {
 
         this.head(root, 26, !known || !lit.length ? "Чи діє на вас повний місяць" : real ? `У повний місяць пишете ${full > usual ? "більше" : "менше"}` + (change ? ` на ${Math.abs(change)}%` : "") : "Повний місяць на вас не діє");
         svg(root, "text", { x: cx, y: 50, "text-anchor": "middle" }, "Скільки ви пишете за ніч, з 18:00 до 05:00: у ночі повного місяця й у звичайні");
+    }
+
+    // ---------- Економічне диво ----------
+    private miracle(parent: Element, messages: Message[], authors: string[]) {
+        const { rates, byAuthor, growth, base, recessions, boom, monthly, known } = economy(messages, authors, this.year, this.bounds), show = (n: number) => n.toLocaleString("uk-UA");
+        if (rates.filter(r => r !== null).length < 2 || base < 0) {
+            html(parent, "div", "empty", `Для темпів зростання потрібно хоча б два місяці даних, у кожному щонайменше ${ECONOMY_DAYS} днів.`);
+            return;
+        }
+        const [root, wide] = this.broad(parent, 500), left = 74, right = wide - 62, X = (m: number) => left + m * (right - left) / 11, step = (right - left) / 11;
+        const index = (list: (number | null)[]) => { const from = list[base]; return list.map(r => r === null || !from ? null : 100 * r / from); };
+        const own = index(rates), people = authors.map((_, a) => index(byAuthor[a]));
+        const rate = (n: number) => n >= 10 ? show(Math.round(n)) : n.toFixed(1).replace(".", ",");
+        const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1).replace(".", ",").replace(",0", "");
+        const months = (n: number) => `${n} ${plural(n, "місяць", "місяці", "місяців")}`;
+
+        // тло: фабрики, що відбудовуються
+        let works = "";
+        for (let x = 8, k = 0; x < wide; x += 62 + 14 * noise(k, 171), k++) {
+            const tall = 26 + 34 * noise(k, 172), top = 440 - tall;
+            works += `M${x.toFixed(1)} 440V${top.toFixed(1)}l8 -9v9l8 -9v9l8 -9v9H${(x + 44).toFixed(1)}V440Z`;
+            if (noise(k, 173) > 0.35) works += `M${(x + 30).toFixed(1)} ${top.toFixed(1)}v-30h5v30Z`;
+        }
+        svg(root, "path", { d: works, class: "factory" });
+
+        // рецесії
+        recessions.forEach(([from, to]) => {
+            svg(root, "rect", { x: (X(from - 1) + 8).toFixed(1), y: 84, width: (X(to) - X(from - 1) - 16).toFixed(1), height: 320, rx: 8, class: "recession" });
+            svg(root, "text", { x: ((X(from - 1) + X(to)) / 2).toFixed(1), y: 100, "text-anchor": "middle", class: "recession" }, "рецесія");
+        });
+
+        // індекс
+        const values = [...own, ...people.flat()].filter((v): v is number => v !== null);
+        const gap = Math.max(1, Math.max(...values) - Math.min(...values)), unit = [5, 10, 20, 25, 50, 100, 200, 500, 1000].find(u => gap / u <= 4) || 2000;
+        const low = Math.floor(Math.min(...values) / unit) * unit, high = Math.ceil(Math.max(...values) / unit) * unit || unit, top = 112, bottom = 238;
+        const Y = (v: number) => bottom - (v - low) / Math.max(1, high - low) * (bottom - top);
+        svg(root, "text", { x: 16, y: 80, class: "note" }, `Індекс чату, ${MONTHS_LONG[base].toLowerCase()} = 100`);
+        for (let v = low; v <= high; v += unit) {
+            svg(root, "path", { d: `M${left - 16} ${Y(v).toFixed(1)}H${right + 16}`, class: v === 100 ? "grid hundred" : "grid" });
+            svg(root, "text", { x: left - 24, y: (Y(v) + 5).toFixed(1), "text-anchor": "end", class: "note small" }, show(v));
+        }
+        const line = (list: (number | null)[]) => {
+            let d = "", pen = false;
+            list.forEach((v, m) => { if (v === null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(m).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; });
+            return d;
+        };
+        if (authors.length > 1) people.forEach((list, a) => { if (list[base] !== null) svg(root, "path", { d: line(list), stroke: COLORS[a], class: "index-own" }); });
+        svg(root, "path", { d: line(own), class: "index-glow" });
+        svg(root, "path", { d: line(own), class: "index-line" });
+        const last = own.reduce((at: number, v, m) => v === null ? at : m, base);
+        own.forEach((v, m) => { if (v !== null) svg(root, "circle", { cx: X(m).toFixed(1), cy: Y(v).toFixed(1), r: 4.5, class: "index-dot" }); });
+        svg(root, "text", { x: (X(last) + 10).toFixed(1), y: (Y(own[last] as number) + 6).toFixed(1), class: "index-end" }, show(Math.round(own[last] as number)));
+        MONTHS.forEach((name, m) => svg(root, "text", { x: X(m).toFixed(1), y: 260, "text-anchor": "middle", class: rates[m] === null ? "note" : "" }, name));
+
+        // темп до попереднього місяця
+        const zero = 338, most = Math.max(1, ...growth.map(g => Math.abs(g || 0))), scale = 56 / most, bar = Math.min(34, step * 0.56);
+        svg(root, "text", { x: 16, y: 286, class: "note" }, "Зростання за місяць, %");
+        svg(root, "path", { d: `M${left - 16} ${zero}H${right + 16}`, class: "grid" });
+        growth.forEach((g, m) => {
+            if (g === null) return;
+            const h = Math.max(2, Math.abs(g) * scale), up = g >= 0;
+            svg(root, "rect", { x: (X(m) - bar / 2).toFixed(1), y: (up ? zero - h : zero).toFixed(1), width: bar.toFixed(1), height: h.toFixed(1), rx: 3, class: up ? "gain" : "loss" });
+            svg(root, "text", { x: X(m).toFixed(1), y: (up ? zero - h - 6 : zero + h + 15).toFixed(1), "text-anchor": "middle", class: up ? "gain" : "loss" }, sign(g));
+        });
+        if (boom) {
+            const [from, to] = boom, n = to - from + 1;
+            svg(root, "path", { d: `M${(X(from) - bar / 2 - 4).toFixed(1)} 404v8H${(X(to) + bar / 2 + 4).toFixed(1)}v-8`, class: "boom" });
+            svg(root, "text", { x: ((X(from) + X(to)) / 2).toFixed(1), y: 430, "text-anchor": "middle", class: "golden" }, `диво: ${months(n)} зростання поспіль`);
+        }
+        ["#000000", "#dd0000", "#ffce00"].forEach((color, k) => svg(root, "rect", { x: (16 + k * (wide - 32) / 3).toFixed(1), y: 440, width: ((wide - 32) / 3).toFixed(1), height: 3, fill: color, class: "stripe" }));
+
+        // підказки місяців
+        MONTHS_LONG.forEach((name, m) => {
+            const lines = rates[m] === null ? [name, known[m] ? `Відомо лише ${known[m]} ${plural(known[m], "день", "дні", "днів")}, у ряд місяць не входить` : OUTSIDE_TEXT]
+                : [name, `Повідомлень за день: ${rate(rates[m] as number)}`, ...authors.map((who, a) => `${who}: ${rate(byAuthor[a][m] as number)}`),
+                    ...(growth[m] !== null ? [`До попереднього місяця: ${sign(growth[m] as number)}%`] : []), `Індекс: ${show(Math.round(own[m] as number))}`,
+                    ...(known[m] < new Date(Date.UTC(this.year, m + 1, 0)).getUTCDate() ? [`Відомо днів: ${known[m]}`] : [])];
+            this.hover(svg(root, "rect", { x: (X(m) - step / 2).toFixed(1), y: 84, width: step.toFixed(1), height: 350, fill: "transparent", class: "column" }), lines);
+        });
+
+        const grow = boom ? boom[1] - boom[0] + 1 : 0, end = own[last] as number;
+        this.head(root, 26, boom ? `Wirtschaftswunder: ${MONTHS_LONG[boom[0]].toLowerCase()} – ${MONTHS_LONG[boom[1]].toLowerCase()}, ${months(grow)} зростання`
+            : growth.some(g => g !== null && g > 0) ? "Економічного дива поки не було: зростання не трималося двох місяців" : "Економічного дива поки не було");
+        this.notes(root, 50, [`Індекс ${MONTHS_OF[last]} ${show(Math.round(end))} (${MONTHS_LONG[base].toLowerCase()} = 100)` + (monthly !== null ? `, у середньому ${sign(monthly)}% за місяць` : "")
+            + `. ${recessions.length ? `Рецесій: ${recessions.length}` : "Рецесій не було"}`]);
+        this.notes(root, 466, ["«ВВП чату» — повідомлень за день у середньому за місяць, тож короткий лютий чи неповний місяць не виглядає спадом.",
+            "Рецесія — два й більше місяців спаду поспіль (у макроекономіці — два квартали)." + (authors.length > 1 ? " Тонкі лінії — індекс кожного." : "")]);
     }
 
     // ---------- Зілля довгої розмови ----------
