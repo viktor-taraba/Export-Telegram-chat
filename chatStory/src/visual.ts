@@ -7,7 +7,7 @@ import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
 import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE } from "./stats";
-import { MEMBERS, casting, Casting, Proof } from "./bts";
+import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
@@ -34,7 +34,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.79", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.81", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -3879,7 +3879,8 @@ export class Visual implements IVisual {
             svg(line, "tspan", {}, " " + member.unit);
             this.hover(svg(root, "rect", { x: (cell * k).toFixed(1), y: 125, width: cell.toFixed(1), height: 298, fill: "transparent", class: "column" }), [best ? `Чому ${member.name}` : `${member.name}: ${member.habit}`, member.fans, member.measure + ":",
                 ...authors.map((a, who) => `${a}: ${show(parts[who]?.values[i], i)}`), `Звичайний місяць: ${show(cast.usual[i].mean, i)}`,
-                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i])]);
+                ...(best ? ["З усіх семи звичок ця найдалі від звичайної"] : []), ...this.proof(i, proofs && proofs[i]),
+                ...(i === TERSE ? [`Коротких голосових (до ${SHORT_VOICE} с): ${authors.map((a, who) => `${a} ${(cast.brief[who].get(this.year) || 0).toLocaleString("uk-UA")}`).join(", ")}`] : [])]);
         });
 
         // зала: вогник — день, під ним хто цього місяця

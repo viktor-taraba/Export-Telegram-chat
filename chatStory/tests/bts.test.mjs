@@ -63,6 +63,20 @@ test("bts: кожну звичку впізнано, хоч би хто її м�
     assert.equal(NAMES[cast.years[0].get(2026).member], "Jin"); assert.equal(NAMES[cast.years[1].get(2026).member], "Jimin");
     assert.equal(cast.years[0].get(2026).values[1], 25);
 });
+test("bts: SUGA рахує і короткі тексти, і короткі голосові, а довгі голосові — ні", () => {
+    const said = (seconds, forwarded = false) => { const list = talk([() => ["voice_message", ""], null]); list.forEach(m => { if (m.type === "voice_message") { m.duration = seconds; m.forwarded = forwarded; } }); return list; };
+    for (const seconds of [1, B.SHORT_VOICE]) {
+        const cast = B.casting(said(seconds), ["A", "B"]), part = cast.years[0].get(2026);
+        assert.equal(NAMES[part.member], "SUGA"); assert.equal(part.values[B.TERSE], 25);          // кожне четверте — коротке голосове
+        assert.equal(cast.brief[0].get(2026), 336); assert.equal(cast.brief[1].get(2026), undefined);
+    }
+    const long = B.casting(said(B.SHORT_VOICE + 1), ["A", "B"]).years[0].get(2026);
+    assert.notEqual(NAMES[long.member], "SUGA"); assert.equal(long.values[B.TERSE], 0);           // довгі голосові йдуть у знаменник
+    assert.equal(B.casting(said(2, true), ["A", "B"]).years[0].get(2026).values[B.TERSE], 0);   // переслане голосове не своє
+    const mixed = talk([HABITS[2], null]); mixed.forEach((m, k) => { if (m.author === "A" && k % 16 === 0) Object.assign(m, { type: "voice_message", text: "", duration: 2 }); });
+    const both = B.casting(mixed, ["A", "B"]).years[0].get(2026);
+    assert.equal(NAMES[both.member], "SUGA"); assert.ok(both.values[B.TERSE] > 25, String(both.values[B.TERSE]));
+});
 test("bts: переслане не робить людину іншою, а малий чат не вгадуємо", () => {
     const loud = talk([null, null]); loud.forEach(m => { if (m.author === "A") { m.text = "УРА! УРА!"; m.forwarded = true; } });
     assert.ok(isNaN(B.casting(loud, ["A", "B"]).years[0].get(2026).values[3]));
@@ -81,6 +95,7 @@ test("bts: екран, підказка, друга людина й заміна
     v.all("text.turn")[0].dispatchEvent(new dom.window.MouseEvent("click"));
     assert.equal(asks(), "Ким з BTS ти був в цьому році?"); assert.equal(idol(), "SUGA");
     assert.ok(v.tip(v.all("rect.column")[3]).some(line => line.startsWith("Найчастіше: «ну да», ")));
+    assert.ok(v.tip(v.all("rect.column")[3]).includes("Коротких голосових (до 3 с): Оля 0, Тарас 0"));
     clean(v);
     const other = create(); other.update(rows, { settings: { swap: true } }); other.click("BTS");
     assert.equal(other.texts("svg text.idol")[0], "SUGA");          // після заміни кольорів «вона» — друга людина
