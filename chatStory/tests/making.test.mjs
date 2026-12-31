@@ -59,3 +59,10 @@ test("розробка: підписи й зони в межах полотна 
     place = [1900, 550]; v.update(rows, { type: 4 });
     assert.notEqual(v.all(".snowwrap > svg")[0], before);
 });
+test("розробка: стовпці версій ростуть без надто великих стрибків", () => {
+    const v = open(), counts = v.all(".body text.count").map(t => +t.textContent);
+    assert.deepEqual(counts.slice(0, 5), [5, 16, 17, 23, 44]);          // давніші випуски, з історії коду
+    assert.equal(counts.at(-1), v.screens().length);
+    counts.slice(1).forEach((c, i) => assert.ok(c >= counts[i], counts.join()));
+    assert.ok(counts.at(-1) - counts.at(-2) < 30, "між останніми стовпцями завеликий стрибок");
+});
