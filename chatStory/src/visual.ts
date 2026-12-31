@@ -6,9 +6,10 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
+import { FIGURES, Figure } from "./beasts";
 import { TREE, baubleScale, branch, places, star } from "./tree";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -32,9 +33,9 @@ const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.93", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.100", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -117,7 +118,7 @@ const GROUPS: [string, string[]][] = [
     ["Ритм і час", ["Годинник", "Кільце року", "Роза вітрів", "Ранок і ніч", "Ритм тижня", "Безсонні ночі", "Годинник із зозулею", "Мандрівка роком", "Рік до року"]],
     ["Як ми говоримо", ["Пінг-понг", "Живий діалог", "Текст чи голос", "Голосові", "Платівка голосових", "Недослухані голосові", "Сяйво типів", "Чомучка"]],
     ["Небо й природа", ["Зоряне небо", "Північне сяйво", "Метеорний дощ", "Дві галактики", "Гори в тумані", "Озеро", "Річка розмови"]],
-    ["Книги й чари", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови"]],
+    ["Книги й чари", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій"]],
     ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
     ["Електрика", ["Осцилограф", "Пакети", "LED-матриця", "Паяння"]],
     ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною"]],
@@ -157,6 +158,17 @@ const POTIONS: Record<Brew, [string, string, string, string]> = {
     link: ["Посилання", "з посилання", "#6076aa", "M-2 3L-5 6A4 4 0 0 1 -10 1L-5 -3M2 -3L5 -6A4 4 0 0 1 10 -1L5 3M-3 3L3 -3"], evening: ["Після 21:00", "після 21:00", "#46529a", "M3 -8.5A8.5 8.5 0 1 0 3 8.5A6.6 6.6 0 1 1 3 -8.5"],
     morning: ["До 9:00", "зранку, до 9:00", "#b8a44c", "M-10 5H10M-5 5A5 5 0 0 1 5 5M0 -8V-4M-8 -4L-5 -1M8 -4L5 -1"], weekend: ["Вихідний", "у вихідний", "#5c8549", "M0 9V-8M0 -1Q-8 -1 -8 -8Q0 -8 0 -1M0 3Q8 3 8 -4Q0 -4 0 3"]
 };
+/** «Бестіарій»: назва істоти, коротко на картці й докладно в підказці. */
+const BEAST_CARDS: Record<Beast, [string, string, string]> = {
+    echo: ["Відлунь", "Відповідь тим самим форматом", "Голосове на голосове, стікер на стікер, фото на фото — до 10 хвилин"],
+    night: ["Недоспань", "Пише з першої до п'ятої ночі", "Повідомлення між 01:00 і 05:00"],
+    wake: ["Будило", "Пише першим після 8 годин тиші", "Перше повідомлення після щонайменше 8 годин, коли ніхто не писав"],
+    flood: ["Ревун", "П'ять і більше повідомлень поспіль", "5 повідомлень підряд від однієї людини, кожне до хвилини після попереднього"],
+    long: ["Довгосув", "Довгі голосові й тексти", "Голосове від 2 хвилин або власний текст від 500 знаків"],
+    cross: ["Перехрестень", "Обоє пишуть водночас", "Повідомлення обох із різницею до 10 секунд: розминулися в дорозі"]
+};
+const ECHO_KINDS: Record<string, string> = { voice_message: "голосових", video_message: "кружечків", sticker: "стікерів", photo: "фото", animation: "GIF", video_file: "відео", file: "файлів", audio_file: "аудіо" };
+const BEAST_QUOTE = "«Silver for Monsters, Steel for Humans» — Відьмак 3";
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -437,7 +449,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -4381,6 +4393,57 @@ export class Visual implements IVisual {
         svg(root, "path", { d: `M${x + 40} 421L${x + 62} 386`, class: "pestle" });
         svg(root, "circle", { cx: x + 112, cy: 436, r: 22, class: "retort" });
         svg(root, "path", { d: `M${x + 106} 414V396M${x + 118} 414V396M${x + 103} 396H${x + 121}`, class: "flask" });
+    }
+
+    // ---------- Бестіарій ----------
+    private bestiary(parent: Element, _messages: Message[], authors: string[]) {
+        if (authors.length < 2) { html(parent, "div", "empty", "Для цього екрана потрібні двоє авторів."); return; }
+        const list = bestiary(this.messages, authors, this.year).sort((a, b) => b.count - a.count), show = (n: number) => n.toLocaleString("uk-UA");
+        if (!list[0].count) { html(parent, "div", "empty", "За цей рік жодна істота не з'явилася: замало повідомлень."); return; }
+        const height = 540, [root, wide] = this.broad(parent, height), top = 96, row = 196, cell = (wide - 40) / 3, mid = wide / 2;
+        svg(root, "rect", { x: 0, y: 0, width: wide, height, rx: 10, class: "bestiary-page" });
+        svg(root, "rect", { x: 7, y: 7, width: wide - 14, height: height - 14, rx: 6, class: "bestiary-edge" });
+        svg(root, "line", { x1: 40, x2: wide - 40, y1: top + row, y2: top + row, class: "beast-rule" });
+        svg(root, "text", { x: mid, y: 36, "text-anchor": "middle", class: "beast title" }, `Найчастіше у вашому чаті з'являється ${BEAST_CARDS[list[0].beast][0]}`);
+        svg(root, "text", { x: mid, y: 60, "text-anchor": "middle", class: "beast sub" }, "Шість істот, яких видно лише в даних: кожна — звичка з часу, типу чи довжини повідомлень");
+        svg(root, "text", { x: mid, y: 82, "text-anchor": "middle", class: "beast quote" }, BEAST_QUOTE);
+        const silence = (s: number) => { const h = Math.round(s / 3600), d = Math.floor(h / 24); return h < 48 ? `${h} год` : `${d} ${plural(d, "доба", "доби", "діб")}`; };
+        const record = (s: Sighting): string => !s.count ? "Цього року не з'являлася"
+            : s.beast === "flood" ? `Рекорд: ${s.record} поспіль`
+            : s.beast === "night" ? `Найбільше за одну ніч: ${show(s.record)}`
+            : s.beast === "echo" ? `Рекорд: ланцюжок із ${s.record} ${ECHO_KINDS[s.kind] || "повідомлень"}`
+            : s.beast === "long" ? (s.record ? `Найдовше голосове: ${length(s.record)}` : `Найдовший текст: ${show(s.chars)} знаків`)
+            : s.beast === "wake" ? `Найдовша тиша: ${silence(s.record)}` : `Востаннє: ${dayOf(s.last)}`;
+        const lines = (text: string, per: number) => text.split(" ").reduce((all: string[], word) => {
+            const last = all.length - 1;
+            if (last >= 0 && [...`${all[last]} ${word}`].length <= per) all[last] += " " + word; else all.push(word);
+            return all;
+        }, []);
+        list.forEach((s, i) => {
+            const [name, what, more] = BEAST_CARDS[s.beast], x0 = 20 + cell * (i % 3), y0 = top + row * Math.floor(i / 3), r = Math.min(74, cell * 0.19), cx = x0 + r + 12, cy = y0 + 92;
+            svg(root, "circle", { cx: cx.toFixed(1), cy, r: r.toFixed(1), class: "beast-ring" });
+            this.figure(svg(root, "g", { transform: `translate(${cx.toFixed(1)} ${cy}) scale(${(r / 100).toFixed(3)})`, class: "beast-figure" }), FIGURES[s.beast]);
+            const tx = cx + r + 16, room = x0 + cell - tx - 6, count = show(s.count), big = Math.min(34, room / (count.length * 0.62 + 2.4));
+            svg(root, "text", { x: tx.toFixed(1), y: y0 + 40, class: "beast name", style: `font-size:${Math.min(22, room / ([...name].length * 0.62)).toFixed(1)}px` }, name);
+            let y = y0 + 62;
+            lines(what, Math.max(12, Math.floor(room / 7.4))).forEach(line => { svg(root, "text", { x: tx.toFixed(1), y, class: "beast what" }, line); y += 17; });
+            y = Math.max(y + 30, y0 + 122);
+            svg(root, "text", { x: tx.toFixed(1), y, class: "beast count", style: `font-size:${big.toFixed(1)}px` }, count);
+            svg(root, "text", { x: (tx + count.length * big * 0.6 + 6).toFixed(1), y, class: "beast unit" }, plural(s.count, "раз", "рази", "разів"));
+            const w = Math.min(172, room), first = s.count ? w * s.by[0] / s.count : w / 2;
+            if (!s.count) svg(root, "rect", { x: tx.toFixed(1), y: y + 14, width: w.toFixed(1), height: 9, rx: 3, class: "beast-none" });
+            else [[tx, first - 1.5], [tx + first + 1.5, w - first - 1.5]].forEach(([x, width], who) => { if (width > 0) svg(root, "rect", { x: x.toFixed(1), y: y + 14, width: width.toFixed(1), height: 9, rx: 3, fill: COLORS[who] }); });
+            [0, 1].forEach(who => svg(root, "text", { x: (who ? tx + w : tx).toFixed(1), y: y + 40, "text-anchor": who ? "end" : "start", class: "beast who", style: `fill:${INKS[who]}` }, `${brief(authors[who], 8)} ${show(s.by[who])}`));
+            svg(root, "text", { x: x0 + 12, y: y0 + row - 8, class: "beast record" }, record(s));
+            this.hover(svg(root, "rect", { x: x0.toFixed(1), y: y0, width: cell.toFixed(1), height: row, fill: "transparent", class: "column" }), [name, more, `Разів за рік: ${count}`,
+                ...authors.slice(0, 2).map((person, who) => `${person}: ${show(s.by[who])}`), ...(s.count ? [record(s), `Востаннє: ${dayOf(s.last)}`] : [record(s)])]);
+        });
+        svg(root, "text", { x: mid, y: height - 18, "text-anchor": "middle", class: "beast sub" }, "Смужка — хто частіше прикликає істоту. Мова не важить: лише час, тип, тривалість і довжина. Переслане не рахується");
+    }
+
+    /** Малюнок істоти з «Бестіарію»: елементи й вкладені групи. */
+    private figure(parent: Element, parts: Figure[]) {
+        parts.forEach(([tag, attrs, inner]) => { const node = svg(parent, tag, attrs); if (inner) this.figure(node, inner); });
     }
 
     // ---------- Чек року ----------
