@@ -2068,3 +2068,33 @@ export function spiral(messages: Message[], known: Bounds): Spiral | null {
     const pick = (list: number[]): Season | null => { const most = Math.max(...list); return of >= 2 && most >= 2 ? { month: list.indexOf(most), years: most, of } : null; };
     return { counts, usual, rites, busiest: pick(top), quietest: pick(low) };
 }
+
+// ---------- «Часто чи довго» ----------
+export const PACE_DAYS = 45, PACE_FEW = 20;          // квартал рахується, коли є 45 його днів і 20 розмов; рік — 30 днів і 20 розмов
+export interface PaceSpan { year: number; quarter: number; from: number; to: number; days: number; talks: number; perDay: number; minutes: number; size: number; }          // quarter -1 — увесь рік
+export interface Pace { quarters: PaceSpan[]; years: PaceSpan[]; }
+
+/**
+ * Скільки розмов на день і скільки триває звичайна, поквартально й по роках. Розмова — повідомлення двох головних авторів із паузами до TALK_GAP,
+ * де пишуть обоє; належить кварталу, у якому почалася. minutes — медіана тривалості від першого до останнього повідомлення, size — медіана кількості повідомлень.
+ * null — один автор або менше ніж чотири квартали з досить даними. messages — весь чат.
+ */
+export function talkPace(messages: Message[], authors: string[], known: Bounds): Pace | null {
+    if (authors.length < 2) return null;
+    const talks = series(between(messages, authors), TALK_GAP).filter(run => new Set(run.map(m => m.author)).size > 1);
+    const span = (year: number, quarter: number, fromDay: number, toDay: number): PaceSpan => {
+        const from = Math.max(known[0], fromDay), to = Math.min(known[1], toDay), own = talks.filter(run => run[0].day >= from && run[0].day <= to), days = Math.max(0, to - from + 1);
+        return { year, quarter, from, to, days, talks: own.length, perDay: days ? own.length / days : 0,
+            minutes: median(own.map(run => (absolute(run[run.length - 1]) - absolute(run[0])) / 60)), size: median(own.map(run => run.length)) };
+    };
+    const quarters: PaceSpan[] = [], years: PaceSpan[] = [];
+    for (let year = yearOf(known[0]); year <= yearOf(known[1]); year++) {
+        const whole = span(year, -1, Date.UTC(year, 0, 1) / 86400000, Date.UTC(year + 1, 0, 1) / 86400000 - 1);
+        if (whole.days >= 30 && whole.talks >= PACE_FEW) years.push(whole);
+        for (let q = 0; q < 4; q++) {
+            const part = span(year, q, Date.UTC(year, 3 * q, 1) / 86400000, Date.UTC(year, 3 * q + 3, 1) / 86400000 - 1);
+            if (part.days >= PACE_DAYS && part.talks >= PACE_FEW) quarters.push(part);
+        }
+    }
+    return quarters.length >= 4 ? { quarters, years } : null;
+}

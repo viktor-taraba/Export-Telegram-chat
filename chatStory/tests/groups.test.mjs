@@ -9,10 +9,10 @@ const open = () => { const v = create(); v.update(rows); return v; };
 const shown = v => v.texts(".bar button");
 const group = v => v.texts(".groups button.on")[0];
 
-test("групи: кожен екран рівно в одній групі, разом усі 65", () => {
+test("групи: кожен екран рівно в одній групі, разом усі 66", () => {
     const v = open(), names = v.screens();
-    assert.equal(names.length, 65);
-    assert.equal(new Set(names).size, 65);
+    assert.equal(names.length, 66);
+    assert.equal(new Set(names).size, 66);
     // екран, якого немає в жодній групі, потрапив би в першу — тому першу звіряємо повністю
     v.click("Чомучка");
     assert.equal(group(v), "Як ми говоримо");
