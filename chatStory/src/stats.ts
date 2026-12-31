@@ -1862,6 +1862,38 @@ export function cellar(messages: Message[], authors: string[], year?: number): C
     return { potions: BREWS.map(b => brew([b])), best: pairs.length ? pairs.reduce((a, b) => b.share > a.share ? b : a) : null, total, long, usual, size };
 }
 
+// ---------- «Економічне диво» ----------
+export const ECONOMY_DAYS = 7;         // місяць, у якому відомо менше днів, у ряд не входить: темп з кількох днів був би випадковим
+/** rates — повідомлень за день у кожному місяці (null — місяць поза даними), byAuthor — те саме для кожного автора; growth — темп до попереднього місяця, %. */
+export interface Economy { rates: (number | null)[]; byAuthor: (number | null)[][]; growth: (number | null)[]; base: number; recessions: [number, number][]; boom: [number, number] | null; monthly: number | null; known: number[]; }
+
+/**
+ * «ВВП чату»: повідомлень за день, тож місяці різної довжини й неповні місяці порівнюються чесно. Індекс — відносно першого місяця з даними (base).
+ * Рецесія — щонайменше два місяці спаду поспіль; boom — найдовша серія місяців зростання (від двох). monthly — середній темп за місяць між першим і останнім місяцем, %.
+ * messages — повідомлення вибраного року.
+ */
+export function economy(messages: Message[], authors: string[], year: number, known: Bounds): Economy {
+    const list = months(messages, authors, year, known), ok = list.map(m => m.known >= ECONOMY_DAYS);
+    const rates = list.map((m, i) => ok[i] ? m.total / m.known : null);
+    const byAuthor = authors.map((_, a) => list.map((m, i) => ok[i] ? m.counts[a] / m.known : null));
+    const growth = rates.map((r, i) => i && r !== null && rates[i - 1] ? 100 * (r / (rates[i - 1] as number) - 1) : null);
+    const runs = (test: (g: number) => boolean, least: number): [number, number][] => {
+        const found: [number, number][] = [];
+        for (let i = 0; i < 12; i++) {
+            if (growth[i] === null || !test(growth[i] as number)) continue;
+            let end = i;
+            while (end + 1 < 12 && growth[end + 1] !== null && test(growth[end + 1] as number)) end++;
+            if (end - i + 1 >= least) found.push([i, end]);
+            i = end;
+        }
+        return found;
+    };
+    const base = rates.findIndex(r => r !== null && r > 0), last = rates.reduce((at: number, r, i) => r !== null && r > 0 ? i : at, -1);
+    const booms = runs(g => g > 0, 2), boom = booms.reduce((best: [number, number] | null, run) => !best || run[1] - run[0] >= best[1] - best[0] ? run : best, null);
+    const monthly = base >= 0 && last > base ? 100 * (Math.pow((rates[last] as number) / (rates[base] as number), 1 / (last - base)) - 1) : null;
+    return { rates, byAuthor, growth, base, recessions: runs(g => g < 0, 2), boom, monthly, known: list.map(m => m.known) };
+}
+
 // ---------- Бестіарій ----------
 export const BEASTS = ["echo", "night", "wake", "flood", "long", "cross"] as const;          // шість вигаданих істот, кожна — звичка з часу, типу, тривалості чи довжини
 export type Beast = typeof BEASTS[number];
