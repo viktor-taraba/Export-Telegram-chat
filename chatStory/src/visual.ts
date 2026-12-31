@@ -43,7 +43,8 @@ const RELEASES: { version: string; when: string; screens: number; note: string }
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
     { version: "1.18", when: "25 гру", screens: 17, note: "Додалися Роза вітрів і автотести" },
     { version: "1.26", when: "26 гру", screens: 23, note: "Зоряне небо, річка, салют, тост, гірлянда" },
-    { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, галактики, зозуля й цей екран" }
+    { version: "1.60", when: "28 гру", screens: 44, note: "Гори, озеро, галактики, зозуля, Німеччина й цей екран" },
+    { version: VERSION, when: "зараз", screens: SCREENS.length, note: "SQL, BTS, Джейн Остін, чари й реакції" }
 ];
 /** «Експорт JSON»: що знає візуал про отримані рядки, для підказок. Додаткового поля немає — null. */
 interface JsonFacts { rows: number; kinds: [string, number][]; forwarded: number | null; stickers: number | null; reactions: number | null; timed: number }
