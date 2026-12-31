@@ -1862,6 +1862,38 @@ export function cellar(messages: Message[], authors: string[], year?: number): C
     return { potions: BREWS.map(b => brew([b])), best: pairs.length ? pairs.reduce((a, b) => b.share > a.share ? b : a) : null, total, long, usual, size };
 }
 
+// ---------- «Економічне диво» ----------
+export const ECONOMY_DAYS = 7;         // місяць, у якому відомо менше днів, у ряд не входить: темп з кількох днів був би випадковим
+/** rates — повідомлень за день у кожному місяці (null — місяць поза даними), byAuthor — те саме для кожного автора; growth — темп до попереднього місяця, %. */
+export interface Economy { rates: (number | null)[]; byAuthor: (number | null)[][]; growth: (number | null)[]; base: number; recessions: [number, number][]; boom: [number, number] | null; monthly: number | null; known: number[]; }
+
+/**
+ * «ВВП чату»: повідомлень за день, тож місяці різної довжини й неповні місяці порівнюються чесно. Індекс — відносно першого місяця з даними (base).
+ * Рецесія — щонайменше два місяці спаду поспіль; boom — найдовша серія місяців зростання (від двох). monthly — середній темп за місяць між першим і останнім місяцем, %.
+ * messages — повідомлення вибраного року.
+ */
+export function economy(messages: Message[], authors: string[], year: number, known: Bounds): Economy {
+    const list = months(messages, authors, year, known), ok = list.map(m => m.known >= ECONOMY_DAYS);
+    const rates = list.map((m, i) => ok[i] ? m.total / m.known : null);
+    const byAuthor = authors.map((_, a) => list.map((m, i) => ok[i] ? m.counts[a] / m.known : null));
+    const growth = rates.map((r, i) => i && r !== null && rates[i - 1] ? 100 * (r / (rates[i - 1] as number) - 1) : null);
+    const runs = (test: (g: number) => boolean, least: number): [number, number][] => {
+        const found: [number, number][] = [];
+        for (let i = 0; i < 12; i++) {
+            if (growth[i] === null || !test(growth[i] as number)) continue;
+            let end = i;
+            while (end + 1 < 12 && growth[end + 1] !== null && test(growth[end + 1] as number)) end++;
+            if (end - i + 1 >= least) found.push([i, end]);
+            i = end;
+        }
+        return found;
+    };
+    const base = rates.findIndex(r => r !== null && r > 0), last = rates.reduce((at: number, r, i) => r !== null && r > 0 ? i : at, -1);
+    const booms = runs(g => g > 0, 2), boom = booms.reduce((best: [number, number] | null, run) => !best || run[1] - run[0] >= best[1] - best[0] ? run : best, null);
+    const monthly = base >= 0 && last > base ? 100 * (Math.pow((rates[last] as number) / (rates[base] as number), 1 / (last - base)) - 1) : null;
+    return { rates, byAuthor, growth, base, recessions: runs(g => g < 0, 2), boom, monthly, known: list.map(m => m.known) };
+}
+
 // ---------- Бестіарій ----------
 export const BEASTS = ["echo", "night", "wake", "flood", "long", "cross"] as const;          // шість вигаданих істот, кожна — звичка з часу, типу, тривалості чи довжини
 export type Beast = typeof BEASTS[number];
@@ -1912,4 +1944,80 @@ export function bestiary(messages: Message[], authors: string[], year?: number):
         if (gap >= WAKE_SILENCE && gap < Infinity) { const s = see("wake", m); s.record = Math.max(s.record, gap); }
     }
     return BEASTS.map(beast => seen.get(beast) as Sighting);
+}
+
+// ---------- «Маскрюг» ----------
+export const FEW_POURS = 30;           // менше повідомлень за місяць чи в людини — відсотка немає
+const LAUGH = /^(?:а?[хx][аaеыиі]){2,}[хx]?$|^(?:ha){2,}h?$|^l+o+l+$|^лол$|^ржу$/u;
+const FOAM_WORD = /[\p{L}\p{N}]+(?:['’ʼ-]\p{L}+)*/gu;
+export interface Pour { foam: number; total: number; }
+export interface Mugs { by: Pour[]; months: Pour[]; tops: string[][]; year: Pour; }
+
+/**
+ * Піна — те, що підтримує розмову без змісту: стікер, GIF, повідомлення лише з емодзі чи знаків, сміх («ахах», «хаха», «лол»)
+ * і текст з одного-двох слів без запитання. Однаково для української й російської: рахуються слова, а не їхній зміст. Решта — пиво, разом із голосовими, фото й відео.
+ */
+export function foamy(m: Message): boolean {
+    if (m.type === "sticker" || m.type === "animation") return true;
+    if (m.type !== "text") return false;
+    const text = withoutLinks(m.text || ""), words = text.match(FOAM_WORD) || [];
+    if (!words.length) return true;
+    if (LAUGH.test(words.join("").toLowerCase())) return true;
+    return words.length <= 2 && !text.includes("?");
+}
+
+/** Частка піни в кожного з головних авторів і за місяцями (лише вони, без пересланого). tops — найчастіша піна кожного. messages — повідомлення вибраного року. */
+export function mugs(messages: Message[], authors: string[]): Mugs {
+    const by = authors.map((): Pour => ({ foam: 0, total: 0 })), months = Array.from({ length: 12 }, (): Pour => ({ foam: 0, total: 0 })), year = { foam: 0, total: 0 };
+    const kinds = authors.map(() => new Map<string, number>());
+    for (const m of messages) {
+        const who = authors.indexOf(m.author);
+        if (who < 0 || m.forwarded) continue;
+        const froth = foamy(m), month = months[new Date(m.day * 86400000).getUTCMonth()];
+        [by[who], month, year].forEach(p => { p.total++; if (froth) p.foam++; });
+        if (!froth) continue;
+        const name = m.type === "sticker" ? "стікери" : m.type === "animation" ? "GIF" : tidy(m.text).toLowerCase() || m.text.trim();
+        kinds[who].set(name, (kinds[who].get(name) || 0) + 1);
+    }
+    return { by, months, year, tops: kinds.map(k => [...k].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name)) };
+}
+
+/** Чи напевно різняться дві частки: z-тест для двох пропорцій, межа 1,96. */
+export function differs(a: Pour, b: Pour): boolean {
+    if (!a.total || !b.total) return false;
+    const p = (a.foam + b.foam) / (a.total + b.total), spread = Math.sqrt(p * (1 - p) * (1 / a.total + 1 / b.total));
+    return spread > 0 && Math.abs(a.foam / a.total - b.foam / b.total) / spread >= 1.96;
+}
+
+// ---------- «Кельнський собор» ----------
+export const FEW_WORDS = 1000;         // менше слів у когось — словники на однаковому обсязі не порівнюються
+const LEXEME = /\p{L}+(?:['-]\p{L}+)*/gu;
+/** size — різних словоформ за рік; written — скільки слів написано; added — нових для людини слів у кожному місяці; curve — [написано, різних] через рівні кроки. */
+export interface Tower { size: number; written: number; added: number[]; curve: [number, number][]; atEqual: number; }
+
+/** Словоформи тексту малими літерами: «Каву» й «каву» — одне слово, «кава» й «каву» — різні. Посилання, емодзі й цифри не слова. */
+export const lexemes = (text: string): string[] => withoutLinks(text).toLowerCase().replace(/[\u2019\u02BC\u0060\u00B4\u2032]/g, "'").match(LEXEME) || [];
+
+/**
+ * Словник кожного з головних авторів за вибраний рік, українською й російською разом, без пересланого. equal — спільний обсяг (кратний тисячі),
+ * на якому порівнюють словники: хто більше пише, той і різних слів має більше, тож чесно рахувати на однаковій кількості написаного. 0 — замало слів.
+ */
+export function cathedral(messages: Message[], authors: string[]): { towers: Tower[]; equal: number } {
+    const runs = authors.map(() => ({ seen: new Set<string>(), added: Array(12).fill(0) as number[], written: 0, marks: [] as [number, number][] }));
+    for (const m of messages) {
+        const who = authors.indexOf(m.author);
+        if (who < 0 || m.forwarded || !m.text) continue;
+        const run = runs[who], month = new Date(m.day * 86400000).getUTCMonth();
+        for (const word of lexemes(m.text)) {
+            run.written++;
+            if (!run.seen.has(word)) { run.seen.add(word); run.added[month]++; }
+            run.marks.push([run.written, run.seen.size]);
+        }
+    }
+    const least = Math.min(...runs.map(r => r.written)), equal = runs.length > 1 && least >= FEW_WORDS ? Math.floor(least / 1000) * 1000 : 0;
+    const towers = runs.map(r => {
+        const step = Math.max(1, Math.ceil(r.marks.length / 150)), curve = r.marks.filter((_, k) => k % step === step - 1 || k === r.marks.length - 1);
+        return { size: r.seen.size, written: r.written, added: r.added, curve, atEqual: equal ? r.marks[equal - 1][1] : 0 };
+    });
+    return { towers, equal };
 }
