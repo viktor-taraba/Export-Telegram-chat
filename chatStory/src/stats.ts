@@ -2205,3 +2205,24 @@ export function wordless(messages: Message[], authors: string[], pauseHours = PA
     return { counts: tally(all), silent: tally(all.filter(g => quiet.has(g))), types, endings, talks: talks.length };
 }
 
+// ---------- «Мова реакцій» ----------
+export const FEW_MEANING = 20, FEW_ON_TYPE = 8, MEANING_LIFT = 1.2;          // емодзі з меншої кількості реакцій не тлумачимо; тип із меншої кількості не вибираємо; менше перевищення — не значення
+export interface Lift { type: string; count: number; times: number; }
+export interface Meaning { emoji: string; count: number; byWho: number[]; lifts: Lift[]; best: Lift | null; }
+
+/**
+ * На що емодзі ставлять частіше, ніж реакції загалом: частка типу серед реакцій цим емодзі, поділена на частку типу серед усіх реакцій.
+ * best — тип із найбільшим перевищенням (щонайменше FEW_ON_TYPE реакцій і щонайменше MEANING_LIFT), null — ставлять на все приблизно однаково.
+ * Рахуються реакції на типи з REACTION_TYPES. Найчастіші емодзі першими.
+ */
+export function meanings(messages: Message[], authors: string[], year?: number): Meaning[] {
+    const all = given(messages, authors, year).filter(g => REACTION_TYPES.includes(g.message.type));
+    const share = (own: Given[], type: string) => own.filter(g => g.message.type === type).length / own.length;
+    return top(count(all, g => g.emoji), 99).filter(([, n]) => n >= FEW_MEANING).map(([emoji, n]): Meaning => {
+        const own = all.filter(g => g.emoji === emoji);
+        const lifts = REACTION_TYPES.map(type => { const many = own.filter(g => g.message.type === type).length; return { type, count: many, times: many ? share(own, type) / share(all, type) : 0 }; });
+        const best = lifts.filter(l => l.count >= FEW_ON_TYPE && l.times >= MEANING_LIFT).sort((a, b) => b.times - a.times)[0] || null;
+        return { emoji, count: n, byWho: [0, 1].map(who => own.filter(g => g.who === who).length), lifts, best };
+    });
+}
+
