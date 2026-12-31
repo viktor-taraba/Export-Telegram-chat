@@ -1326,8 +1326,8 @@ export function reactions(messages: Message[], authors: string[], pauseHours = P
 export const YEAR_FEW = 100, YEAR_DAYS = 14;          // з меншої кількості повідомлень або днів прикмету року не визначаємо
 export const YEAR_MARKS = ["rate", "length", "voice", "voices", "photo", "sticker", "night", "reply"] as const;
 export type YearMark = typeof YEAR_MARKS[number];
-const YEAR_SPARE: Partial<Record<YearMark, number>> = { voices: 0.1 };          // до голосових на день додаємо десяту: рік не виграє лише тому, що в інші роки голосових не було
-/** score — ln від того, у скільки разів рік відрізняється від решти років разом; value і rest — самі значення. */
+/** score — ln від того, у скільки разів рік відрізняється від решти років разом; value і rest — самі значення.
+ *  «voices» — інакше: рік, коли голосові разом найдовші, value — їхні секунди, rest — секунди найближчого за ним року, score — Infinity. */
 export interface YearTag { mark: YearMark; high: boolean; score: number; value: number; rest: number; }
 export interface YearRow {
     year: number;           // 0 — усі роки разом
@@ -1391,9 +1391,9 @@ export function yearBoard(messages: Message[], authors: string[], known: Bounds,
     const row = (year: number, own: Message[], waits: number[], days: number): YearRow => {
         const one = oncePerAlbum(own), long = own.map(textLength).filter(n => n), late = new Set(own.filter(m => m.seconds < NIGHT_END).map(m => m.day));
         const reply = middleOf(waits);
-        return { year, total: own.length, days, reply, nights: late.size / days, tag: null, enough: own.length >= YEAR_FEW && days >= YEAR_DAYS,
-            voice: own.reduce((sum, m) => sum + (m.type === "voice_message" && m.duration > 0 ? m.duration : 0), 0),
-            marks: { rate: own.length / days, length: middleOf(long), reply, voice: shareOf(one, m => m.type === "voice_message"), voices: own.filter(m => m.type === "voice_message").length / days,
+        const voice = own.reduce((sum, m) => sum + (m.type === "voice_message" && m.duration > 0 ? m.duration : 0), 0);
+        return { year, total: own.length, days, reply, nights: late.size / days, tag: null, enough: own.length >= YEAR_FEW && days >= YEAR_DAYS, voice,
+            marks: { rate: own.length / days, length: middleOf(long), reply, voice: shareOf(one, m => m.type === "voice_message"), voices: voice,
                 photo: shareOf(one, m => m.type === "photo"), sticker: shareOf(one, stickerOrGif), night: shareOf(own, atNight) } };
     };
     const span = (year: number) => Math.min(known[1], Date.UTC(year, 11, 31) / 86400000) - Math.max(known[0], Date.UTC(year, 0, 1) / 86400000) + 1;
@@ -1406,14 +1406,19 @@ export function yearBoard(messages: Message[], authors: string[], known: Bounds,
         const others = able.filter(r => r !== own), rest = row(0, others.flatMap(r => perYear.get(r.year) as Message[]),
             others.flatMap(r => waits.get(r.year) as number[]), others.reduce((sum, r) => sum + r.days, 0));
         YEAR_MARKS.forEach(mark => {
-            const value = own.marks[mark], calm = rest.marks[mark], spare = YEAR_SPARE[mark] ?? (["rate", "length", "reply"].includes(mark) ? 0 : 0.01);
+            if (mark === "voices") return;
+            const value = own.marks[mark], calm = rest.marks[mark], spare = ["rate", "length", "reply"].includes(mark) ? 0 : 0.01;
             const ratio = Math.log((value + spare) / (calm + spare)), high = ratio > 0;
             const first = others.every(r => high ? r.marks[mark] < value : r.marks[mark] > value);
-            // «рік без фото» чи «найменше голосових на день» — не прикмета, а от найтихіший рік чи короткі фрази — так
+            // «рік без фото» чи «найменша частка голосових» — не прикмета, а от найтихіший рік чи короткі фрази — так
             if (!first || !isFinite(ratio) || (!high && spare) || Math.abs(ratio) < 0.1) return;
             if (!own.tag || Math.abs(ratio) > own.tag.score) own.tag = { mark, high, score: Math.abs(ratio), value, rest: calm };
         });
     });
+    // рік, коли голосові разом найдовші, — «не затикаються», навіть якщо іншим він вирізняється сильніше
+    const loudest = Math.max(0, ...able.map(r => r.voice));
+    if (able.length > 1 && loudest > 0) able.filter(r => r.voice === loudest).forEach(own =>
+        own.tag = { mark: "voices", high: true, score: Infinity, value: own.voice, rest: Math.max(0, ...able.filter(r => r !== own).map(r => r.voice)) });
     return [...list, all];
 }
 // ---------- «Геологія чату» ----------
