@@ -117,6 +117,13 @@ def reaction_name(r):
     return "paid" if r.get("type") == "paid" else same_emoji(r["emoji"]) if r.get("emoji") else "custom"
 
 
+def reactions_cell(given):
+    """Реакції повідомлення однією клітинкою для візуалу: JSON-список [реакція, автор, дата, час], порожньо без реакцій."""
+    if not given:
+        return ""
+    return json.dumps([[r["reaction"], r["author"], r["date"], r["time"]] for r in given], ensure_ascii=False, separators=(",", ":"))
+
+
 def process(source):
     tables = {"messages": [], "reactions": [], "emojis": [], "words": []}
     for m in source:
@@ -125,25 +132,27 @@ def process(source):
         base = {"message_id": m["id"], **split_datetime(m.get("date")), "author": author}
         sticker = same_emoji(m.get("sticker_emoji") or "")
 
+        given = []
+        for r in m.get("reactions", []):
+            known = r.get("recent", [])
+            # якщо Telegram не вказав, хто відреагував, автор і дата порожні
+            unknown = [{}] * max(r.get("count", 0) - len(known), 0)
+            for who in known + unknown:
+                given.append({"message_id": m["id"], **split_datetime(who.get("date")),
+                              "author": one_line(who.get("from")), "reaction": reaction_name(r)})
+        tables["reactions"] += given
+
         kind = message_type(m)
         duration = m.get("duration_seconds") if kind in TIMED_TYPES else None
         tables["messages"].append({**base, "type": kind, "duration_seconds": duration, "text": text,
-                                   "is_forwarded": int("forwarded_from" in m), "sticker_emoji": sticker})
+                                   "is_forwarded": int("forwarded_from" in m), "sticker_emoji": sticker,
+                                   "reactions": reactions_cell(given)})
 
         found = [same_emoji(e) for e in EMOJI_RE.findall(text)]
         if sticker:
             found.append(sticker)
         tables["emojis"] += [{**base, "emoji": e} for e in found]
         tables["words"] += [{**base, "word": w} for w in words(m)]
-
-        for r in m.get("reactions", []):
-            known = r.get("recent", [])
-            # якщо Telegram не вказав, хто відреагував, автор і дата порожні
-            unknown = [{}] * max(r.get("count", 0) - len(known), 0)
-            for who in known + unknown:
-                tables["reactions"].append({
-                    "message_id": m["id"], **split_datetime(who.get("date")),
-                    "author": one_line(who.get("from")), "reaction": reaction_name(r)})
     return tables
 
 
@@ -154,7 +163,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     columns = {
         "messages": ["message_id", "date", "time", "author", "type", "duration_seconds", "text",
-                     "is_forwarded", "sticker_emoji"],     # нові колонки лише в кінець
+                     "is_forwarded", "sticker_emoji", "reactions"],     # нові колонки лише в кінець
         "reactions": ["message_id", "date", "time", "author", "reaction"],
         "emojis": ["message_id", "date", "time", "author", "emoji"],
         "words": ["message_id", "date", "time", "author", "word"],

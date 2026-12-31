@@ -44,6 +44,11 @@
       "name": "sticker",
       "displayName": "sticker_emoji (необов'язково)",
       "kind": "Grouping"
+    },
+    {
+      "name": "reactions",
+      "displayName": "reactions (необов'язково)",
+      "kind": "Grouping"
     }
   ],
   "dataViewMappings": [
@@ -75,6 +80,9 @@
             "max": 1
           },
           "sticker": {
+            "max": 1
+          },
+          "reactions": {
             "max": 1
           }
         }
@@ -125,6 +133,11 @@
             {
               "for": {
                 "in": "sticker"
+              }
+            },
+            {
+              "for": {
+                "in": "reactions"
               }
             }
           ],

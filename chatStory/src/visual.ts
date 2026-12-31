@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP, readReactions, wordless, WORDLESS, FEW_REACTIONS } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { FIGURES, Figure } from "./beasts";
@@ -22,7 +22,7 @@ const MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "л�
 const MONTHS_LONG = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
 const MONTHS_OF = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const ROLES = ["messageId", "date", "time", "author", "type", "duration", "text"];
-const OPTIONAL = ["forwarded", "sticker"];     // без цих полів візуал теж працює
+const OPTIONAL = ["forwarded", "sticker", "reactions"];     // без цих полів візуал теж працює
 type SettingName = "liveGap" | "pauseHours" | "pageChars";
 const SETTINGS: { name: SettingName; title: string; fallback: number; min: number; max: number }[] = [
     { name: "liveGap", title: "Живий діалог: пауза, хв", fallback: 5, min: 1, max: 60 },
@@ -35,9 +35,9 @@ const JSON_SCREEN = "Експорт JSON";          // технічний екр
 const GLOBE = "Куля";
 const HUSH = "Без голосових";          // екран про весь чат, хоч і в групі SQL: кнопок року немає          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів"];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.104", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.105", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -46,7 +46,7 @@ const RELEASES: { version: string; when: string; screens: number; note: string }
     { version: VERSION, when: "зараз", screens: SCREENS.length, note: "Гори, озеро, галактики, зозуля й цей екран" }
 ];
 /** «Експорт JSON»: що знає візуал про отримані рядки, для підказок. Додаткового поля немає — null. */
-interface JsonFacts { rows: number; kinds: [string, number][]; forwarded: number | null; stickers: number | null; timed: number }
+interface JsonFacts { rows: number; kinds: [string, number][]; forwarded: number | null; stickers: number | null; reactions: number | null; timed: number }
 const SCRIPT = REPO + "/blob/main/tg_to_powerbi.py";
 const n = (value: number): string => value.toLocaleString("uk-UA");
 const absent = "Поле не додано у візуал, тому порахувати не можу.";
@@ -67,7 +67,7 @@ const JSON_FIELDS: { key: string; value: string; kept: boolean | "sign"; tip: (f
     { key: "sticker_emoji", value: "\"🙂\"", kept: true, tip: f => ["Емодзі, до якого прив'язаний стікер.", "Стає колонкою sticker_emoji і рядком у emojis.", f.stickers === null ? absent : `Стікерів з емодзі в даних візуалу: ${n(f.stickers)}`] },
     { key: "text", value: "[\"див. \", {…}]", kept: true, tip: () => ["Текст: рядок або список шматків, де посилання й жирний шрифт — окремі об'єкти.", "Скрипт склеює шматки й замінює перенесення рядків пробілами."] },
     { key: "text_entities", value: "[{…}]", kept: true, tip: () => ["Той самий текст, розбитий на шматки з позначкою виду: link, mention, phone…", "З нього скрипт бере слова, пропускаючи посилання, пошту, телефони й згадки."] },
-    { key: "reactions", value: "[{…}]", kept: true, tip: () => ["Реакції: емодзі, кількість і хто відреагував останнім (recent).", "Стають таблицею reactions."] }
+    { key: "reactions", value: "[{…}]", kept: true, tip: f => ["Реакції: емодзі, кількість і хто відреагував останнім (recent).", "Стають таблицею reactions і колонкою reactions у messages.", f.reactions === null ? absent : `Реакцій у даних візуалу: ${n(f.reactions)}`] }
 ];
 const SCRIPT_STEPS: { name: string; text: string; tip: (f: JsonFacts) => string[] }[] = [
     { name: "Читає файл", text: "UTF-8, перевіряє цілість", tip: () => ["Файл має бути експортом одного чату, зі списком messages.", "Якщо початок файлу відрізано і лишився сам список повідомлень, скрипт прочитає й так.", "Порожній чи пошкоджений файл: скрипт пише, у якому рядку помилка."] },
@@ -77,12 +77,12 @@ const SCRIPT_STEPS: { name: string; text: string; tip: (f: JsonFacts) => string[
     { name: "Текст", text: "одним рядком", tip: () => ["Шматки тексту склеюються, перенесення рядків стають пробілами,", "бо інакше Power BI ламає рядки CSV."] },
     { name: "Емодзі", text: "❤ і ❤️ — одне", tip: () => ["Telegram пише деякі емодзі то з невидимим знаком U+FE0F, то без нього.", "Скрипт записує їх однаково. Набір емодзі той самий, що й у візуалі."] },
     { name: "Слова", text: "без посилань і згадок", tip: () => ["Без посилань, пошти, телефонів, @згадок і команд ботів.", "Малими літерами, апостроф завжди '. Слова будь-якою мовою: і українські, і російські."] },
-    { name: "Реакції", text: "рядок на кожну", tip: () => ["Одна реакція — один рядок. Якщо Telegram не вказав, хто відреагував,", "автор, дата й час порожні. Платна реакція — paid, власний емодзі — custom."] }
+    { name: "Реакції", text: "рядок на кожну", tip: () => ["Одна реакція — один рядок. Якщо Telegram не вказав, хто відреагував,", "автор, дата й час порожні. Платна реакція — paid, власний емодзі — custom.", "Ті самі реакції однією клітинкою: колонка reactions у messages."] }
 ];
 const CSV_TABLES: { name: string; columns: string; use: string; tip: (f: JsonFacts) => string[] }[] = [
-    { name: "messages", columns: "message_id, date, time, author, type, duration_seconds, text, is_forwarded, sticker_emoji", use: "бере візуал",
-        tip: f => ["Рядок на повідомлення. Саме цю таблицю бере візуал:", "7 полів обов'язкові, is_forwarded і sticker_emoji — за бажанням.", `Зараз візуал отримав рядків: ${n(f.rows)}`] },
-    { name: "reactions", columns: "message_id, date, time, author, reaction", use: "візуал поки не бере", tip: () => ["Рядок на реакцію. Дата й автор — того, хто відреагував.", "Візуал поки не враховує реакцій."] },
+    { name: "messages", columns: "message_id, date, time, author, type, duration_seconds, text, is_forwarded, sticker_emoji, reactions", use: "бере візуал",
+        tip: f => ["Рядок на повідомлення. Саме цю таблицю бере візуал:", "7 полів обов'язкові, is_forwarded, sticker_emoji і reactions — за бажанням.", `Зараз візуал отримав рядків: ${n(f.rows)}`] },
+    { name: "reactions", columns: "message_id, date, time, author, reaction", use: "візуал бере з messages", tip: () => ["Рядок на реакцію. Дата й автор — того, хто відреагував.", "Візуал цієї таблиці не бере: ті самі реакції", "приходять колонкою reactions у messages."] },
     { name: "emojis", columns: "message_id, date, time, author, emoji", use: "візуал рахує сам з text", tip: () => ["Рядок на емодзі з тексту чи стікера.", "Візуал цієї таблиці не бере: емодзі він знаходить у text і sticker_emoji сам, тим самим набором."] },
     { name: "words", columns: "message_id, date, time, author, word", use: "візуал рахує сам з text", tip: () => ["Рядок на слово. Для звітів Power BI без візуалу.", "Візуал ділить text на слова сам."] }
 ];
@@ -193,7 +193,7 @@ const WHOLE = ["Табло років", "Геологія чату", "Хто н�
 const GROUPS: [string, string[]][] = [
     ["Новорічні", ["Сніжний календар", "Ялинка", "Салют року", "Тост року", "Гірлянда емодзі", "Зимові гори", GLOBE, "Чек року"]],
     ["Ритм і час", ["Годинник", "Кільце року", "Роза вітрів", "Ранок і ніч", "Ритм тижня", "Безсонні ночі", "Годинник із зозулею", "Мандрівка роком", "Рік до року"]],
-    ["Як ми говоримо", ["Пінг-понг", "Живий діалог", "Текст чи голос", "Голосові", "Платівка голосових", "Недослухані голосові", "Сяйво типів", "Чомучка"]],
+    ["Як ми говоримо", ["Пінг-понг", "Живий діалог", "Текст чи голос", "Голосові", "Платівка голосових", "Недослухані голосові", "Сяйво типів", "Чомучка", "Реакція замість слів"]],
     ["Небо й природа", ["Зоряне небо", "Північне сяйво", "Метеорний дощ", "Дві галактики", "Гори в тумані", "Озеро", "Річка розмови"]],
     ["Книги й чари", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій"]],
     ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
@@ -458,7 +458,8 @@ export class Visual implements IVisual {
             duration: Number(row[index.duration]) || 0,
             text: String(row[index.text] ?? ""),
             forwarded: /^(1|true)$/i.test(String(row[index.forwarded] ?? "")),
-            sticker: String(row[index.sticker] ?? "")
+            sticker: String(row[index.sticker] ?? ""),
+            reactions: index.reactions === undefined ? undefined : readReactions(row[index.reactions])
         })));
         this.messages = clean(this.records);
         this.bounds = bounds(this.records);
@@ -535,7 +536,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.quiet, this.flights, this.strata, this.nearer, this.coil, this.tempo, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.quiet, this.flights, this.strata, this.nearer, this.coil, this.tempo, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson, this.wordless][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -5088,6 +5089,86 @@ export class Visual implements IVisual {
         this.notes(root, 500, ["Тривалість і повідомлення — медіана. Чверті поділено за звичайним для цього чату. Мова повідомлень не важить."]);
     }
 
+    // ---------- Реакції: спільне ----------
+    /** Без поля reactions реакцій не видно: пояснення замість екрана. true — екран малювати не треба. */
+    private noReactions(parent: Element, authors: string[]): boolean {
+        if (!this.linkedRoles.includes("reactions")) {
+            html(parent, "div", "empty", "Додайте поле «reactions (необов'язково)» з таблиці messages. Цю колонку пише скрипт експорту tg_to_powerbi.py.");
+            return true;
+        }
+        if (authors.length < 2) { html(parent, "div", "empty", "Для цього екрана потрібні двоє авторів."); return true; }
+        return false;
+    }
+
+    // ---------- Реакція замість слів ----------
+    private wordless(parent: Element, _messages: Message[], authors: string[]) {
+        if (this.noReactions(parent, authors)) return;
+        const found = wordless(this.messages, authors, this.settings.pauseHours, this.year);
+        if (!found || !(found.counts[0] + found.counts[1])) { html(parent, "div", "empty", "За цей рік немає реакцій одне одному з відомим часом."); return; }
+        const { counts, silent, types, endings, talks } = found, show = (v: number) => v.toLocaleString("uk-UA");
+        const enough = counts.map(c => c >= FEW_REACTIONS), share = counts.map((c, who) => c ? silent[who] / c : 0);
+        const percent = (v: number) => v > 0 && v < 0.005 ? "<1%" : `${Math.round(100 * v)}%`;
+        const [root, wide] = this.broad(parent, 520), cw = Math.min(400, Math.max(290, wide * 0.3)), colors = this.tints();
+        let title = "Хто відповідає лише реакцією";
+        if (enough[0] && enough[1]) {
+            const more = share[1] > share[0] ? 1 : 0;
+            title = Math.abs(share[0] - share[1]) < 0.02 ? `Лише реакцією відповідають однаково: ${percent(share[0])} і ${percent(share[1])} реакцій`
+                : `${brief(authors[more], 14)} частіше відповідає лише реакцією: ${percent(share[more])} реакцій без жодного слова`;
+        } else if (enough[0] || enough[1]) {
+            const who = enough[0] ? 0 : 1;
+            title = `${brief(authors[who], 14)}: ${percent(share[who])} реакцій без жодного слова`;
+        }
+        this.head(root, 26, title);
+        svg(root, "text", { x: wide / 2, y: 51, "text-anchor": "middle" }, `Реакція «без слів» — після неї ${WORDLESS / 60} хвилин немає жодного повідомлення від того, хто відреагував`);
+
+        authors.forEach((name, who) => {
+            const x = 16, y = 74 + who * 192, card = svg(root, "g");
+            svg(card, "rect", { x, y, width: cw, height: 180, rx: 12, class: "readout" });
+            svg(card, "circle", { cx: x + 22, cy: y + 26, r: 7, fill: colors[who] });
+            svg(card, "text", { x: x + 38, y: y + 32, class: "rx-name" }, `${brief(name, 14)} реагує`);
+            svg(card, "text", { x: x + cw - 16, y: y + 32, "text-anchor": "end", class: "note" }, `${show(counts[who])} реакцій`);
+            svg(card, "text", { x: x + 16, y: y + 92, style: `fill:${colors[who]}`, class: "rx-big" }, enough[who] ? percent(share[who]) : "?");
+            svg(card, "text", { x: x + cw - 16, y: y + 72, "text-anchor": "end", class: "note" }, enough[who] ? "лише реакція," : "замало реакцій,");
+            svg(card, "text", { x: x + cw - 16, y: y + 92, "text-anchor": "end", class: "note" }, enough[who] ? "без слів" : "щоб рахувати частку");
+            const bar = cw - 32, part = bar * share[who];
+            if (part > 0) svg(card, "rect", { x: x + 16, y: y + 108, width: Math.max(3, part - 2).toFixed(1), height: 16, rx: 4, fill: colors[who] });
+            svg(card, "rect", { x: (x + 16 + part).toFixed(1), y: y + 108, width: Math.max(0, bar - part).toFixed(1), height: 16, rx: 4, class: "rx-rest" });
+            svg(card, "text", { x: x + 16, y: y + 142, class: "note" }, "лише реакція");
+            svg(card, "text", { x: x + cw - 16, y: y + 142, "text-anchor": "end", class: "note" }, "реакція і слова");
+            svg(card, "text", { x: x + 16, y: y + 168, class: "rx-end" }, talks ? `закінчує реакцією ${percent(endings[who] / talks)} розмов` : "розмов за рік немає");
+            this.hover(card, [name, `Реакцій на повідомлення співрозмовника: ${show(counts[who])}`, `Лише реакція, без слів: ${show(silent[who])}`, `З них на останню репліку розмови: ${show(endings[who])} із ${show(talks)} розмов`]);
+        });
+
+        const px = 16 + cw + 24, right = wide - 16, top0 = 74, bottom = 448;
+        svg(root, "rect", { x: px, y: top0, width: Math.max(0, right - px).toFixed(1), height: bottom - top0, rx: 12, class: "bezel deep" });
+        svg(root, "text", { x: px + 20, y: top0 + 30, class: "rx-name" }, "На що відповідають лише реакцією");
+        const ok = (t: { counts: number[] }, who: number) => t.counts[who] >= FEW_REACTIONS;
+        const rate = (t: { counts: number[]; silent: number[] }, who: number) => t.counts[who] ? t.silent[who] / t.counts[who] : 0;
+        const most = Math.max(0.25, ...types.flatMap(t => [0, 1].filter(who => ok(t, who)).map(who => rate(t, who)))), scale = Math.ceil(most / 0.25) * 0.25;
+        const label = Math.min(130, (right - px) * 0.2), x0 = px + 20 + label, x1 = right - 70, rowH = (bottom - top0 - 84) / types.length, sx = (v: number) => x0 + (x1 - x0) * v / scale;
+        for (let v = 0; v <= scale + 1e-9; v += 0.25) {
+            svg(root, "line", { x1: sx(v).toFixed(1), x2: sx(v).toFixed(1), y1: top0 + 46, y2: bottom - 34, class: "gridline faint" });
+            svg(root, "text", { x: sx(v).toFixed(1), y: bottom - 14, "text-anchor": "middle", class: "note" }, `${Math.round(v * 100)}%`);
+        }
+        types.forEach((t, i) => {
+            const y = top0 + 54 + i * rowH, [icon, name] = TYPES[t.type] || ["", t.type];
+            svg(root, "text", { x: px + 20, y: (y + rowH / 2 + 5).toFixed(1), class: "rx-type" }, `${icon} ${name}`);
+            authors.forEach((who, k) => {
+                const by = y + rowH / 2 - 15 + k * 16;
+                if (!t.counts[0] && !t.counts[1]) { if (k === 0) svg(root, "text", { x: x0 + 4, y: (y + rowH / 2 + 5).toFixed(1), class: "rx-few" }, "реакцій немає"); return; }
+                if (!ok(t, k)) {
+                    svg(root, "text", { x: x0 + 4, y: (by + 11).toFixed(1), class: "rx-few" }, t.counts[k] ? `замало реакцій (${t.counts[k]})` : "реакцій немає");
+                    return;
+                }
+                const w = Math.max(3, sx(rate(t, k)) - x0), bar = svg(root, "rect", { x: x0, y: by.toFixed(1), width: w.toFixed(1), height: 12, rx: 3, fill: colors[k], class: "mark" });
+                svg(root, "text", { x: (x0 + w + 8).toFixed(1), y: (by + 11).toFixed(1), class: "rx-value" }, percent(rate(t, k)));
+                this.hover(bar, [`${who}: реакції на ${name.toLowerCase()}`, `Усього: ${show(t.counts[k])}`, `Лише реакція, без слів: ${show(t.silent[k])} (${percent(rate(t, k))})`]);
+            });
+        });
+        this.notes(root, 478, [`Рахуються реакції двох головних авторів одне одному. Розмова — паузи до ${this.settings.pauseHours} год, щонайменше три повідомлення від обох;`,
+            "вона закінчується реакцією, коли на останню репліку відповіли лише реакцією. Мова повідомлень не важить."]);
+    }
+
     // ---------- Чек року ----------
     private receipt(parent: Element, messages: Message[], authors: string[]) {
         const items = receipt(messages, authors), list = weeks(messages, authors, this.year, this.bounds), [first, size] = yearSpan(this.year);
@@ -5663,6 +5744,7 @@ export class Visual implements IVisual {
             rows: this.rows, kinds: [...kinds].sort((x, y) => y[1] - x[1]),
             forwarded: this.linkedRoles.includes("forwarded") ? count(m => !!m.forwarded) : null,
             stickers: this.linkedRoles.includes("sticker") ? count(m => !!m.sticker) : null,
+            reactions: this.linkedRoles.includes("reactions") ? records.reduce((all, m) => all + (m.reactions || []).length, 0) : null,
             timed: count(m => m.duration > 0)
         };
         this.jsonLines(root, a[0], a[1], facts);

@@ -8,7 +8,11 @@ export interface Message {
     text: string;
     forwarded?: boolean;  // текст написав хтось інший
     sticker?: string;     // емодзі, до якого прив'язаний стікер
+    reactions?: Reacted[];          // реакції на це повідомлення, якщо задано поле reactions
 }
+
+/** Реакція: емодзі (paid — платна, custom — власний емодзі Telegram), хто відреагував і коли (секунди від 1970 за місцевим часом). Невідомо хто — "", невідомо коли — NaN. */
+export interface Reacted { emoji: string; author: string; at: number; }
 
 const CONTENT = new Set(["text", "voice_message", "video_message", "video_file", "sticker", "animation",
     "photo", "file", "poll", "location", "contact", "audio_file", "game", "invoice", "giveaway", "unknown"]);
@@ -2140,3 +2144,64 @@ export function silences(messages: Message[], authors: string[]): HushLane[] {
         return { who, active, voiced, runs, marks, chance };
     });
 }
+
+// ---------- Реакції ----------
+/** Клітинка reactions зі скрипта експорту: JSON-список [реакція, автор, дата, час]. Порожня чи зіпсована клітинка — жодної реакції. */
+export function readReactions(value: unknown): Reacted[] {
+    if (value === null || value === undefined || value === "") return [];
+    let list: unknown;
+    try { list = JSON.parse(String(value)); } catch { return []; }
+    if (!Array.isArray(list)) return [];
+    return list.filter(Array.isArray).map(([emoji, author, date, time]): Reacted => {
+        const name = String(emoji ?? ""), day = toDay(date ?? ""), seconds = toSeconds(time ?? "");
+        return { emoji: name === "paid" || name === "custom" ? name : sameEmoji(name), author: String(author ?? ""), at: date && time && !isNaN(day) && !isNaN(seconds) ? day * 86400 + seconds : NaN };
+    }).filter(r => r.emoji);
+}
+
+export const REACTION_TYPES = ["text", "voice_message", "photo", "sticker", "animation", "video_message", "video_file"];
+/** Реакція одного з двох головних авторів на повідомлення другого. who — хто відреагував; at — NaN, якщо Telegram не записав час. */
+export interface Given { message: Message; who: number; emoji: string; at: number; }
+
+/** Реакції двох головних авторів одне одному на повідомлення вибраного року; свої реакції на власні повідомлення не рахуються. */
+export function given(messages: Message[], authors: string[], year?: number): Given[] {
+    const result: Given[] = [];
+    between(messages, authors).forEach(message => {
+        if (!inYear(message.day, year)) return;
+        (message.reactions || []).forEach(r => {
+            const who = authors.indexOf(r.author);
+            if (who >= 0 && r.author !== message.author) result.push({ message, who, emoji: r.emoji, at: r.at });
+        });
+    });
+    return result;
+}
+
+// ---------- «Реакція замість слів» ----------
+export const WORDLESS = 1800, FEW_REACTIONS = 10;          // секунд без слів після реакції; з меншої кількості реакцій частку не рахуємо
+export interface TypeShare { type: string; counts: number[]; silent: number[]; }
+export interface Wordless { counts: number[]; silent: number[]; types: TypeShare[]; endings: number[]; talks: number; }
+
+/**
+ * Реакція «без слів»: той, хто відреагував, не писав між повідомленням і реакцією, а після реакції WORDLESS секунд нічого не написав.
+ * counts, silent — за тим, хто реагує (silent — скільки з них без слів). Розмова — повідомлення двох головних авторів із паузами до pauseHours
+ * годин, щонайменше три й від обох; закінчується реакцією, коли на останню репліку відповіли реакцією без слів. Розмова належить року останньої репліки.
+ * null — один автор. messages — весь чат.
+ */
+export function wordless(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Wordless | null {
+    if (authors.length < 2) return null;
+    const list = between(messages, authors), place = new Map(list.map((m, i): [Message, number] => [m, i]));
+    // наступне повідомлення кожного автора після i-го
+    const next = authors.map(name => { const after = new Array<number>(list.length + 1).fill(Infinity); for (let i = list.length - 1; i >= 0; i--) after[i] = list[i].author === name ? absolute(list[i]) : after[i + 1]; return after; });
+    const quiet = new Set<Given>();
+    const all = given(messages, authors, year).filter(g => !isNaN(g.at));
+    all.forEach(g => {
+        const words = next[g.who][(place.get(g.message) as number) + 1];
+        if (!(words < g.at) && words - Math.max(g.at, absolute(g.message)) > WORDLESS) quiet.add(g);
+    });
+    const tally = (own: Given[]) => [0, 1].map(who => own.filter(g => g.who === who).length);
+    const types = REACTION_TYPES.map(type => { const own = all.filter(g => g.message.type === type); return { type, counts: tally(own), silent: tally(own.filter(g => quiet.has(g))) }; });
+    const talks = series(list, pauseHours * 3600).filter(run => run.length >= 3 && new Set(run.map(m => m.author)).size > 1 && inYear(run[run.length - 1].day, year));
+    const endings = [0, 0], ended = new Map([...quiet].map((g): [Message, Given] => [g.message, g]));
+    talks.forEach(run => { const end = ended.get(run[run.length - 1]); if (end) endings[end.who]++; });
+    return { counts: tally(all), silent: tally(all.filter(g => quiet.has(g))), types, endings, talks: talks.length };
+}
+
