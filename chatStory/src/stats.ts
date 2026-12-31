@@ -9,6 +9,8 @@ export interface Message {
     forwarded?: boolean;  // текст написав хтось інший
     sticker?: string;     // емодзі, до якого прив'язаний стікер
     reactions?: Reacted[];          // реакції на це повідомлення, якщо задано поле reactions
+    on?: Message;         // лише в записі-відповіді реакцією (type "reaction"): повідомлення, на яке відреагували
+    emoji?: string;       // і емодзі цієї реакції
 }
 
 /** Реакція: емодзі (paid — платна, custom — власний емодзі Telegram), хто відреагував і коли (секунди від 1970 за місцевим часом). Невідомо хто — "", невідомо коли — NaN. */
@@ -157,29 +159,33 @@ export function days(messages: Message[], authors: string[]): Day[] {
         if (i >= 0) d.byAuthor[i]++;
         found[m.day - first].push(...ownEmojis(m));
     }
+    for (const r of reactionEmojis(messages)) if (r.day >= first && r.day <= last) found[r.day - first].push(r.emoji);
     result.forEach((d, i) => d.emojis = top(count(found[i], e => e), 5));
     return result;
 }
 
-/** Емодзі повідомлення: з тексту й стікера. У пересланому їх вибирав хтось інший, тому воно не рахується. */
+/** Емодзі повідомлення: з тексту й стікера. У пересланому їх вибирав хтось інший, тому воно не рахується. Реакції окремо: reactionEmojis. */
 const ownEmojis = (m: Message): string[] =>
     m.forwarded ? [] : [...emojis(m.text), ...(m.sticker ? [sameEmoji(m.sticker)] : [])];
 
-export interface EmojiUse { emoji: string; total: number; counts: number[]; }     // counts: автори й, останньою, решта людей
+export interface EmojiUse { emoji: string; total: number; counts: number[]; reacted: number; }     // counts: автори й, останньою, решта людей; reacted — скільки з total реакціями
 
-/** Найчастіші емодзі (за рівної кількості першим іде те, що з'явилося раніше), а також скільки всього емодзі й скільки різних. */
+/** Найчастіші емодзі з тексту, стікерів і реакцій (за рівної кількості першим іде те, що з'явилося раніше), а також скільки всього емодзі й скільки різних. */
 export function topEmojis(messages: Message[], authors: string[], limit: number): { list: EmojiUse[]; total: number; kinds: number } {
     const found = new Map<string, EmojiUse>();
     let total = 0;
+    const add = (emoji: string, author: string, reacted: boolean) => {
+        const i = authors.indexOf(author);
+        let use = found.get(emoji);
+        if (!use) found.set(emoji, use = { emoji, total: 0, counts: new Array<number>(authors.length + 1).fill(0), reacted: 0 });
+        use.total++;
+        use.counts[i < 0 ? authors.length : i]++;
+        if (reacted) use.reacted++;
+        total++;
+    };
     for (const m of messages) {
-        const i = authors.indexOf(m.author);
-        for (const emoji of ownEmojis(m)) {
-            let use = found.get(emoji);
-            if (!use) found.set(emoji, use = { emoji, total: 0, counts: new Array<number>(authors.length + 1).fill(0) });
-            use.total++;
-            use.counts[i < 0 ? authors.length : i]++;
-            total++;
-        }
+        for (const emoji of ownEmojis(m)) add(emoji, m.author, false);
+        for (const r of m.reactions || []) if (isEmoji(r.emoji)) add(r.emoji, r.author, true);
     }
     return { list: [...found.values()].sort((a, b) => b.total - a.total).slice(0, limit), total, kinds: found.size };
 }
@@ -295,25 +301,27 @@ export const REPLY_BUCKETS: [string, number][] = [["до 1 хв", 60], ["1–5 �
 export interface PingPong {
     starts: number[];       // [автор] скільки розмов почав
     replies: number[][];    // [автор] час кожної його відповіді в секундах
+    reacted: number[];      // [автор] скільки з цих відповідей — реакція
 }
 
 /**
- * Нова розмова: тиша понад PAUSE_HOURS. Відповідь: перше повідомлення після повідомлення
- * співрозмовника в межах розмови; час рахується від його останнього повідомлення.
+ * Нова розмова: тиша понад PAUSE_HOURS. Відповідь: перше повідомлення або реакція (див. withAnswers) після повідомлення
+ * співрозмовника в межах розмови; час рахується від його останнього повідомлення. Повідомлення після реакції — не відповідь на неї.
  * messages — весь чат: паузи рахуються й через Новий рік, а рік відбирає вже результат.
  */
 export function pingPong(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): PingPong {
-    const result: PingPong = { starts: authors.map(() => 0), replies: authors.map(() => []) };
-    let previous: Message | undefined;
-    for (const m of messages) {
-        const i = authors.indexOf(m.author);
-        if (i < 0) continue;
+    const result: PingPong = { starts: authors.map(() => 0), replies: authors.map(() => []), reacted: authors.map(() => 0) };
+    let previous: Message | undefined, written: Message | undefined;
+    for (const m of withAnswers(messages, authors, pauseHours)) {
+        const i = authors.indexOf(m.author), react = m.type === "reaction";
         if (inYear(m.day, year)) {
             const gap = previous ? absolute(m) - absolute(previous) : Infinity;
-            if (gap > pauseHours * 3600) result.starts[i]++;
-            else if (previous && previous.author !== m.author) result.replies[i].push(gap);
+            if (react) { result.replies[i].push(gap); result.reacted[i]++; }
+            else if (!written || absolute(m) - absolute(written) > pauseHours * 3600) result.starts[i]++;
+            else if (previous && previous.author !== m.author && previous.type !== "reaction") result.replies[i].push(gap);
         }
         previous = m;
+        if (!react) written = m;
     }
     return result;
 }
@@ -897,20 +905,22 @@ export function heartYear(messages: Message[], year: number, known: Bounds): Hea
 }
 
 export const PIECES = ["текст", "голосове", "стікер", "фото", "GIF", "інше"];          // чим пишуть і чим відповідають
+export const ANSWERS = [...PIECES, "реакція"];          // відповісти можна й реакцією, а написати реакцію — ні
 const PIECE: Record<string, number> = { text: 0, voice_message: 1, sticker: 2, photo: 3, animation: 4 };
 export const FEW_ANSWERS = 20;         // менше відповідей у рядку — відсотків немає
 export interface Answer { count: number; share: number; usual: number; often: boolean; }          // often — помітно частіше, ніж зазвичай
 
 /**
- * Чим відповідають: [хто відповідає][що прийшло][чим відповів]. Відповідь — перше повідомлення після останнього
- * повідомлення співрозмовника, якщо пауза не довша за pauseHours. usual — частка цього типу серед усіх відповідей людини.
+ * Чим відповідають: [хто відповідає][що прийшло: PIECES][чим відповів: ANSWERS]. Відповідь — перше повідомлення або реакція (див. withAnswers)
+ * після останнього повідомлення співрозмовника, якщо пауза не довша за pauseHours. usual — частка цього типу серед усіх відповідей людини.
  * messages — весь чат, відповідь належить року, коли її написано.
  */
 export function answers(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Answer[][][] {
-    const counts = authors.map(() => PIECES.map(() => PIECES.map(() => 0))), kind = (m: Message) => PIECE[m.type] ?? PIECES.length - 1;
-    between(messages, authors).forEach((m, k, list) => {
+    const counts = authors.map(() => PIECES.map(() => ANSWERS.map(() => 0)));
+    const kind = (m: Message) => m.type === "reaction" ? PIECES.length : PIECE[m.type] ?? PIECES.length - 1;
+    withAnswers(messages, authors, pauseHours).forEach((m, k, list) => {
         const before = list[k - 1];
-        if (!before || before.author === m.author || !inYear(m.day, year) || absolute(m) - absolute(before) > pauseHours * 3600) return;
+        if (!before || before.type === "reaction" || before.author === m.author || !inYear(m.day, year) || absolute(m) - absolute(before) > pauseHours * 3600) return;
         counts[authors.indexOf(m.author)][kind(before)][kind(m)]++;
     });
     const sum = (list: number[]) => list.reduce((x, y) => x + y, 0);
@@ -1063,7 +1073,7 @@ export interface Heard { who: number; voice: Message; reply: Message; wait: numb
  * messages — весь чат, пара належить року голосового.
  */
 export function heard(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): Heard[] {
-    const result: Heard[] = [], list = between(messages, authors);
+    const result: Heard[] = [], list = withAnswers(messages, authors, pauseHours);          // відповісти можна й реакцією
     list.forEach((voice, k) => {
         const reply = list[k + 1];
         if (voice.type !== "voice_message" || !(voice.duration > 0) || !inYear(voice.day, year) || !reply || reply.author === voice.author) return;
@@ -1220,16 +1230,18 @@ export interface Shared { emoji: string; counts: number[]; total: number; }     
 /** Один емодзі для всіх кольорів шкіри й обох статей: 🤷🏻‍♀️ і 🤷‍♂️ — це 🤷, інакше той самий жест рахувався б як два різні. */
 const plainEmoji = (emoji: string): string => sameEmoji(emoji.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, "").replace(/\u200D[\u2640\u2642]\uFE0F?$/u, ""));
 
-/** Емодзі двох авторів із тексту й стікерів, без пересланих: скільки разів ужив кожен. Лише ті, що трапилися щонайменше least разів. */
+/** Емодзі двох авторів із тексту, стікерів і реакцій, без пересланих: скільки разів ужив кожен. Лише ті, що трапилися щонайменше least разів. */
 export function joined(messages: Message[], authors: string[], least = FEW_EMOJI): Shared[] {
     const found = new Map<string, Shared>();
-    for (const m of between(messages, authors)) for (const raw of ownEmojis(m)) {
+    const add = (raw: string, author: string) => {
         const emoji = plainEmoji(raw);
         let use = found.get(emoji);
         if (!use) found.set(emoji, use = { emoji, counts: authors.map(() => 0), total: 0 });
-        use.counts[authors.indexOf(m.author)]++;
+        use.counts[authors.indexOf(author)]++;
         use.total++;
-    }
+    };
+    for (const m of between(messages, authors)) for (const raw of ownEmojis(m)) add(raw, m.author);
+    for (const r of reactionEmojis(messages)) if (authors.includes(r.author)) add(r.emoji, r.author);
     return [...found.values()].filter(use => use.total >= least).sort((a, b) => b.total - a.total);
 }
 
@@ -1290,15 +1302,17 @@ function traitsOf(m: Message, run: number): TriggerKind[] {
  */
 export function reactions(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS, year?: number): { list: Reaction[]; usual: number[] } {
     const all: number[][] = authors.map(() => []), times = new Map(TRIGGERS.map((kind): [TriggerKind, number[][]] => [kind, authors.map(() => [])]));
-    let run = 0;
-    between(messages, authors).forEach((m, i, list) => {
+    let run = 0, written: Message | undefined;
+    withAnswers(messages, authors, pauseHours).forEach((m, i, list) => {          // відповідь реакцією теж відповідь
         const before = list[i - 1], gap = before ? absolute(m) - absolute(before) : Infinity;
-        if (before && before.author !== m.author && gap <= pauseHours * 3600 && inYear(m.day, year)) {
+        if (before && before.type !== "reaction" && before.author !== m.author && gap <= pauseHours * 3600 && inYear(m.day, year)) {
             const who = authors.indexOf(m.author);
             all[who].push(gap);
             traitsOf(before, run).forEach(kind => (times.get(kind) as number[][])[who].push(gap));
         }
-        run = before && before.author === m.author && gap <= TALK_GAP ? run + 1 : 1;
+        if (m.type === "reaction") return;          // серію рахуємо лише з повідомлень
+        run = written && written.author === m.author && absolute(m) - absolute(written) <= TALK_GAP ? run + 1 : 1;
+        written = m;
     });
     const usual = all.map(median);
     const list = TRIGGERS.map((kind): Reaction => {
@@ -1337,12 +1351,12 @@ function oncePerAlbum(messages: Message[]): Message[] {
     });
 }
 
-/** Час кожної відповіді одного з authors іншому: [день, хто відповів, секунди]. Пауза понад pauseHours — уже нова розмова. */
+/** Час кожної відповіді одного з authors іншому, реакцією теж: [день, хто відповів, секунди]. Пауза понад pauseHours — уже нова розмова. */
 function allReplies(messages: Message[], authors: string[], pauseHours: number): [number, number, number][] {
-    const list = between(messages, authors), result: [number, number, number][] = [];
+    const list = withAnswers(messages, authors, pauseHours), result: [number, number, number][] = [];
     list.forEach((m, k) => {
         const before = list[k - 1];
-        if (!before || before.author === m.author) return;
+        if (!before || before.type === "reaction" || before.author === m.author) return;
         const gap = absolute(m) - absolute(before);
         if (gap <= pauseHours * 3600) result.push([m.day, authors.indexOf(m.author), gap]);
     });
@@ -1497,7 +1511,8 @@ export function geology(messages: Message[], authors: string[], known: Bounds, p
         const test = tests.find(t => t[0] === mark);
         return test ? shareOf(single, test[1]) : mark === "rate" ? list.length / days : mark === "length" ? middleOf(list.map(textLength).filter(v => v)) : middleOf(waits);
     });
-    const spotted = messages.filter(m => m.sticker || /[^\u0000-\u04FF\u2010-\u2026]/.test(m.text)).flatMap(m => ownEmojis(m).map((emoji): [number, string] => [m.day, emoji])), everywhere = count(spotted, e => e[1]);
+    const spotted = messages.filter(m => m.sticker || /[^\u0000-\u04FF\u2010-\u2026]/.test(m.text)).flatMap(m => ownEmojis(m).map((emoji): [number, string] => [m.day, emoji]))
+        .concat(reactionEmojis(messages).map((r): [number, string] => [r.day, r.emoji])), everywhere = count(spotted, e => e[1]);
     return segments(chunks.map(c => c.raw)).map(([i, j], _, all): Era => {
         const from = chunks[i].from, to = chunks[j - 1].to, inside = (day: number) => day >= from && day <= to;
         const own = messages.filter(m => inside(m.day)), counts = new Array<number>(authors.length + 1).fill(0);
@@ -1546,13 +1561,16 @@ export function drift(messages: Message[], authors: string[], known: Bounds, pau
     interface Pile { size: number; voice: number; media: number; texts: number; smiley: number; turns: number; lengths: number[]; waits: number[]; }
     const empty = (): Pile => ({ size: 0, voice: 0, media: 0, texts: 0, smiley: 0, turns: 0, lengths: [], waits: [] });
     const piles = new Map<number, [Pile, Pile]>();
-    let before: Message | undefined;
-    between(messages, authors).forEach(m => {
+    let before: Message | undefined, last: Message | undefined;          // останнє повідомлення й останній запис, реакцію теж
+    withAnswers(messages, authors, pauseHours).forEach(m => {
         const q = quarterOf(m.day), who = authors.indexOf(m.author);
         if (!piles.has(q)) piles.set(q, [empty(), empty()]);
         const pile = (piles.get(q) as [Pile, Pile])[who], gap = before ? absolute(m) - absolute(before) : Infinity, other = !!before && before.author !== m.author;
+        const answered = !!last && last.type === "reaction";          // після реакції повідомлення — уже не відповідь
+        last = m;
+        if (m.type === "reaction") { pile.waits.push(gap); return; }          // реакція — відповідь, але не повідомлення
         if (other || gap > pauseHours * 3600) pile.turns++;
-        if (other && gap <= pauseHours * 3600) pile.waits.push(gap);
+        if (other && gap <= pauseHours * 3600 && !answered) pile.waits.push(gap);
         before = m;
         pile.size++;
         if (m.type === "voice_message") pile.voice++;
@@ -2156,6 +2174,47 @@ export function readReactions(value: unknown): Reacted[] {
         const name = String(emoji ?? ""), day = toDay(date ?? ""), seconds = toSeconds(time ?? "");
         return { emoji: name === "paid" || name === "custom" ? name : sameEmoji(name), author: String(author ?? ""), at: date && time && !isNaN(day) && !isNaN(seconds) ? day * 86400 + seconds : NaN };
     }).filter(r => r.emoji);
+}
+
+const isEmoji = (emoji: string): boolean => emoji !== "paid" && emoji !== "custom";          // платна реакція й власний емодзі Telegram — не емодзі з набору
+export interface Reacting { author: string; day: number; emoji: string; }
+const reacting = new WeakMap<Message[], Reacting[]>();
+/** Емодзі реакцій на ці повідомлення: хто поставив і якого дня (невідомо коли — день повідомлення). Без платних і власних емодзі. */
+export function reactionEmojis(messages: Message[]): Reacting[] {
+    let list = reacting.get(messages);
+    if (!list) reacting.set(messages, list = messages.flatMap(m => (m.reactions || []).filter(r => isEmoji(r.emoji))
+        .map((r): Reacting => ({ author: r.author, day: isNaN(r.at) ? m.day : Math.floor(r.at / 86400), emoji: r.emoji }))));
+    return list;
+}
+
+const timelines = new WeakMap<Message[], Map<string, Message[]>>();
+/**
+ * Повідомлення двох головних авторів разом із відповідями реакцією. Відповідь реакцією — перша реакція одного з двох на повідомлення
+ * другого, поставлена, поки воно ще останнє серед їхніх повідомлень (до реакції той, хто відреагував, нічого не написав), не пізніше
+ * ніж за pauseHours годин. Запис стоїть одразу після повідомлення: type "reaction", автор — хто відреагував, час реакції, on — повідомлення,
+ * emoji — реакція. Реакції без часу не беруться. Без поля reactions — ті самі повідомлення, що й between.
+ */
+export function withAnswers(messages: Message[], authors: string[], pauseHours = PAUSE_HOURS): Message[] {
+    const key = `${authors.join("\u0000")}\u0001${pauseHours}`;
+    let byKey = timelines.get(messages);
+    if (!byKey) timelines.set(messages, byKey = new Map());
+    const known = byKey.get(key);
+    if (known) return known;
+    const list = between(messages, authors), result: Message[] = [];
+    list.forEach((m, k) => {
+        result.push(m);
+        if (!m.reactions || !m.reactions.length) return;
+        const start = absolute(m), until = k + 1 < list.length ? absolute(list[k + 1]) : Infinity, seen = new Set<string>();
+        m.reactions.filter(r => !isNaN(r.at) && r.author !== m.author && authors.includes(r.author) && r.at >= start && r.at < until && r.at - start <= pauseHours * 3600)
+            .sort((a, b) => a.at - b.at).forEach(r => {
+                if (seen.has(r.author)) return;
+                seen.add(r.author);
+                const day = Math.floor(r.at / 86400);
+                result.push({ id: m.id, day, seconds: r.at - day * 86400, author: r.author, type: "reaction", duration: 0, text: "", on: m, emoji: r.emoji });
+            });
+    });
+    byKey.set(key, result);
+    return result;
 }
 
 export const REACTION_TYPES = ["text", "voice_message", "photo", "sticker", "animation", "video_message", "video_file"];

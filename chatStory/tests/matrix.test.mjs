@@ -15,7 +15,7 @@ const pairs = list => list.flatMap((p, k) => { const d = new Date(Date.UTC(2026,
 const times = (n, p) => new Array(n).fill(p);
 const open = rows => { const v = create(); v.update(rows); v.click("LED-матриця"); return v; };
 const clean = v => assert.doesNotMatch(v.element.innerHTML, /NaN|undefined|Infinity/);
-const lamp = (v, who, i, j) => v.all("g.lamp")[who * 36 + i * 6 + j];
+const lamp = (v, who, i, j) => v.all("g.lamp")[who * 42 + i * 7 + j];
 
 test("відповіді: останнє повідомлення одного й перше у відповідь другого, у межах паузи й року", () => {
     const list = [message(0, "A"), message(10, "A", "voice_message"), message(20, "C"), message(30, "B", "sticker"), message(40, "B"), message(50, "A", "video_message"),

@@ -23,7 +23,7 @@ const tips = v => v.all("circle.column").map(c => v.tip(c));
 test("гірлянда: текст і стікери рахуються, переслане ні, різні записи серця одне й те саме", () => {
     const m = (author, text, extra = {}) => ({ id: 1, day: 1, seconds: 0, author, type: "text", duration: 0, text, ...extra });
     const { list, total, kinds } = S.topEmojis([m("A", "❤ і ❤️"), m("B", "", { sticker: "❤" }), m("A", "😂😂😂😂", { forwarded: true }), m("C", "😂"), m("B", "без емодзі")], ["A", "B"], 10);
-    assert.deepEqual(list, [{ emoji: "❤️", total: 3, counts: [2, 1, 0] }, { emoji: "😂", total: 1, counts: [0, 0, 1] }]);
+    assert.deepEqual(list, [{ emoji: "❤️", total: 3, counts: [2, 1, 0], reacted: 0 }, { emoji: "😂", total: 1, counts: [0, 0, 1], reacted: 0 }]);
     assert.deepEqual([total, kinds], [4, 2]);
 });
 test("гірлянда: сума збігається з емодзі дня", () => {
