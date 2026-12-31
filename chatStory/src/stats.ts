@@ -2020,3 +2020,51 @@ export function cathedral(messages: Message[], authors: string[]): { towers: Tow
     });
     return { towers, equal };
 }
+
+// ---------- «Спіраль років» ----------
+export const RITE_LIFT = 1.7, RITE_FEW = 10, RITE_YEARS = 3, RITE_SHARE = 0.6, RITE_NEAR = 14, RITE_MOST = 3;
+export interface RiteYear { day: number; count: number; usual: number; }          // usual — медіана сусідніх днів
+export interface Rite { month: number; date: number; years: RiteYear[]; hot: number; lift: number; }          // month 0..11; hot — скільки років день був жвавіший
+export interface Season { month: number; years: number; of: number; }          // місяць 0..11, скільки років він був першим, із-поміж скількох
+export interface Spiral { counts: number[]; usual: number[]; rites: Rite[]; busiest: Season | null; quietest: Season | null; }
+
+/**
+ * Усі дні чату по колу року. usual — медіана кількості повідомлень за RITE_NEAR днів до й після (у межах даних), тож свято порівнюється зі своєю порою.
+ * Традиція — дата календаря, яка щонайменше RITE_YEARS років мала RITE_FEW повідомлень і в RITE_LIFT раза більше за usual, і так було
+ * щонайменше в RITE_SHARE років, коли ця дата є в даних. Сусідні дати (до двох днів) — одна традиція. lift — середнє геометричне за всі ці роки.
+ * null — менше ніж рік даних. messages — весь чат.
+ */
+export function spiral(messages: Message[], known: Bounds): Spiral | null {
+    const size = known[1] - known[0] + 1;
+    if (size < 365) return null;
+    const counts = new Array<number>(size).fill(0);
+    messages.forEach(m => { if (covered(m.day, known)) counts[m.day - known[0]]++; });
+    const usual = counts.map((_, i) => {
+        const near: number[] = [];
+        for (let k = -RITE_NEAR; k <= RITE_NEAR; k++) if (k && i + k >= 0 && i + k < size) near.push(counts[i + k]);
+        return median(near);
+    });
+    const dates = new Map<number, RiteYear[]>();
+    counts.forEach((count, i) => { const key = monthDay(known[0] + i); if (!dates.has(key)) dates.set(key, []); (dates.get(key) as RiteYear[]).push({ day: known[0] + i, count, usual: usual[i] }); });
+    const strong = (y: RiteYear) => y.count >= RITE_FEW && y.count >= RITE_LIFT * Math.max(1, y.usual);
+    const turn = (r: Rite) => r.month * 31 + r.date;
+    const rites = [...dates].map(([key, years]): Rite => ({ month: Math.floor(key / 100) - 1, date: key % 100, years, hot: years.filter(strong).length,
+        lift: Math.exp(years.reduce((s, y) => s + Math.log(Math.max(0.2, y.count / Math.max(1, y.usual))), 0) / years.length) }))
+        .filter(r => r.hot >= RITE_YEARS && r.hot >= RITE_SHARE * r.years.length).sort((a, b) => b.hot - a.hot || b.lift - a.lift)
+        .filter((r, i, all) => !all.slice(0, i).some(o => Math.min(Math.abs(turn(o) - turn(r)), 372 - Math.abs(turn(o) - turn(r))) <= 2)).slice(0, RITE_MOST);
+    // пора року: який місяць найчастіше найжвавіший і найтихіший, серед років, де є щонайменше шість місяців по 20 днів даних
+    const first = yearOf(known[0]), last = yearOf(known[1]), top = new Array<number>(12).fill(0), low = new Array<number>(12).fill(0);
+    let of = 0;
+    for (let year = first; year <= last; year++) {
+        const rates = Array.from({ length: 12 }, (_, month) => {
+            const from = Math.max(known[0], Date.UTC(year, month, 1) / 86400000), to = Math.min(known[1], Date.UTC(year, month + 1, 1) / 86400000 - 1);
+            return to - from + 1 >= 20 ? counts.slice(from - known[0], to - known[0] + 1).reduce((a, b) => a + b, 0) / (to - from + 1) : NaN;
+        }), able = rates.filter(r => !isNaN(r));
+        if (able.length < 6 || !Math.max(...able)) continue;
+        of++;
+        top[rates.indexOf(Math.max(...able))]++;
+        low[rates.indexOf(Math.min(...able))]++;
+    }
+    const pick = (list: number[]): Season | null => { const most = Math.max(...list); return of >= 2 && most >= 2 ? { month: list.indexOf(most), years: most, of } : null; };
+    return { counts, usual, rites, busiest: pick(top), quietest: pick(low) };
+}

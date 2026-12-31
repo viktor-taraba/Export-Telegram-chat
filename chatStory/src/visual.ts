@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { FIGURES, Figure } from "./beasts";
@@ -34,9 +34,9 @@ const MAKING = "Як розроблявся візуал";
 const JSON_SCREEN = "Експорт JSON";          // технічний екран про result.json і скрипт експорту
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.101", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.102", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -187,7 +187,7 @@ const TRIGGER_NAMES: Record<TriggerKind, [string, string, string]> = {
     series: [`COUNT(*) >= ${SERIES} -- поспіль`, "три поспіль і більше", "кілька повідомлень поспіль"]
 };
 const EVIDENT = 1.1;          // «Тригери»: менша різниця зі звичайним часом у заголовок не потрапляє
-const WHOLE = ["Табло років", "Геологія чату", "Хто на кого став схожий"];          // екрани про весь чат: року на них не вибирають
+const WHOLE = ["Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років"];          // екрани про весь чат: року на них не вибирають
 /** Групи екранів: кнопки видно лише для групи вибраного екрана. Кожен екран рівно в одній групі (перевіряє groups.test.mjs). */
 const GROUPS: [string, string[]][] = [
     ["Новорічні", ["Сніжний календар", "Ялинка", "Салют року", "Тост року", "Гірлянда емодзі", "Зимові гори", GLOBE, "Чек року"]],
@@ -528,7 +528,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.coil, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -4806,6 +4806,103 @@ export class Visual implements IVisual {
     /** Малюнок істоти з «Бестіарію»: елементи й вкладені групи. */
     private figure(parent: Element, parts: Figure[]) {
         parts.forEach(([tag, attrs, inner]) => { const node = svg(parent, tag, attrs); if (inner) this.figure(node, inner); });
+    }
+
+    // ---------- Спіраль років ----------
+    private coil(parent: Element, messages: Message[]) {
+        const found = spiral(messages, this.bounds);
+        if (!found) { html(parent, "div", "empty", "Для спіралі потрібно щонайменше рік чату."); return; }
+        const { counts, usual, rites, busiest, quietest } = found, [start, finish] = this.bounds, show = (n: number) => Math.round(n).toLocaleString("uk-UA");
+        const times = (r: number) => r >= 1.95 ? `у ${r.toFixed(1).replace(".", ",")} раза` : `на ${Math.round(100 * (r - 1))}%`;
+        const [root, wide] = this.broad(parent, 520), panel = Math.min(420, Math.max(290, wide * 0.34)), right = wide - panel - 24;
+        const first = yearOf(start), last = yearOf(finish), turns = (finish + 1 - Date.UTC(first, 0, 1) / 86400000) / 365.25;
+        const R = Math.min(170, (right - 70) / 2), cx = Math.max(40 + R, (right + 30) / 2), cy = 268, inner = R * 0.2, step = (R - inner) / Math.max(1, turns);
+        const at = (day: number): [number, number] => {          // частка року від 1 січня й відстань від середини
+            const [begin, size] = yearSpan(yearOf(day));
+            return [(day - begin) / size, inner + step * (day - Date.UTC(first, 0, 1) / 86400000) / 365.25];
+        };
+        const tone = (count: number, near: number) => {
+            if (!count) return "#101b2c";
+            const z = Math.max(-1, Math.min(1.6, Math.log2(count / Math.max(1, near)))), scale: [number, number[]][] = [[-1, [30, 52, 86]], [0, [52, 94, 142]], [0.98, [96, 140, 184]], [1, [226, 178, 90]], [1.6, [255, 240, 200]]];
+            let i = 0;
+            while (i < scale.length - 2 && z > scale[i + 1][0]) i++;
+            const [a, from] = scale[i], [b, to] = scale[i + 1], u = Math.max(0, Math.min(1, (z - a) / (b - a)));
+            return "#" + from.map((v, k) => Math.round(v + (to[k] - v) * u).toString(16).padStart(2, "0")).join("");
+        };
+        const top = rites[0];
+        this.head(root, 26, top ? `Щороку ${top.date} ${MONTHS_OF[top.month]} чат ${times(top.lift)} жвавіший, ніж зазвичай` : "Усі роки на одній спіралі");
+        svg(root, "text", { x: wide / 2, y: 51, "text-anchor": "middle" }, "Той самий день календаря щороку лягає на той самий промінь. Візуал сам шукає дні, які повторюються");
+
+        for (let m = 0; m < 12; m++) {
+            const [x1, y1] = polar(cx, cy, inner * 0.6, m / 12), [x2, y2] = polar(cx, cy, R + 4, m / 12), [tx, ty] = polar(cx, cy, R + 18, (m + 0.5) / 12);
+            svg(root, "line", { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), class: "spiral-spoke" });
+            svg(root, "text", { x: tx.toFixed(1), y: (ty + 5).toFixed(1), "text-anchor": "middle", class: "note" }, MONTHS[m]);
+        }
+        // кожен день — шматочок витка; однакові кольори поруч зливаються в одну лінію, щоб не малювати тисячі елементів
+        const width = (step * 0.74).toFixed(1), runs = new Map<string, string>();
+        counts.forEach((count, i) => {
+            const day = start + i, [u, r] = at(day), s = at(day + 1)[1], color = tone(count, usual[i]);
+            const [x1, y1] = polar(cx, cy, r, u), [x2, y2] = polar(cx, cy, s, u + 1.06 / yearSpan(yearOf(day))[1]);
+            runs.set(color, (runs.get(color) || "") + `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`);
+        });
+        runs.forEach((d, color) => svg(root, "path", { d, stroke: color, "stroke-width": width, class: "spiral-day" }));
+        for (let year = first + 1; year <= last; year++) {
+            const [, r] = at(Date.UTC(year, 0, 1) / 86400000);
+            svg(root, "text", { x: (cx + 3).toFixed(1), y: (cy - r + 4).toFixed(1), class: "spiral-year" }, String(year));
+        }
+        const [x0, y0] = polar(cx, cy, at(start)[1], at(start)[0]);
+        svg(root, "circle", { cx: x0.toFixed(1), cy: y0.toFixed(1), r: 3.5, class: "spiral-start" });
+        rites.forEach((rite, k) => {
+            const turn = (rite.years[0].day - yearSpan(yearOf(rite.years[0].day))[0] + 0.5) / 365.25, [x1, y1] = polar(cx, cy, inner * 0.6, turn), [x2, y2] = polar(cx, cy, R + 4, turn);
+            svg(root, "line", { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), class: "rite-ray" });
+            svg(root, "circle", { cx: x2.toFixed(1), cy: y2.toFixed(1), r: 11, class: "rite-badge" });
+            svg(root, "text", { x: x2.toFixed(1), y: (y2 + 5).toFixed(1), "text-anchor": "middle", class: "rite-no" }, String(k + 1));
+        });
+        // підказка: найближчий день спіралі під курсором
+        const sheet = svg(root, "circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: (R + 6).toFixed(1), fill: "transparent", class: "column" });
+        this.hover(sheet, event => {
+            const box = root.getBoundingClientRect(), z = Math.min(box.width / wide, box.height / 520) || 1;
+            const x = (event.clientX - box.left - (box.width - wide * z) / 2) / z - cx, y = (event.clientY - box.top - (box.height - 520 * z) / 2) / z - cy;
+            const u = ((Math.atan2(x, -y) / (2 * Math.PI)) + 1) % 1, r = Math.hypot(x, y);
+            let day = NaN, gap = Infinity;
+            for (let year = first; year <= last; year++) {
+                const [begin, size] = yearSpan(year), d = begin + Math.floor(u * size), miss = Math.abs(at(d)[1] - r);
+                if (d >= start && d <= finish && miss < gap) { day = d; gap = miss; }
+            }
+            if (isNaN(day)) return ["Поза даними"];
+            const count = counts[day - start], near = usual[day - start], ratio = count / Math.max(1, near);
+            return [date(day), `Повідомлень: ${show(count)}`, `Звичайно в цю пору: ${show(near)} на день`, ...(count && ratio >= 1.15 ? [`Жвавіше ${times(ratio)}`] : [])];
+        });
+
+        const px = right + 24;
+        svg(root, "text", { x: px, y: 92, class: "rite-title" }, "Дні, які повторюються");
+        svg(root, "text", { x: px, y: 112, class: "note" }, `щонайменше ${RITE_YEARS} роки жвавіше за сусідні дні`);
+        if (!rites.length) {
+            svg(root, "text", { x: px, y: 150, class: "rite-sub" }, "Поки що таких днів немає.");
+            svg(root, "text", { x: px, y: 174, class: "note" }, `Потрібно, щоб день був у ${String(RITE_LIFT).replace(".", ",")} раза жвавіший`);
+            svg(root, "text", { x: px, y: 194, class: "note" }, `щонайменше ${RITE_YEARS} роки, і це більшість років`);
+        }
+        rites.forEach((rite, k) => {
+            const y = 126 + k * 104, most = Math.max(1, ...rite.years.map(v => Math.max(v.count, v.usual))), slot = Math.min(56, (panel - 40) / rite.years.length);
+            svg(root, "rect", { x: px, y, width: panel, height: 94, rx: 12, class: "rite-card" });
+            svg(root, "circle", { cx: px + 22, cy: y + 24, r: 11, class: "rite-badge" });
+            svg(root, "text", { x: px + 22, y: y + 29, "text-anchor": "middle", class: "rite-no" }, String(k + 1));
+            svg(root, "text", { x: px + 42, y: y + 31, class: "rite-date" }, `${rite.date} ${MONTHS_OF[rite.month]}`);
+            svg(root, "text", { x: px + panel - 14, y: y + 30, "text-anchor": "end", class: "rite-count" }, `${rite.hot} ${plural(rite.hot, "рік", "роки", "років")} із ${rite.years.length}`);
+            svg(root, "text", { x: px + 42, y: y + 50, class: "note" }, `у середньому ${times(rite.lift)} жвавіше`);
+            rite.years.forEach((v, i) => {
+                const bx = px + 20 + i * slot, hot = v.count >= RITE_FEW && v.count >= RITE_LIFT * Math.max(1, v.usual), h1 = 18 * v.count / most, h2 = 18 * v.usual / most;
+                svg(root, "rect", { x: bx.toFixed(1), y: (y + 74 - h1).toFixed(1), width: (slot * 0.42).toFixed(1), height: h1.toFixed(1), rx: 2, class: hot ? "rite-bar hot" : "rite-bar" });
+                svg(root, "rect", { x: (bx + slot * 0.45).toFixed(1), y: (y + 74 - h2).toFixed(1), width: (slot * 0.2).toFixed(1), height: h2.toFixed(1), rx: 1, class: "rite-usual" });
+                this.hover(svg(root, "rect", { x: bx.toFixed(1), y: y + 54, width: (slot * 0.7).toFixed(1), height: 36, fill: "transparent", class: "column" }),
+                    [date(v.day), `Повідомлень: ${show(v.count)}`, `Звичайно в цю пору: ${show(v.usual)} на день`]);
+                svg(root, "text", { x: (bx + slot * 0.33).toFixed(1), y: y + 88, "text-anchor": "middle", class: "rite-year" }, String(yearOf(v.day)));
+            });
+        });
+        const season = (s: Season, word: string) => `${word} місяць — ${MONTHS_LONG[s.month].toLowerCase()}: ${s.years} ${plural(s.years, "рік", "роки", "років")} із ${s.of}`;
+        const lines = [busiest ? season(busiest, "Найжвавіший") : "", quietest ? season(quietest, "Найтихіший") : ""].filter(t => t);
+        lines.forEach((t, i) => svg(root, "text", { x: px, y: 126 + Math.max(1, rites.length) * 104 + 30 + i * 20, class: "rite-sub" }, t));
+        this.notes(root, 494, ["Колір — скільки писали проти двох тижнів до й після: синій — як зазвичай, золотий — удвічі більше, світлий — утричі.", "Візуал не знає, що це за дні, лише бачить, що вони повторюються. Число на витку — рік, що починається."]);
     }
 
     // ---------- Чек року ----------
