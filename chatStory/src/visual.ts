@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, readReactions, wordless, WORDLESS, FEW_REACTIONS } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP, readReactions, wordless, WORDLESS, FEW_REACTIONS } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { FIGURES, Figure } from "./beasts";
@@ -32,9 +32,10 @@ const SETTINGS: { name: SettingName; title: string; fallback: number; min: numbe
 const SWAP = "Поміняти кольори авторів місцями";
 const MAKING = "Як розроблявся візуал";
 const JSON_SCREEN = "Експорт JSON";          // технічний екран про result.json і скрипт експорту
-const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
+const GLOBE = "Куля";
+const HUSH = "Без голосових";          // екран про весь чат, хоч і в групі SQL: кнопок року немає          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів"];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
 const VERSION = "1.105", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
@@ -175,7 +176,7 @@ const GLOW_NAMES: Record<string, [string, string]> = {          // «Сяйво 
 /** Екрани в стилі SQL: на які частини розбити рядок запиту, щоб розфарбувати їх. */
 const SQL_PARTS = /--.*|N?'[^']*'|\[[^\]]*\]|[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu;
 const SQL_WORDS = new Set("SELECT FROM JOIN FULL INNER LEFT RIGHT ON AND OR WHERE GROUP BY ORDER DESC AS WITH HAVING OVER CREATE TRIGGER AFTER INSERT IF LIKE IS NULL COLLATE BEGIN COMMIT".split(" "));
-const SQL_CALLS = new Set("COUNT AVG CAST YEAR LEN UPPER LOWER DATEPART DATEDIFF LEAD COALESCE IIF".split(" "));
+const SQL_CALLS = new Set("COUNT AVG CAST YEAR LEN UPPER LOWER DATEPART DATEDIFF LEAD COALESCE IIF MIN MAX SUM".split(" "));
 const FILES: [string, string][] = [["капслок", "хто пише великими"], ["дзеркальний_час", "о 11:11 і 22:22"], ["останнє_слово", "чим закінчуються розмови"], ["найдовші_тексти", "о котрій пишуть довше"]];
 const JOINS = ["FULL JOIN", "INNER JOIN", "LEFT JOIN", "RIGHT JOIN"];          // «JOIN емодзі»: кнопки
 /** «Тригери»: умова в коді, підпис під нею і на що відповідають у заголовку. */
@@ -198,7 +199,7 @@ const GROUPS: [string, string[]][] = [
     ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
     ["Електрика", ["Осцилограф", "Сердечко", "LED-матриця", "Паяння"]],
     ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор"]],
-    ["SQL", ["Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери"]],
+    ["SQL", ["Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH]],
     ["Усі роки", WHOLE],
     ["Пошук і довідка", ["Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN]]
 ];
@@ -246,6 +247,11 @@ const BEAST_CARDS: Record<Beast, [string, string, string]> = {
 const ECHO_KINDS: Record<string, string> = { voice_message: "голосових", video_message: "кружечків", sticker: "стікерів", photo: "фото", animation: "GIF", video_file: "відео", file: "файлів", audio_file: "аудіо" };
 const BEAST_QUOTE = "«Silver for Monsters, Steel for Humans» — Відьмак 3";
 const PACE_COLORS = ["#7fb0e8", "#8fd0b0", "#d9c26a", "#9aa2b5", "#c58fe0", "#f29a7a", "#7fd3e0", "#e6a3c2"];          // «Часто чи довго»: кольори років по черзі
+const QUIET_BOTH = "#a58be0";          // «Без голосових»: смужка «разом», між кольорами двох авторів
+/** «Без голосових»: запит «острови й прогалини». Номер острова росте з кожним днем, де було голосове, тож дні без голосових між ними мають однаковий номер. */
+const QUIET_SQL = ["WITH d AS (", " SELECT date, COUNT(*) AS n,", "  MAX(IIF(type =", "   'voice_message', 1, 0))", "   AS голос", " FROM messages", " GROUP BY date),",
+    "g AS (SELECT *, SUM(голос)", " OVER (ORDER BY date)", " AS острів FROM d)", "SELECT MIN(date) AS з,", " MAX(date) AS по,", " COUNT(*) AS днів,", " SUM(n) AS повідомлень",
+    "FROM g WHERE голос = 0", "GROUP BY острів", "ORDER BY днів DESC;"];
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -478,7 +484,7 @@ export class Visual implements IVisual {
         this.years = years;
         const authors = this.authors = mainAuthors(this.messages);
         if (this.swap) authors.reverse();          // колір і місце на всіх екранах залежать від порядку авторів
-        const whole = WHOLE.includes(SCREENS[this.screen]);
+        const whole = [...WHOLE, HUSH].includes(SCREENS[this.screen]);
         const messages = whole ? this.messages : this.messages.filter(m => yearOf(m.day) === this.year);
 
         // спершу групи, під ними кнопки лише екранів вибраної групи; група пам'ятає, який її екран відкривали востаннє
@@ -530,7 +536,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.coil, this.tempo, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson, this.wordless][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.quiet, this.flights, this.strata, this.nearer, this.coil, this.tempo, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson, this.wordless][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -3685,6 +3691,104 @@ export class Visual implements IVisual {
                 : `${wait(r.medians[who])}, зазвичай ${wait(usual[who])}`)), `Відповідей: ${r.counts.map(show).join(" і ")}`]);
         });
         svg(root, "line", { x1: axis, x2: axis, y1: 96, y2: (top0 + step * list.length).toFixed(1), class: "trigger-axis" });
+    }
+
+    // ---------- Без голосових ----------
+    private quiet(parent: Element, _messages: Message[], authors: string[]) {
+        const lanes = silences(this.messages, authors), show = (n: number) => n.toLocaleString("uk-UA");
+        if (!lanes[0].active) { html(parent, "div", "empty", "Немає повідомлень, щоб шукати періоди без голосових."); return; }
+        if (!lanes.some(l => l.voiced)) { html(parent, "div", "empty", "У чаті немає жодного голосового, тож усе листування — один період без них."); return; }
+        const [root, wide] = this.broad(parent, 500), code = Math.max(300, Math.min(420, wide * 0.3)), left = code + 24, right = wide - 12;
+        const names = lanes.map(l => l.who < 0 ? "Разом" : brief(authors[l.who], 12)), inks = lanes.map(l => l.who < 0 ? QUIET_BOTH : COLORS[l.who]);
+        const days = (n: number) => `${show(n)} ${plural(n, "день", "дні", "днів")}`;
+        const short = (day: number) => { const d = new Date(day * 864e5); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+        const when = (r: Hush) => r.open ? `з ${short(r.from)} ${yearOf(r.from)}, досі` : r.from === r.to ? `${short(r.from)} ${yearOf(r.from)}`
+            : yearOf(r.from) === yearOf(r.to) ? `${short(r.from)} – ${short(r.to)} ${yearOf(r.to)}` : `${short(r.from)} ${yearOf(r.from)} – ${short(r.to)} ${yearOf(r.to)}`;
+        const digits = (day: number, year: boolean) => { const d = new Date(day * 864e5); return `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}` + (year ? `.${String(d.getUTCFullYear()).slice(2)}` : ""); };
+        const numeric = (r: Hush) => r.open ? `з ${digits(r.from, true)}, досі` : r.from === r.to ? digits(r.from, true) : `${digits(r.from, yearOf(r.from) !== yearOf(r.to))}–${digits(r.to, true)}`;          // коли повна дата не влазить
+        const tip = (lane: HushLane, r: Hush, i: number) => [`${names[i]}: ${days(r.days)} листування без голосових`, `${when(r)}, календарних днів: ${show(r.span)}`,
+            lane.who < 0 ? `Повідомлень: ${show(r.messages)} (${authors.map((a, j) => `${a} ${show(r.counts[j])}`).join(", ")})` : `Повідомлень: ${show(r.messages)}`,
+            r.open ? "Триває досі" : r.ended ? `Перервало голосове: ${r.ended.author}, ${dayOf(r.ended.day)} ${yearOf(r.ended.day)} о ${clock(r.ended.seconds)}` : "",
+            r.first ? "Це ще до першого голосового" : ""].filter(line => line);
+        const record = (l: HushLane) => !l.voiced ? "жодного голосового" : l.runs.length ? days(l.runs[0].days) : "щодня з голосовими";
+        this.head(root, 26, lanes.length > 1 ? `Найдовше без голосових: разом ${record(lanes[0])}, ${lanes.slice(1).map((l, i) => `${names[i + 1]} — ${record(l)}`).join(", ")}`
+            : `Найдовше без голосових: ${record(lanes[0])} поспіль`);
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, wide >= 1150 ? "Днів листування поспіль без жодного голосового. Дні, коли не писали, серію не переривають і не подовжують"
+            : "Днів листування поспіль без голосових. Дні, коли не писали, не рахуються");
+
+        // зліва запит: «острови й прогалини» — номер острова росте з кожним днем, де було голосове
+        svg(root, "rect", { x: 12, y: 64, width: code, height: 424, rx: 10, class: "sql-editor" });
+        QUIET_SQL.forEach((line, i) => {
+            svg(root, "text", { x: 40, y: 90 + i * 19.5, "text-anchor": "end", class: "mono sql-line" }, String(i + 1));
+            this.code(root, 50, 90 + i * 19.5, line);
+        });
+        this.wrap(lanes.length > 1 ? "Для кожного окремо — той самий запит із WHERE author = …" : "Мова запитів: SQL Server", Math.floor((code - 24) / 7.6))
+            .forEach((line, i) => svg(root, "text", { x: 26, y: 440 + i * 19, class: "note small" }, line));
+        if (lanes.length > 1) svg(root, "text", { x: 26, y: 478, class: "note small" }, "Мова запитів: SQL Server");
+
+        // угорі смужки: кожна риска — день із голосовим, золота рамка — найдовші періоди без них
+        const all = lanes[0].marks, d0 = all[0].day, d1 = all[all.length - 1].day, lx0 = left + 84, lx1 = right - 14, per = (lx1 - lx0) / (d1 - d0 + 1), X = (day: number) => lx0 + (day - d0) * per;
+        svg(root, "rect", { x: left, y: 64, width: right - left, height: 160, rx: 10, class: "sql-panel" });
+        svg(root, "text", { x: left + 14, y: 87, class: "note small" }, right - left >= 680 ? "Риска — день із голосовим, темно-синє — листування без них" : "Риска — день із голосовим");
+        svg(root, "rect", { x: right - 168, y: 76, width: 16, height: 13, rx: 3, class: "quiet-mark" });
+        svg(root, "text", { x: right - 14, y: 87, "text-anchor": "end", class: "note small" }, "найдовші без них");
+        const years = yearOf(d1) - yearOf(d0) + 1, ticks: [number, string][] = [];
+        if (years > 1) for (let y = yearOf(d0) + 1; y <= yearOf(d1); y++) ticks.push([Date.UTC(y, 0, 1) / 864e5, String(y)]);
+        else for (let m = 0; m < 12; m++) { const day = Date.UTC(yearOf(d0), m, 1) / 864e5; if (day > d0 && day <= d1) ticks.push([day, MONTHS[m]]); }
+        if (years > 1) svg(root, "text", { x: lx0, y: 216, class: "note small" }, String(yearOf(d0)));
+        ticks.forEach(([day, name], k) => {
+            svg(root, "line", { x1: X(day).toFixed(1), x2: X(day).toFixed(1), y1: 100, y2: 204, class: "gridline faint" });
+            if (years > 1 || k % (per * 30 < 34 ? 2 : 1) === 0) svg(root, "text", { x: (X(day) + 4).toFixed(1), y: 216, class: "note small" }, name);
+        });
+        lanes.forEach((lane, i) => {
+            const y = 106 + i * 38, h = 20;
+            svg(root, "text", { x: left + 14, y: y + 15, class: "mono sql-cap", style: `fill:${inks[i]}` }, names[i]);
+            svg(root, "rect", { x: lx0, y, width: lx1 - lx0, height: h, rx: 3, class: "quiet-lane" });
+            // сусідні дні одного виду — одним прямокутником
+            let start = -1;
+            lane.marks.forEach((mark, k) => {
+                const next = lane.marks[k + 1];
+                if (start < 0) start = mark.day;
+                if (next && next.day === mark.day + 1 && next.voice === mark.voice) return;
+                svg(root, "rect", { x: X(start).toFixed(2), y: mark.voice ? y : y + 4, width: Math.max(0.6, (mark.day - start + 1) * per).toFixed(2), height: mark.voice ? h : h - 8, fill: mark.voice ? inks[i] : "#2c4766" });
+                start = -1;
+            });
+            const placed: number[] = [];
+            lane.runs.slice(0, HUSH_TOP).forEach((r, k) => {
+                const x = X(r.from), w = Math.max(3, (r.to - r.from + 1) * per), mark = svg(root, "rect", { x: (x - 1).toFixed(1), y: y - 3, width: (w + 2).toFixed(1), height: h + 6, rx: 3, class: "quiet-mark" });
+                this.hover(mark, tip(lane, r, i));
+                const at = x + w / 2;
+                if (placed.every(p => Math.abs(p - at) > 13)) { svg(root, "text", { x: at.toFixed(1), y: y - 5, "text-anchor": "middle", class: "quiet-rank" }, String(k + 1)); placed.push(at); }
+            });
+        });
+
+        // знизу результат запиту: найдовші періоди для кожного
+        const top0 = 232, cw = (right - left) / lanes.length;
+        svg(root, "rect", { x: left, y: top0, width: right - left, height: 488 - top0, rx: 8, class: "sql-panel" });
+        svg(root, "rect", { x: left, y: top0, width: right - left, height: 28, rx: 8, class: "sql-head" });
+        lanes.forEach((lane, i) => {
+            const cx = left + i * cw, share = lane.active ? Math.round(100 * lane.voiced / lane.active) : 0;
+            if (i) svg(root, "line", { x1: cx.toFixed(1), x2: cx.toFixed(1), y1: top0 + 34, y2: 482, class: "gridline faint" });
+            svg(root, "text", { x: (cx + 14).toFixed(1), y: top0 + 19, class: "mono sql-cap", style: `fill:${inks[i]}` }, names[i]);
+            svg(root, "text", { x: (cx + cw - 12).toFixed(1), y: top0 + 19, "text-anchor": "end", class: "note small" }, cw >= 190 ? `голос у ${share}% днів` : `${share}%`);
+            if (!lane.voiced || !lane.runs.length) {
+                svg(root, "text", { x: (cx + cw / 2).toFixed(1), y: 350, "text-anchor": "middle", class: "mono sql-cell null" }, record(lane));
+                return;
+            }
+            lane.runs.slice(0, HUSH_TOP).forEach((r, k) => {
+                const y = top0 + 52 + k * 50, line = svg(root, "g", { class: "sql-row", style: `animation-delay:${(i * HUSH_TOP + k) * 60}ms` });
+                svg(line, "text", { x: (cx + 30).toFixed(1), y, "text-anchor": "end", class: "mono sql-line" }, String(k + 1));
+                svg(line, "text", { x: (cx + 38).toFixed(1), y, class: "quiet-days" }, days(r.days));
+                svg(line, "text", { x: (cx + cw - 12).toFixed(1), y, "text-anchor": "end", class: "note small" }, cw >= 190 ? `${show(r.messages)} повід.` : show(r.messages));
+                const room = Math.floor((cw - 46) / 7.4), full = when(r);
+                // вузька колонка: дата цифрами й від краю колонки
+                svg(line, "text", { x: (cx + (full.length <= room ? 38 : 14)).toFixed(1), y: y + 20, class: "note small" }, full.length <= room ? full : brief(numeric(r), room + 3));
+                this.hover(svg(root, "rect", { x: cx.toFixed(1), y: y - 20, width: cw.toFixed(1), height: 48, fill: "transparent", class: "column" }), tip(lane, r, i));
+            });
+            const guess = Math.round(lane.chance);
+            if (lane.voiced < lane.active) this.hover(svg(root, "text", { x: (cx + 14).toFixed(1), y: 478, class: "note small quiet-chance" }, cw >= 190 ? `навмання було б близько ${days(guess)}` : `навмання ≈ ${guess}`),
+                [`${names[i]}: голосові в ${show(lane.voiced)} з ${show(lane.active)} днів листування`, `Якби ці дні випадали навмання, найдовша серія без голосових`, `була б близько ${days(guess)}, а не ${days(lane.runs[0].days)}`]);
+        });
     }
 
     // ---------- Табло років ----------
