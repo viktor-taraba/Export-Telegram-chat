@@ -2226,3 +2226,18 @@ export function meanings(messages: Message[], authors: string[], year?: number):
     });
 }
 
+// ---------- «Секундомір реакцій» ----------
+export const LATE_REACTION = 7 * 86400, FEW_FASTEST = 20;          // реакція з минулого — через тиждень і пізніше; емодзі з меншої кількості реакцій у перегоні не беруть
+export interface Speed { delays: number[][]; medians: number[]; minute: number[]; late: number[]; fastest: { emoji: string; median: number; count: number }[]; record: { given: Given; delay: number } | null; }
+
+/** Скільки секунд минає від повідомлення до реакції (щонайменше 1). Лише реакції з відомим часом. null — один автор. */
+export function reactionSpeed(messages: Message[], authors: string[], year?: number): Speed | null {
+    if (authors.length < 2) return null;
+    const timed = given(messages, authors, year).filter(g => !isNaN(g.at)).map(g => ({ g, delay: Math.max(1, g.at - absolute(g.message)) }));
+    const delays = [0, 1].map(who => timed.filter(t => t.g.who === who).map(t => t.delay));
+    const fastest = top(count(timed, t => t.g.emoji), 99).filter(([, n]) => n >= FEW_FASTEST)
+        .map(([emoji, n]) => ({ emoji, count: n, median: median(timed.filter(t => t.g.emoji === emoji).map(t => t.delay)) })).sort((a, b) => a.median - b.median);
+    const longest = timed.reduce<{ g: Given; delay: number } | null>((best, t) => !best || t.delay > best.delay ? t : best, null);
+    return { delays, medians: delays.map(median), minute: delays.map(v => v.length ? v.filter(d => d <= 60).length / v.length : 0), late: delays.map(v => v.filter(d => d >= LATE_REACTION).length),
+        fastest, record: longest && longest.delay >= LATE_REACTION ? { given: longest.g, delay: longest.delay } : null };
+}
