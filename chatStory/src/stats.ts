@@ -2129,13 +2129,12 @@ export function talkPace(messages: Message[], authors: string[], known: Bounds):
 // ---------- «Без голосових» ----------
 export const HUSH_TOP = 4;          // стільки найдовших періодів показано для кожного
 export interface Hush { from: number; to: number; days: number; span: number; messages: number; counts: number[]; first: boolean; open: boolean; ended: Message | null; }
-export interface HushLane { who: number; active: number; voiced: number; runs: Hush[]; marks: { day: number; voice: boolean }[]; chance: number; }
+export interface HushLane { who: number; active: number; voiced: number; runs: Hush[]; marks: { day: number; voice: boolean }[]; }
 
 /**
  * Найдовші періоди без голосових: серії днів листування поспіль, у які не було жодного голосового. who — номер автора, -1 — обоє разом.
  * День листування — день, коли ця людина (для «разом» — будь-хто з двох) щось написала; дні, коли мовчали, серію не переривають і не подовжують.
  * span — календарних днів від першого до останнього дня серії. first — серія почалася до першого голосового, open — триває досі, ended — голосове, що її перервало.
- * chance — найдовша серія, якої варто чекати, якби дні з голосовими випадали навмання з тією самою частотою (наближення Шиллінга).
  * Лише голосові повідомлення (voice_message), кружечки не рахуються. messages — весь чат, відсортований за часом.
  */
 export function silences(messages: Message[], authors: string[]): HushLane[] {

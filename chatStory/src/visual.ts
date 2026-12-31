@@ -37,7 +37,7 @@ const HUSH = "Без голосових";          // екран про весь
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів", "Мова реакцій", "Секундомір реакцій"];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.111", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.112", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -3720,8 +3720,9 @@ export class Visual implements IVisual {
         const short = (day: number) => { const d = new Date(day * 864e5); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
         const when = (r: Hush) => r.open ? `з ${short(r.from)} ${yearOf(r.from)}, досі` : r.from === r.to ? `${short(r.from)} ${yearOf(r.from)}`
             : yearOf(r.from) === yearOf(r.to) ? `${short(r.from)} – ${short(r.to)} ${yearOf(r.to)}` : `${short(r.from)} ${yearOf(r.from)} – ${short(r.to)} ${yearOf(r.to)}`;
-        const digits = (day: number, year: boolean) => { const d = new Date(day * 864e5); return `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}` + (year ? `.${String(d.getUTCFullYear()).slice(2)}` : ""); };
-        const numeric = (r: Hush) => r.open ? `з ${digits(r.from, true)}, досі` : r.from === r.to ? digits(r.from, true) : `${digits(r.from, yearOf(r.from) !== yearOf(r.to))}–${digits(r.to, true)}`;          // коли повна дата не влазить
+        // у списку всі дати однаково, ДД.ММ.РР: однакова ширина в кожному рядку й вміщається навіть у вузьку колонку
+        const digits = (day: number) => { const d = new Date(day * 864e5); return [d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear() % 100].map(n => String(n).padStart(2, "0")).join("."); };
+        const numeric = (r: Hush) => r.open ? `з ${digits(r.from)}, досі` : r.from === r.to ? digits(r.from) : `${digits(r.from)}–${digits(r.to)}`;
         const tip = (lane: HushLane, r: Hush, i: number) => [`${names[i]}: ${days(r.days)} листування без голосових`, `${when(r)}, календарних днів: ${show(r.span)}`,
             lane.who < 0 ? `Повідомлень: ${show(r.messages)} (${authors.map((a, j) => `${a} ${show(r.counts[j])}`).join(", ")})` : `Повідомлень: ${show(r.messages)}`,
             r.open ? "Триває досі" : r.ended ? `Перервало голосове: ${r.ended.author}, ${dayOf(r.ended.day)} ${yearOf(r.ended.day)} о ${clock(r.ended.seconds)}` : "",
@@ -3749,9 +3750,10 @@ export class Visual implements IVisual {
         svg(root, "rect", { x: right - 168, y: 76, width: 16, height: 13, rx: 3, class: "quiet-mark" });
         svg(root, "text", { x: right - 14, y: 87, "text-anchor": "end", class: "note small" }, "найдовші без них");
         const years = yearOf(d1) - yearOf(d0) + 1, ticks: [number, string][] = [];
-        if (years > 1) for (let y = yearOf(d0) + 1; y <= yearOf(d1); y++) ticks.push([Date.UTC(y, 0, 1) / 864e5, String(y)]);
+        if (years > 1) for (let y = yearOf(d0) + 1; y <= yearOf(d1); y++) ticks.push([Date.UTC(y, 0, 1) / 864e5, String(y).slice(2)]);          // рік двома цифрами: сусідні роки не налазять
         else for (let m = 0; m < 12; m++) { const day = Date.UTC(yearOf(d0), m, 1) / 864e5; if (day > d0 && day <= d1) ticks.push([day, MONTHS[m]]); }
-        if (years > 1) svg(root, "text", { x: lx0, y: 216, class: "note small" }, String(yearOf(d0)));
+        // перший рік — від початку смужки; якщо дані почалися незадовго до 1 січня, підпис стає лівіше від риски наступного року
+        if (years > 1) { const next = X(ticks[0][0]); svg(root, "text", next - lx0 >= 24 ? { x: lx0, y: 216, class: "note small" } : { x: (next - 3).toFixed(1), y: 216, "text-anchor": "end", class: "note small" }, String(yearOf(d0)).slice(2)); }
         ticks.forEach(([day, name], k) => {
             svg(root, "line", { x1: X(day).toFixed(1), x2: X(day).toFixed(1), y1: 100, y2: 204, class: "gridline faint" });
             if (years > 1 || k % (per * 30 < 34 ? 2 : 1) === 0) svg(root, "text", { x: (X(day) + 4).toFixed(1), y: 216, class: "note small" }, name);
@@ -3791,19 +3793,15 @@ export class Visual implements IVisual {
                 svg(root, "text", { x: (cx + cw / 2).toFixed(1), y: 350, "text-anchor": "middle", class: "mono sql-cell null" }, record(lane));
                 return;
             }
+            const room = Math.floor((cw - 46) / 7.4), dates = lane.runs.slice(0, HUSH_TOP).map(numeric), inset = Math.max(...dates.map(t => t.length)) <= room ? 38 : 14;          // вся колонка дат з одного краю
             lane.runs.slice(0, HUSH_TOP).forEach((r, k) => {
                 const y = top0 + 52 + k * 50, line = svg(root, "g", { class: "sql-row", style: `animation-delay:${(i * HUSH_TOP + k) * 60}ms` });
                 svg(line, "text", { x: (cx + 30).toFixed(1), y, "text-anchor": "end", class: "mono sql-line" }, String(k + 1));
                 svg(line, "text", { x: (cx + 38).toFixed(1), y, class: "quiet-days" }, days(r.days));
                 svg(line, "text", { x: (cx + cw - 12).toFixed(1), y, "text-anchor": "end", class: "note small" }, cw >= 190 ? `${show(r.messages)} повід.` : show(r.messages));
-                const room = Math.floor((cw - 46) / 7.4), full = when(r);
-                // вузька колонка: дата цифрами й від краю колонки
-                svg(line, "text", { x: (cx + (full.length <= room ? 38 : 14)).toFixed(1), y: y + 20, class: "note small" }, full.length <= room ? full : brief(numeric(r), room + 3));
+                svg(line, "text", { x: (cx + inset).toFixed(1), y: y + 20, class: "note small" }, brief(dates[k], inset === 38 ? room : room + 3));
                 this.hover(svg(root, "rect", { x: cx.toFixed(1), y: y - 20, width: cw.toFixed(1), height: 48, fill: "transparent", class: "column" }), tip(lane, r, i));
             });
-            const guess = Math.round(lane.chance);
-            if (lane.voiced < lane.active) this.hover(svg(root, "text", { x: (cx + 14).toFixed(1), y: 478, class: "note small quiet-chance" }, cw >= 190 ? `навмання було б близько ${days(guess)}` : `навмання ≈ ${guess}`),
-                [`${names[i]}: голосові в ${show(lane.voiced)} з ${show(lane.active)} днів листування`, `Якби ці дні випадали навмання, найдовша серія без голосових`, `була б близько ${days(guess)}, а не ${days(lane.runs[0].days)}`]);
         });
     }
 

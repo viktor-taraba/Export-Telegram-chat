@@ -36,11 +36,11 @@ test("без голосових: щодня з голосовими — сері
     assert.equal(S.silences(daily, ["Оля"]).length, 1, "з одним автором — лише його смужка");
 });
 
-test("без голосових: «навмання» — очікувана найдовша серія, якби голосові дні випадали випадково", () => {
+test("без голосових: голосові через день — найдовша серія в один день", () => {
     const half = Array.from({ length: 100 }, (_, d) => message(d + 1, "Оля", d % 2 ? "voice_message" : "text"));
     const [, ola] = S.silences(half, AB);
-    assert.equal(Math.round(ola.chance), 6);          // log2(50) + 0,577 / ln 2 − 0,5
     assert.equal(ola.runs[0].days, 1);
+    assert.equal(ola.runs.length, 50);
 });
 
 test("без голосових: екран у групі SQL, без кнопок року, з рекордами в заголовку й підказках", () => {
@@ -56,7 +56,11 @@ test("без голосових: екран у групі SQL, без кнопо
     const texts = v.texts();
     // разом: 22–28 лютого й 1–9 січня поспіль, бо дні між ними без листування не рахуються
     assert.equal(texts[0], "Найдовше без голосових: разом 16 днів, Оля — жодного голосового, Тарас — 16 днів");
-    assert.ok(texts.includes("22 лют 2025 – 9 січ 2026") || texts.includes("22.02.25–9.01.26"), "дата повністю або цифрами, коли колонка вузька");
+    assert.ok(texts.includes("22.02.25–09.01.26"), "період через Новий рік — тим самим ДД.ММ.РР");
+    const dates = texts.filter(t => /^\d\d\.\d\d/.test(t) || /лют|січ/.test(t) && !/:/.test(t));
+    assert.ok(dates.length >= 3 && dates.every(t => /^\d\d\.\d\d\.\d\d(–\d\d\.\d\d\.\d\d)?$/.test(t)), `усі дати в одному форматі: ${dates}`);
+    assert.ok(!texts.some(t => /навмання/.test(t)), "без «навмання було б»");
+    assert.ok(texts.includes("25") && texts.includes("26") && !texts.includes("2026"), "роки на смужках двома цифрами");
     assert.ok(texts.some(t => t.startsWith("WITH d AS")));
     const tip = v.tip(v.all("rect.column")[0]);
     assert.equal(tip[0], "Разом: 16 днів листування без голосових");
