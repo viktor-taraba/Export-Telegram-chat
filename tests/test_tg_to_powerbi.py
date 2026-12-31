@@ -102,11 +102,19 @@ class Types(unittest.TestCase):
         self.assertEqual(one(text="а")["messages"][0]["is_forwarded"], 0)
 
     def test_reactions(self):
-        r = one(text="а", reactions=[
+        t = one(text="а", reactions=[
             {"type": "paid", "count": 2}, {"type": "custom_emoji", "document_id": "x", "count": 1},
-            {"type": "emoji", "emoji": "🔥", "count": 2, "recent": [{"from": "Боря", "date": DAY}]}])["reactions"]
-        self.assertEqual([(x["reaction"], x["author"]) for x in r],
+            {"type": "emoji", "emoji": "🔥", "count": 2, "recent": [{"from": "Боря", "date": DAY}]}])
+        self.assertEqual([(x["reaction"], x["author"]) for x in t["reactions"]],
                          [("paid", ""), ("paid", ""), ("custom", ""), ("🔥", "Боря"), ("🔥", "")])
+        cell = json.loads(t["messages"][0]["reactions"])         # ті самі реакції в колонці messages
+        self.assertEqual(cell, [[x["reaction"], x["author"], x["date"], x["time"]] for x in t["reactions"]])
+        self.assertEqual(cell[3], ["🔥", "Боря", "2026-01-05", "10:00:00"])
+
+    def test_reactions_cell_empty_and_same_heart(self):
+        self.assertEqual(one(text="а")["messages"][0]["reactions"], "")
+        t = one(text="а", reactions=[{"type": "emoji", "emoji": "❤", "count": 1, "recent": [{"from": "Боря", "date": DAY}]}])
+        self.assertEqual(json.loads(t["messages"][0]["reactions"])[0][0], "❤\ufe0f")
 
 
 class Run(unittest.TestCase):
@@ -126,8 +134,8 @@ class Run(unittest.TestCase):
         p, rows = self.run_script(json.dumps({"messages": [msg(text="рядок\nдва")]}).encode())
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(rows[0], ["message_id", "date", "time", "author", "type", "duration_seconds", "text",
-                                   "is_forwarded", "sticker_emoji"])
-        self.assertEqual(rows[1], ["1", "2026-01-05", "10:00:00", "Аня", "text", "", "рядок два", "0", ""])
+                                   "is_forwarded", "sticker_emoji", "reactions"])
+        self.assertEqual(rows[1], ["1", "2026-01-05", "10:00:00", "Аня", "text", "", "рядок два", "0", "", ""])
 
     def test_fragment(self):
         p, rows = self.run_script((json.dumps(msg(text="а")) + "]}").encode())
