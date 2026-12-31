@@ -1988,3 +1988,36 @@ export function differs(a: Pour, b: Pour): boolean {
     const p = (a.foam + b.foam) / (a.total + b.total), spread = Math.sqrt(p * (1 - p) * (1 / a.total + 1 / b.total));
     return spread > 0 && Math.abs(a.foam / a.total - b.foam / b.total) / spread >= 1.96;
 }
+
+// ---------- «Кельнський собор» ----------
+export const FEW_WORDS = 1000;         // менше слів у когось — словники на однаковому обсязі не порівнюються
+const LEXEME = /\p{L}+(?:['-]\p{L}+)*/gu;
+/** size — різних словоформ за рік; written — скільки слів написано; added — нових для людини слів у кожному місяці; curve — [написано, різних] через рівні кроки. */
+export interface Tower { size: number; written: number; added: number[]; curve: [number, number][]; atEqual: number; }
+
+/** Словоформи тексту малими літерами: «Каву» й «каву» — одне слово, «кава» й «каву» — різні. Посилання, емодзі й цифри не слова. */
+export const lexemes = (text: string): string[] => withoutLinks(text).toLowerCase().replace(/[\u2019\u02BC\u0060\u00B4\u2032]/g, "'").match(LEXEME) || [];
+
+/**
+ * Словник кожного з головних авторів за вибраний рік, українською й російською разом, без пересланого. equal — спільний обсяг (кратний тисячі),
+ * на якому порівнюють словники: хто більше пише, той і різних слів має більше, тож чесно рахувати на однаковій кількості написаного. 0 — замало слів.
+ */
+export function cathedral(messages: Message[], authors: string[]): { towers: Tower[]; equal: number } {
+    const runs = authors.map(() => ({ seen: new Set<string>(), added: Array(12).fill(0) as number[], written: 0, marks: [] as [number, number][] }));
+    for (const m of messages) {
+        const who = authors.indexOf(m.author);
+        if (who < 0 || m.forwarded || !m.text) continue;
+        const run = runs[who], month = new Date(m.day * 86400000).getUTCMonth();
+        for (const word of lexemes(m.text)) {
+            run.written++;
+            if (!run.seen.has(word)) { run.seen.add(word); run.added[month]++; }
+            run.marks.push([run.written, run.seen.size]);
+        }
+    }
+    const least = Math.min(...runs.map(r => r.written)), equal = runs.length > 1 && least >= FEW_WORDS ? Math.floor(least / 1000) * 1000 : 0;
+    const towers = runs.map(r => {
+        const step = Math.max(1, Math.ceil(r.marks.length / 150)), curve = r.marks.filter((_, k) => k % step === step - 1 || k === r.marks.length - 1);
+        return { size: r.seen.size, written: r.written, added: r.added, curve, atEqual: equal ? r.marks[equal - 1][1] : 0 };
+    });
+    return { towers, equal };
+}

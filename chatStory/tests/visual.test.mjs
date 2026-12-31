@@ -131,7 +131,7 @@ test("усі екрани відкриваються з одним, двома �
         const v = create();
         v.update(rows);
         const screens = v.screens();
-        assert.equal(screens.length, 62);
+        assert.equal(screens.length, 63);
         for (const screen of screens) {
             v.click(screen);
             assert.doesNotMatch(v.element.innerHTML, /NaN|undefined|Infinity/, `${name}: ${screen}`);
