@@ -37,7 +37,7 @@ const HUSH = "Без голосових";          // екран про весь
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів", "Мова реакцій", "Секундомір реакцій"];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.109", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.110", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -4755,7 +4755,7 @@ export class Visual implements IVisual {
         towers.forEach((t, i) => { if (t.curve.length) svg(root, "path", { d: "M" + [[0, 0], ...t.curve].map(([n, v]) => `${px(n).toFixed(1)} ${py(v).toFixed(1)}`).join("L"), stroke: COLORS[i], class: "dom-curve" }); });
         if (equal) {
             svg(root, "path", { d: `M${px(equal).toFixed(1)} ${low}V${ceiling}`, class: "dom-equal" });
-            svg(root, "text", { x: (px(equal) - 8).toFixed(1), y: low - 10, "text-anchor": "end", class: "golden" }, `на однакових ${words(equal)}`);
+            svg(root, "text", { x: (px(equal) - 8).toFixed(1), y: low - 10, "text-anchor": "end", class: "golden" }, `на перших ${words(equal)} кожного`);
             towers.forEach((t, i) => {
                 const up = t.atEqual >= towers[1 - i].atEqual;
                 svg(root, "circle", { cx: px(equal).toFixed(1), cy: py(t.atEqual).toFixed(1), r: 5.5, fill: SHORES[i][0] });
@@ -4770,7 +4770,7 @@ export class Visual implements IVisual {
             : !equal ? `Різних слів за рік: ${show(towers[0].size)} і ${show(towers[1].size)}`
             : gain < 0.02 ? `Словники майже однакові: ${show(towers[0].atEqual)} і ${show(towers[1].atEqual)} на ${words(equal)}`
             : `Багатший словник: ${brief(authors[rich])}, +${Math.round(100 * gain)}% на тому самому обсязі`);
-        this.notes(root, 50, [(towers.length > 1 ? `Різних слів за рік: ${authors.map((a, i) => `${brief(a)} ${show(towers[i].size)}`).join(", ")}` : `Написано ${words(towers[0].written)}`)
+        this.notes(root, 50, [(towers.length > 1 ? `Різних слів за рік: ${authors.map((a, i) => `${brief(a)} ${show(towers[i].size)} із ${show(towers[i].written)}`).join(", ")} написаних` : `Написано ${words(towers[0].written)}`)
             + (lastMonth >= 0 ? `. У ${LOCATIVE[lastMonth]} нових ще ${towers.map(t => show(t.added[lastMonth])).join(" і ")}` : "")
             + (towers.length > 1 && !equal ? `. Для чесного порівняння потрібно щонайменше ${words(FEW_WORDS)} у кожного` : "")]);
         this.notes(root, 466, ["Вежа росте поверхами: поверх — нові для людини слова цього місяця. Кран — у кого в останньому місяці нових слів більше.",

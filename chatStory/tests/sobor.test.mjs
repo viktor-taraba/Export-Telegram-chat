@@ -44,8 +44,8 @@ test("собор: порівняння на однаковому обсязі", 
 test("собор: заголовок, підписи, кран і підказки", () => {
     const v = open(year(rich())), t = v.texts();
     assert.ok(t.some(s => /^Багатший словник: Оля, \+\d+% на тому самому обсязі$/.test(s)), t.slice(0, 6).join("|"));
-    assert.ok(t.some(s => /^Різних слів за рік: Оля [\d\s ]+, Тарас [\d\s ]+\. У грудні нових ще [\d\s ]+ і [\d\s ]+$/.test(s)), t.find(s => s.startsWith("Різних")));
-    assert.ok(t.some(s => /^на однакових [\d\s ]+ слів$/.test(s)));
+    assert.ok(t.some(s => /^Різних слів за рік: Оля [\d\s ]+ із [\d\s ]+, Тарас [\d\s ]+ із [\d\s ]+ написаних\. У грудні нових ще [\d\s ]+ і [\d\s ]+$/.test(s)), t.find(s => s.startsWith("Різних")));
+    assert.ok(t.some(s => /^на перших [\d\s ]+ слів кожного$/.test(s)));
     assert.equal(v.all("path.dom-crane").length, 1);
     assert.equal(v.all("path.dom-curve").length, 2);
     const storeys = v.all("rect.column");
