@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP, readReactions, wordless, WORDLESS, FEW_REACTIONS, meanings, FEW_MEANING, FEW_ON_TYPE } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP, readReactions, wordless, WORDLESS, FEW_REACTIONS, meanings, FEW_MEANING, FEW_ON_TYPE, reactionSpeed, LATE_REACTION, FEW_FASTEST } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { FIGURES, Figure } from "./beasts";
@@ -35,9 +35,9 @@ const JSON_SCREEN = "Експорт JSON";          // технічний екр
 const GLOBE = "Куля";
 const HUSH = "Без голосових";          // екран про весь чат, хоч і в групі SQL: кнопок року немає          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів", "Мова реакцій"];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів", "Мова реакцій", "Секундомір реакцій"];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.106", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.107", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -193,7 +193,7 @@ const WHOLE = ["Табло років", "Геологія чату", "Хто н�
 const GROUPS: [string, string[]][] = [
     ["Новорічні", ["Сніжний календар", "Ялинка", "Салют року", "Тост року", "Гірлянда емодзі", "Зимові гори", GLOBE, "Чек року"]],
     ["Ритм і час", ["Годинник", "Кільце року", "Роза вітрів", "Ранок і ніч", "Ритм тижня", "Безсонні ночі", "Годинник із зозулею", "Мандрівка роком", "Рік до року"]],
-    ["Як ми говоримо", ["Пінг-понг", "Живий діалог", "Текст чи голос", "Голосові", "Платівка голосових", "Недослухані голосові", "Сяйво типів", "Чомучка", "Реакція замість слів", "Мова реакцій"]],
+    ["Як ми говоримо", ["Пінг-понг", "Живий діалог", "Текст чи голос", "Голосові", "Платівка голосових", "Недослухані голосові", "Сяйво типів", "Чомучка", "Реакція замість слів", "Мова реакцій", "Секундомір реакцій"]],
     ["Небо й природа", ["Зоряне небо", "Північне сяйво", "Метеорний дощ", "Дві галактики", "Гори в тумані", "Озеро", "Річка розмови"]],
     ["Книги й чари", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій"]],
     ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
@@ -256,6 +256,9 @@ const QUIET_SQL = ["WITH d AS (", " SELECT date, COUNT(*) AS n,", "  MAX(IIF(typ
 const REACTION_SHORT: Record<string, string> = { text: "текст", voice_message: "голос", photo: "фото", sticker: "стікер", animation: "GIF", video_message: "кружок", video_file: "відео" };
 const REACTION_ONE: Record<string, string> = { text: "текст", voice_message: "голосове", photo: "фото", sticker: "стікер", animation: "GIF", video_message: "кружечок", video_file: "відео" };
 const REACTION_ON: Record<string, string> = { text: "на текст", voice_message: "на голосові", photo: "на фото", sticker: "на стікери", animation: "на GIF", video_message: "на кружечки", video_file: "на відео" };
+/** Як показати реакцію: платна — ⭐, власний емодзі Telegram — ✨; назва для підказки. */
+const reactionFace = (emoji: string): string => emoji === "paid" ? "⭐" : emoji === "custom" ? "✨" : emoji;
+const reactionName = (emoji: string): string => emoji === "paid" ? "платна реакція" : emoji === "custom" ? "власний емодзі" : emoji;
 const GRIP = 14;                // пікселів від центра повзунка, у межах яких його беруть, а не зсувають
 const TIGHT = 46;               // вужче за стільки розмірів шрифту текст повідомлення стає під датою й автором
 const OUTSIDE = { fill: "transparent", stroke: "#53627a", "stroke-width": 0.8 };   // день поза даними
@@ -540,7 +543,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.quiet, this.flights, this.strata, this.nearer, this.coil, this.tempo, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson, this.wordless, this.dictionary][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.quiet, this.flights, this.strata, this.nearer, this.coil, this.tempo, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson, this.wordless, this.dictionary, this.stopwatch][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -5179,7 +5182,7 @@ export class Visual implements IVisual {
         const list = meanings(this.messages, authors, this.year), show = (v: number) => v.toLocaleString("uk-UA"), comma = (v: number) => v.toFixed(1).replace(".", ",");
         if (!list.length) { html(parent, "div", "empty", `За цей рік замало реакцій: емодзі тлумачимо, коли ним відреагували щонайменше ${FEW_MEANING} разів.`); return; }
         const [root, wide] = this.broad(parent, 520), colors = this.tints(), cols = wide >= 1000 ? 3 : 2, shown = list.slice(0, cols * 2), rows = Math.ceil(shown.length / cols);
-        const face = (e: string) => e === "paid" ? "⭐" : e === "custom" ? "✨" : e, called = (e: string) => e === "paid" ? "платна реакція" : e === "custom" ? "власний емодзі" : e;
+        const face = reactionFace, called = reactionName;
         const top0 = 70, gap = 14, cw = (wide - 32 - gap * (cols - 1)) / cols, ch = Math.min(200, (400 - gap * (rows - 1)) / rows);
         const lead = shown.find(m => m.best);
         this.head(root, 26, lead && lead.best ? `Мова реакцій: ${face(lead.emoji)} означає «${REACTION_ONE[lead.best.type] || lead.best.type}»` : "Мова реакцій: що означає кожне емодзі");
@@ -5209,6 +5212,95 @@ export class Visual implements IVisual {
         });
         this.notes(root, 492, [`Пунктир — 1×, як у середньої реакції; бліді стовпчики — менше ${FEW_ON_TYPE} реакцій. Смужка внизу картки — хто ставить це емодзі.`,
             "Рахуються реакції двох головних авторів одне одному. Слова не рахуються, тож мова повідомлень не важить."]);
+    }
+
+    // ---------- Секундомір реакцій ----------
+    private stopwatch(parent: Element, _messages: Message[], authors: string[]) {
+        if (this.noReactions(parent, authors)) return;
+        const found = reactionSpeed(this.messages, authors, this.year);
+        if (!found || !(found.delays[0].length + found.delays[1].length)) { html(parent, "div", "empty", "За цей рік немає реакцій одне одному з відомим часом."); return; }
+        const { delays, medians, minute, late, fastest, record } = found, colors = this.tints(), show = (v: number) => v.toLocaleString("uk-UA"), comma = (v: number) => v.toFixed(1).replace(".", ",");
+        const DAY = 86400, said = (s: number) => s < 120 ? `${Math.round(s)} с` : s < 3600 ? `${Math.round(s / 60)} хв` : s < DAY ? `${Math.round(s / 3600)} год` : `${Math.round(s / DAY)} дн.`;
+        const percent = (v: number) => v > 0 && v < 0.005 ? "<1%" : `${Math.round(100 * v)}%`, enough = delays.map(d => d.length >= FEW_REACTIONS);
+        const [root, wide] = this.broad(parent, 520), panel = Math.min(340, Math.max(250, wide * 0.25)), x0 = 70, x1 = wide - panel - 50;
+        let title = "Як швидко реагують";
+        if (enough[0] && enough[1]) {
+            const fast = medians[0] <= medians[1] ? 0 : 1, ratio = medians[1 - fast] / Math.max(1, medians[fast]);
+            title = ratio < 1.15 ? `Реагують однаково швидко: половину реакцій ставлять за ${said(medians[0])} і ${said(medians[1])}`
+                : `${brief(authors[fast], 14)} реагує ${ratio >= 1.95 ? `у ${comma(ratio)} раза` : `на ${Math.round(100 * (ratio - 1))}%`} швидше: за ${said(medians[fast])} проти ${said(medians[1 - fast])}`;
+        } else if (enough[0] || enough[1]) {
+            const who = enough[0] ? 0 : 1;
+            title = `${brief(authors[who], 14)}: половина реакцій за ${said(medians[who])}`;
+        }
+        this.head(root, 26, title);
+        svg(root, "text", { x: wide / 2, y: 51, "text-anchor": "middle" }, "Скільки минає від повідомлення до реакції. Кожна смуга — щільність реакцій однієї людини, шкала логарифмічна");
+
+        const longest = Math.max(1, ...delays.flat()), TICKS: [number, string][] = [[1, "1 с"], [10, "10 с"], [60, "1 хв"], [600, "10 хв"], [3600, "1 год"], [6 * 3600, "6 год"], [DAY, "доба"], [7 * DAY, "тиждень"], [30 * DAY, "місяць"], [91 * DAY, "3 міс."], [182 * DAY, "пів року"], [365 * DAY, "рік"]];
+        const end = (TICKS.find(([v]) => v >= Math.max(7 * DAY, longest)) || TICKS[TICKS.length - 1])[0], unit = (s: number) => Math.log(Math.max(1, Math.min(s, end))) / Math.log(end), X = (s: number) => x0 + (x1 - x0) * unit(s);
+        const top0 = 66, bottom = 400;
+        svg(root, "rect", { x: x0 - 24, y: top0, width: (x1 - x0 + 48).toFixed(1), height: bottom - top0 + 26, rx: 12, class: "bezel deep" });
+        const marks: [number, string][] = [];
+        TICKS.filter(([v]) => v <= end).forEach((tick, i, all) => {          // тісний підпис пропускаємо, а останній лишається завжди
+            const close = marks.length && X(tick[0]) - X(marks[marks.length - 1][0]) < 50;
+            if (close && i < all.length - 1) return;
+            if (close) marks.pop();
+            marks.push(tick);
+        });
+        marks.forEach(([v, name]) => {
+            svg(root, "line", { x1: X(v).toFixed(1), x2: X(v).toFixed(1), y1: top0 + 12, y2: bottom, class: "gridline faint" });
+            svg(root, "text", { x: X(v).toFixed(1), y: bottom + 18, "text-anchor": "middle", class: "note small" }, name);
+        });
+        if (end > LATE_REACTION) {
+            svg(root, "rect", { x: X(LATE_REACTION).toFixed(1), y: top0 + 12, width: (x1 - X(LATE_REACTION)).toFixed(1), height: bottom - top0 - 12, class: "rx-past" });
+            svg(root, "text", { x: ((X(LATE_REACTION) + x1) / 2).toFixed(1), y: top0 + 32, "text-anchor": "middle", class: "rx-gold" }, "реакції з минулого");
+        }
+        authors.forEach((name, who) => {
+            const base = top0 + 160 + who * 170, own = delays[who].map(unit), STEPS = 160, wide2 = 0.022;
+            if (!own.length) { svg(root, "text", { x: x0, y: base - 10, class: "rx-few" }, `${brief(name, 14)}: реакцій із відомим часом немає`); return; }
+            const density = Array.from({ length: STEPS + 1 }, (_, i) => own.reduce((sum, u) => sum + Math.exp(-((i / STEPS - u) ** 2) / (2 * wide2 * wide2)), 0)), most = Math.max(...density);
+            const points = density.map((d, i) => `${(x0 + (x1 - x0) * i / STEPS).toFixed(1)} ${(base - 140 * d / most).toFixed(1)}`);
+            const fill = this.fade(root, `rx-ridge-${who}`, base - 140, base, [[0, colors[who], 0.85], [0.6, colors[who], 0.35], [1, "#0f1c2e", 0.05]]);
+            const ridge = svg(root, "path", { d: `M${x0} ${base}L${points.join("L")}L${x1.toFixed(1)} ${base}Z`, fill, class: "rx-ridge" });
+            svg(root, "path", { d: `M${points.join("L")}`, stroke: colors[who], class: "rx-edge" });
+            this.hover(ridge, [name, `Реакцій із відомим часом: ${show(delays[who].length)}`, `Половина — за ${said(medians[who])}`, `За першу хвилину: ${percent(minute[who])}`, `Через тиждень і пізніше: ${show(late[who])}`]);
+            const mx = X(medians[who]);
+            svg(root, "line", { x1: mx.toFixed(1), x2: mx.toFixed(1), y1: base - 150, y2: base, class: "rx-median" });
+            svg(root, "text", { x: (mx + 8).toFixed(1), y: base - 136, class: "rx-value" }, `${brief(name, 14)}: половина за ${said(medians[who])}`);
+            delays[who].filter(d => d >= LATE_REACTION).forEach((d, k) => svg(root, "circle", { cx: X(d).toFixed(1), cy: (base - 6 - (k % 3) * 6).toFixed(1), r: 2.6, fill: colors[who], class: "rx-dot" }));
+        });
+
+        const px = wide - panel - 16;
+        const card = svg(root, "g");
+        svg(card, "rect", { x: px, y: top0, width: panel, height: 156, rx: 12, class: "readout" });
+        svg(card, "text", { x: px + 18, y: top0 + 30, class: "rx-name" }, "За першу хвилину");
+        authors.forEach((name, who) => {
+            svg(card, "circle", { cx: px + 24, cy: top0 + 64 + who * 50, r: 7, fill: colors[who] });
+            svg(card, "text", { x: px + 40, y: top0 + 70 + who * 50 }, brief(name, 12));
+            svg(card, "text", { x: px + panel - 18, y: top0 + 76 + who * 50, "text-anchor": "end", style: `fill:${colors[who]}`, class: "rx-mid" }, enough[who] ? percent(minute[who]) : "?");
+        });
+        this.hover(card, ["Скільки реакцій ставлять протягом хвилини після повідомлення", ...authors.map((name, who) => `${name}: ${percent(minute[who])} із ${show(delays[who].length)}`)]);
+        const race = svg(root, "g");
+        svg(race, "rect", { x: px, y: top0 + 168, width: panel, height: bottom - top0 - 142, rx: 12, class: "readout" });
+        svg(race, "text", { x: px + 18, y: top0 + 198, class: "rx-name" }, "Найшвидші емодзі");
+        if (!fastest.length) svg(race, "text", { x: px + 18, y: top0 + 226, class: "rx-few" }, `Емодзі беремо з ${FEW_FASTEST} реакцій`);
+        fastest.slice(0, 5).forEach((f, k) => {
+            const y = top0 + 228 + k * 30;
+            svg(race, "text", { x: px + 30, y: y + 2, "text-anchor": "middle", class: "rx-small-emoji emoji" }, reactionFace(f.emoji));
+            svg(race, "text", { x: px + 52, y }, `за ${said(f.median)}`);
+            svg(race, "text", { x: px + panel - 18, y, "text-anchor": "end", class: "note small" }, show(f.count));
+        });
+        this.hover(race, ["Медіана часу до реакції цим емодзі", ...fastest.slice(0, 5).map(f => `${reactionName(f.emoji)}: за ${said(f.median)}, реакцій ${show(f.count)}`)]);
+
+        const strip = svg(root, "g");
+        svg(strip, "rect", { x: 16, y: 436, width: wide - 32, height: 52, rx: 12, class: "readout" });
+        if (record) {
+            const g = record.given, kind = REACTION_ONE[g.message.type];
+            svg(strip, "text", { x: 38, y: 469, "text-anchor": "middle", class: "rx-small-emoji emoji" }, reactionFace(g.emoji));
+            svg(strip, "text", { x: 62, y: 458, class: "rx-end" }, `Найдовша дорога: ${brief(authors[g.who], 14)} — реакція на ${kind || "повідомлення"} від ${date(g.message.day)} через ${show(Math.round(record.delay / DAY))} ${plural(Math.round(record.delay / DAY), "день", "дні", "днів")}`);
+            svg(strip, "text", { x: 62, y: 479, class: "note small" }, `Реакцій через тиждень і пізніше: ${authors.map((name, who) => `${brief(name, 12)} ${show(late[who])}`).join(", ")}. Так буває, коли гортають чат назад`);
+            this.hover(strip, [`${authors[g.who]}: ${reactionName(g.emoji)}`, `Повідомлення: ${date(g.message.day)}, ${clock(g.message.seconds)}`, `Реакція через ${length(record.delay)}`]);
+        } else svg(strip, "text", { x: 32, y: 468, class: "rx-end" }, "Реакцій через тиждень і пізніше цього року не було");
+        this.notes(root, 508, ["Рахуються реакції двох головних авторів одне одному з відомим часом. Цятки — окремі реакції через тиждень і пізніше."]);
     }
 
     // ---------- Чек року ----------
