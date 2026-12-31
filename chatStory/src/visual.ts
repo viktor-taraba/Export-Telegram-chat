@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, packets, Packet, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { FIGURES, Figure } from "./beasts";
@@ -34,9 +34,9 @@ const MAKING = "Як розроблявся візуал";
 const JSON_SCREEN = "Експорт JSON";          // технічний екран про result.json і скрипт експорту
 const GLOBE = "Куля";          // на кнопці ще й рік прогнозу: «Куля на 2027 рік»
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
-    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
+    "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.100", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.101", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -127,6 +127,26 @@ const TYPES: Record<string, [string, string, string]> = {   // емодзі, н�
     invoice: ["🧾", "Рахунок", "#8c9bb0"], giveaway: ["🎁", "Розіграш", "#8c9bb0"],
     unknown: ["❔", "Невідоме", "#8c9bb0"]
 };
+/** «Сердечко»: назва, клас шару, що робить режим. Порядок той самий, що в CSS (heart-slot). */
+const HEART_MODES: [string, string, string][] = [
+    ["Веселка", "rainbow", "Кольори веселки біжать по колу."], ["Серцебиття", "beat", "Подвійний удар, хвиля йде від середини назовні."],
+    ["Іскри", "spark", "Світлодіоди спалахують навмання різними кольорами."], ["Назустріч", "meet", "Два вогники кольорів авторів біжать від ямки до кінчика."],
+    ["Рік", "year", "Пара світлодіодів — місяць, що більше писали, то яскравіше."]
+];
+const HEART_CAPTION = "Хоч таке спаяне сердечко можу подарувати", HEART_LEDS = 24, HEART_TURN = 8, HEART_RED = "#ff4f7a", HEART_GOLD = "#ffc94d";
+/** Точка контуру сердечка: turn 0 — ямка вгорі, далі за годинниковою стрілкою; s — масштаб (ширина 32·s). */
+const heartPoint = (turn: number, cx: number, cy: number, s: number): [number, number] => {
+    const t = turn * 2 * Math.PI;
+    return [cx + s * 16 * Math.sin(t) ** 3, cy - s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))];
+};
+/** n точок, рівномірно розставлених по довжині контуру, перша в ямці вгорі. */
+const heartRing = (n: number, cx: number, cy: number, s: number): [number, number][] => {
+    const fine = Array.from({ length: 1201 }, (_, k) => heartPoint(k / 1200, cx, cy, s)), length = [0];
+    for (let k = 1; k < fine.length; k++) length.push(length[k - 1] + Math.hypot(fine[k][0] - fine[k - 1][0], fine[k][1] - fine[k - 1][1]));
+    const total = length[length.length - 1];
+    let j = 0;
+    return Array.from({ length: n }, (_, i) => { while (length[j + 1] < total * i / n) j++; return fine[j]; });
+};
 const FORWARDED = "↪ переслане";
 const PAGE_SIZE = 100;
 type DateMode = "between" | "day" | "from" | "to";
@@ -176,7 +196,7 @@ const GROUPS: [string, string[]][] = [
     ["Небо й природа", ["Зоряне небо", "Північне сяйво", "Метеорний дощ", "Дві галактики", "Гори в тумані", "Озеро", "Річка розмови"]],
     ["Книги й чари", ["Книга", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій"]],
     ["Рожеві", ["Чатик", "Телефон", "Диско-куля", "BTS"]],
-    ["Електрика", ["Осцилограф", "Пакети", "LED-матриця", "Паяння"]],
+    ["Електрика", ["Осцилограф", "Сердечко", "LED-матриця", "Паяння"]],
     ["Німеччина", ["Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор"]],
     ["SQL", ["Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери"]],
     ["Усі роки", WHOLE],
@@ -315,6 +335,7 @@ export class Visual implements IVisual {
     private pour = 0;                              // «Тост року»: чим наливати, номер у POURS
     private query = 0;                             // «Консоль запитів»: номер у FILES
     private join = 0;                              // «JOIN емодзі»: номер у JOINS
+    private heartMode = 0;                         // «Сердечко»: 0 — режими по черзі, інакше номер у HEART_MODES плюс 1
     private picked: Message | null = null;
     private pastDay = "";
     private settings: Record<SettingName, number> = { liveGap: 5, pauseHours: 6, pageChars: 1800 };
@@ -507,7 +528,7 @@ export class Visual implements IVisual {
         this.root.appendChild(this.tooltip);
         this.tooltip.style.display = "none";
         [this.snowCalendar, this.tree, this.dial, this.ring, this.wind, this.voices, this.rally,
-            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.bursts, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson][this.screen].call(this, body, messages, authors);
+            this.book, this.mix, this.dayNight, this.rhythm, this.live, this.sleepless, this.sky, this.river, this.yearly, this.salute, this.toast, this.garland, this.travel, this.peaks, this.vinyl, this.globe, this.aurora, this.receipt, this.mist, this.lake, this.meteors, this.galaxies, this.cuckoo, this.scope, this.heart, this.matrix, this.solder, this.lands, this.road, this.miracle, this.stein, this.dom, this.pet, this.phone, this.disco, this.unheard, this.glowing, this.console, this.venn, this.race, this.triggers, this.flights, this.strata, this.nearer, this.stage, this.parlour, this.mailcoach, this.ballroom, this.fullMoon, this.brewing, this.bestiary, this.curious, this.memory, this.past, this.table, this.making, this.exportJson][this.screen].call(this, body, messages, authors);
     }
 
     /** Кольори двох авторів на цьому екрані. */
@@ -2680,70 +2701,103 @@ export class Visual implements IVisual {
         [[r, "metal"], [r * 0.7, "shell"], [r * 0.52, "insulator"], [r * 0.2, "pin"]].forEach(([radius, kind]) => svg(root, "circle", { cx: x, cy: y, r: radius, class: String(kind) }));
     }
 
-    // ---------- Пакети ----------
-    private bursts(parent: Element, _messages: Message[], authors: string[]) {
-        const list = packets(this.messages, authors, this.year), show = (n: number) => n.toLocaleString("uk-UA");
-        if (!list.length) { html(parent, "div", "empty", "За цей рік повідомлень немає."); return; }
-        const [root, wide] = this.broad(parent, 500), left = 118, right = wide - 28;
-        const at = (m: Message) => m.day * 86400 + m.seconds, tail = (p: Packet) => p.list[p.list.length - 1];
-        const record = list.reduce((a, b) => b.list.length > a.list.length ? b : a);
-        const own = authors.map((_, i) => list.filter(p => p.who === i)), mean = own.map(l => l.reduce((sum, p) => sum + p.list.length, 0) / Math.max(1, l.length));
-
-        // часова діаграма навколо рекорду: рівень піднімається на кожне повідомлення, як на лінії передавання даних
-        const long = at(tail(record)) - at(record.list[0]), span = Math.max(480, 3 * long), start = at(record.list[0]) - (span - long) * 0.36;
-        const xOf = (t: number) => left + (right - left) * (t - start) / span, near = list.filter(p => at(tail(p)) > start && at(p.list[0]) < start + span * 0.985);
-        svg(root, "rect", { x: 12, y: 62, width: wide - 24, height: 222, rx: 12, class: "analyzer" });
-        const tick = 60 * ([1, 2, 5, 10, 15, 30, 60, 120, 240].find(m => span / 60 / m <= wide / 110) || 480);
-        for (let t = Math.ceil(start / tick) * tick; xOf(t) < right - 12; t += tick) {
-            svg(root, "line", { x1: xOf(t).toFixed(1), x2: xOf(t).toFixed(1), y1: 90, y2: 274, class: "graticule-line" });
-            svg(root, "text", { x: xOf(t).toFixed(1), y: 82, "text-anchor": "middle", class: "note" }, clock((t % 86400 + 86400) % 86400));
-        }
-        authors.forEach((name, who) => {
-            const low = 146 + who * 94, high = low - 38, [, color] = SHORES[who];
-            svg(root, "text", { x: left - 12, y: low - 14, "text-anchor": "end", style: `fill:${color}`, class: "part" }, brief(name, 9));
-            let line = `M${left} ${low}`, boxed = -Infinity;
-            near.filter(p => p.who === who).forEach(p => {
-                const xs = p.list.map(m => xOf(at(m))).filter(x => x >= left && x < right - 3);
-                if (!xs.length) return;
-                xs.forEach((x, i) => { line += `H${x.toFixed(1)}V${high}H${Math.max(x + 1, Math.min(x + 8, (xs[i + 1] ?? Infinity) - 3)).toFixed(1)}V${low}`; });
-                // шестикутник під імпульсами, як у програмах, що розшифровують сигнал: у ньому довжина пакета
-                const best = p === record, text = best ? `${p.list.length} поспіль` : String(p.list.length), x1 = xs[0] - 6, x2 = Math.max(xs[xs.length - 1] + 14, x1 + (best ? 104 : 14 + 9 * text.length));
-                if (x1 < boxed + 3 && !best) return;
-                boxed = x2;
-                const y = low + 10, box = svg(root, "path", { d: `M${x1.toFixed(1)} ${y + 13}l6 -13H${(x2 - 6).toFixed(1)}l6 13l-6 13H${(x1 + 6).toFixed(1)}Z`, stroke: color, class: best ? "frame-box best" : "frame-box" });
-                svg(root, "text", { x: ((x1 + x2) / 2).toFixed(1), y: y + 18.5, "text-anchor": "middle", class: best ? "frame-count best" : "frame-count" }, text);
-                this.hover(box, [`${authors[who]}, ${p.list.length} поспіль`, `${dayOf(p.list[0].day)}, ${clock(p.list[0].seconds)}` + (clock(tail(p).seconds) !== clock(p.list[0].seconds) ? `–${clock(tail(p).seconds)}` : "")]);
-            });
-            this.crest(root, line + `H${right}`, color);
+    // ---------- Сердечко ----------
+    /** Плата-сердечко: 24 RGB-світлодіоди по контуру блимають одним із HEART_MODES. Режими йдуть по черзі (heartMode 0) або вибраний один. */
+    private heart(parent: Element, messages: Message[], authors: string[]) {
+        if (!messages.length) { html(parent, "div", "empty", "За цей рік повідомлень немає."); return; }
+        const facts = heartYear(messages, this.year, this.bounds), show = (n: number) => n.toLocaleString("uk-UA");
+        const [root, wide] = this.broad(parent, 500), cx = Math.max(250, wide * 0.32), cy = 256, n = HEART_LEDS;
+        root.setAttribute("class", "heart" + (this.heartMode ? "" : " heart-auto"));
+        root.setAttribute("style", `--turn:${HEART_TURN}s`);
+        const blur = svg(svg(root, "defs"), "filter", { id: "heart-blur", x: "-1", y: "-1", width: "3", height: "3" });
+        svg(blur, "feGaussianBlur", { stdDeviation: 5 });
+        const fixed = (...v: number[]) => v.map(x => x.toFixed(1)).join(",");
+        const outline = (s: number, y = cy) => "M" + Array.from({ length: 161 }, (_, k) => fixed(...heartPoint(k / 160, cx, y, s))).join("L") + "Z";
+        const ring = heartRing(n, cx, cy + 3, 11.4), most = Math.max(1, ...facts.months);
+        const mid = Math.max(...ring.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+        // що кожен світлодіод робить у кожному режимі; режим вибирає клас шару, тож змінні лежать на всіх
+        const vars = ring.map(([x, y], i) => {
+            const k = Math.min(i, n - i), side = i === 0 || i === n / 2 ? "#ffffff" : i > n / 2 ? SHORES[0][1] : SHORES[1][1];
+            return { i, k, side, spark: `hsl(${Math.round(noise(i, 31) * 360)}, 92%, 66%)`, rainbow: `hsl(${Math.round(i / n * 360)}, 95%, 60%)`,
+                style: `--u:${(i / n).toFixed(3)};--r:${(Math.hypot(x - cx, y - cy) / mid).toFixed(2)};--k:${k};--dur:${(1.6 + 2 * noise(i, 7)).toFixed(2)}s;--wait:${(-4 * noise(i, 13)).toFixed(2)}s;` +
+                    `--level:${(0.12 + 0.88 * facts.months[Math.floor(i / 2)] / most).toFixed(2)}` };
         });
+        const paint = (mode: number, v: typeof vars[number]) => [v.rainbow, HEART_RED, v.spark, v.side, HEART_GOLD][mode];
+        /** Шар світла одного режиму: розмите сяйво під ним і самі вогники. */
+        const layer = (into: Element, mode: number, points: [number, number][], r: number, glow: boolean, slot?: number) => {
+            const g = svg(into, "g", { class: `heart-layer m-${HEART_MODES[mode][1]}`, ...(slot === undefined ? {} : { style: `--slot:${slot}`, class: `heart-layer m-${HEART_MODES[mode][1]} slotted` }) });
+            if (glow) { const halo = svg(g, "g", { filter: "url(#heart-blur)" }); points.forEach(([x, y], i) => svg(halo, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: r * 1.9, fill: paint(mode, vars[i]), "fill-opacity": 0.6, style: vars[i].style, class: "heart-led halo" })); }
+            points.forEach(([x, y], i) => svg(g, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r, fill: paint(mode, vars[i]), style: vars[i].style, class: "heart-led" }));
+            return g;
+        };
+        const shown = this.heartMode ? [this.heartMode - 1] : HEART_MODES.map((_, k) => k);
 
-        // розподіл довжин: одна планка — 5% пакетів людини
-        const base = 456, high = 110, slot = (wide - 60) / 8, shares = own.map(l => Array.from({ length: 8 }, (_, k) => l.filter(p => Math.min(8, p.list.length) === k + 1).length));
-        const top1 = Math.max(0.2, ...shares.flatMap((l, i) => l.map(n => n / Math.max(1, own[i].length)))), step = high * 0.05 / top1, bar = Math.min(58, slot * 0.36);
-        svg(root, "text", { x: 30, y: 308, class: "label" }, "Скільки повідомлень поспіль, доки не відповість співрозмовник");
-        svg(root, "line", { x1: 30, x2: wide - 30, y1: base + 1, y2: base + 1, class: "gridline" });
-        for (let k = 0; k < 8; k++) {
-            const cx = 30 + slot * (k + 0.5);
-            authors.forEach((_, who) => {
-                const share = shares[who][k] / Math.max(1, own[who].length), x = cx + (authors.length < 2 ? -bar / 2 : who ? 3 : -bar - 3);
-                let bars = "";
-                for (let n = 0; n < share * 20; n++) {
-                    const part = Math.max(0.15, Math.min(1, share * 20 - n)) * step * 0.78;
-                    bars += `M${x.toFixed(1)} ${(base - 3 - n * step - part).toFixed(1)}h${bar.toFixed(1)}v${part.toFixed(1)}h${(-bar).toFixed(1)}Z`;
-                }
-                if (bars) svg(root, "path", { d: bars, fill: SHORES[who][1] });
-                svg(root, "text", { x: (x + bar / 2).toFixed(1), y: (base - 10 - share * 20 * step).toFixed(1), "text-anchor": "middle", style: `fill:${SHORES[who][1]}`, class: "note" },
-                    share && share < 0.01 ? "<1%" : `${Math.round(100 * share)}%`);
-            });
-            svg(root, "text", { x: cx.toFixed(1), y: base + 23, "text-anchor": "middle" }, k === 7 ? "8+" : String(k + 1));
-            this.hover(svg(root, "rect", { x: (cx - slot / 2).toFixed(1), y: base - high - 24, width: slot.toFixed(1), height: high + 50, fill: "transparent", class: "column" }),
-                [k === 7 ? "8 і більше поспіль" : k ? `${k + 1} поспіль` : "Одне повідомлення", ...authors.map((name, who) =>
-                    `${name}: ${show(shares[who][k])} ${plural(shares[who][k], "раз", "рази", "разів")} з ${show(own[who].length)}`)]);
-        }
+        this.head(root, 26, HEART_CAPTION);
+        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, `Писали ${show(facts.written)} з ${show(facts.days)} ${plural(facts.days, "дня", "днів", "днів")} · найдовше без перерви ${show(facts.streak)} ${plural(facts.streak, "день", "дні", "днів")}` +
+            (facts.busiest < 0 ? "" : ` · найбалакучіший місяць ${MONTHS_LONG[facts.busiest].toLowerCase()}`));
 
-        const number = (n: number) => n.toLocaleString("uk-UA", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), said = authors.map((name, i) => ({ name, i })).filter(({ i }) => own[i].length);
-        this.head(root, 26, said.map(({ name, i }, k) => `${brief(name)}${k ? "" : " пише"} по ${number(mean[i])}${k ? "" : " повідомлення поспіль"}`).join(", "));
-        svg(root, "text", { x: wide / 2, y: 50, "text-anchor": "middle" }, `Рекорд року: ${record.list.length} поспіль, ${brief(authors[record.who])}, ${dayOf(record.list[0].day)} о ${clock(record.list[0].seconds)}`);
+        // плата: тінь, маска, доріжки. Живлення йде внутрішнім колом, дані від світлодіода до світлодіода
+        svg(root, "path", { d: outline(13.6, cy + 8), class: "heart-shadow" });
+        svg(root, "path", { d: outline(13.6), class: "heart-board" });
+        svg(root, "path", { d: outline(9.2, cy + 4), class: "heart-trace" });
+        svg(root, "path", { d: ring.slice(0, -1).map(([x, y], i) => `M${fixed(x, y)}L${fixed(...ring[i + 1])}`).join("") + ring.map(([x, y]) => `M${fixed(x, y)}L${fixed(cx + (x - cx) * 0.8, cy + 4 + (y - cy - 3) * 0.8)}`).join(""), class: "heart-trace" });
+        [[cx - 152, cy - 88], [cx + 152, cy - 88]].forEach(([x, y]) => this.eyelet(root, x, y, 7));
+        // мікросхема, батарейка й кнопка режиму
+        svg(root, "path", { d: `M${cx} ${cy - 54}V${cy - 34}M${cx + 42} ${cy + 26}V${cy + 6}`, class: "heart-trace" });
+        for (let k = 0; k < 4; k++) [cy - 37, cy + 7].forEach(y => svg(root, "rect", { x: cx - 39 + k * 24, y, width: 6, height: 8, rx: 1, class: "heart-pin" }));
+        svg(root, "rect", { x: cx - 48, y: cy - 31, width: 96, height: 39, rx: 3, class: "heart-chip" });
+        svg(root, "circle", { cx: cx - 39, cy: cy - 11.5, r: 3.5, class: "heart-chip dot" });
+        svg(root, "text", { x: cx, y: cy - 7, "text-anchor": "middle", class: "heart-chip-name" }, "ATtiny85");
+        svg(root, "circle", { cx: cx - 40, cy: cy + 47, r: 32, class: "heart-holder" });
+        svg(root, "circle", { cx: cx - 40, cy: cy + 47, r: 27, class: "heart-cell" });
+        svg(root, "text", { x: cx - 40, y: cy + 52, "text-anchor": "middle", class: "heart-cell-name" }, "CR2032");
+        svg(root, "text", { x: cx - 40, y: cy + 37, "text-anchor": "middle", class: "heart-cell-name" }, "+");
+        const press = svg(root, "g", { class: "heart-button" });
+        svg(press, "rect", { x: cx + 28, y: cy + 30, width: 28, height: 28, rx: 3, class: "heart-switch" });
+        svg(press, "circle", { cx: cx + 42, cy: cy + 44, r: 8, class: "heart-cap" });
+        [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([x, y]) => svg(press, "circle", { cx: cx + 42 + x, cy: cy + 44 + y, r: 2.2, class: "heart-pin" }));
+        press.addEventListener("click", () => { this.heartMode = this.heartMode % HEART_MODES.length + 1; this.render(); });
+        this.hover(press, ["Кнопка «Режим»: наступний режим"]);
+        svg(root, "text", { x: cx + 42, y: cy + 74, "text-anchor": "middle", class: "silk small" }, "РЕЖИМ");
+        svg(root, "text", { x: cx, y: cy + 100, "text-anchor": "middle", class: "silk small" }, "СЕРДЕЧКО v1");
+        svg(root, "text", { x: cx, y: cy + 115, "text-anchor": "middle", class: "silk small pale" }, `${n} × RGB`);
+
+        // світлодіоди: корпус, шари світла, відблиск
+        ring.forEach(([x, y], i) => {
+            const body = svg(root, "g", { class: "heart-body" });
+            svg(body, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 12, class: "heart-rim" });
+            svg(body, "circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 9, class: "heart-lens" });
+            const month = Math.floor(i / 2), count = facts.months[month];
+            this.hover(body, [`${MONTHS_LONG[month]}: ${show(count)} ${plural(count, "повідомлення", "повідомлення", "повідомлень")}`, `Світлодіод D${i + 1}`]);
+        });
+        shown.forEach(mode => layer(root, mode, ring, 9, true, this.heartMode ? undefined : mode));
+        ring.forEach(([x, y]) => svg(root, "circle", { cx: (x - 3).toFixed(1), cy: (y - 3.5).toFixed(1), r: 2, class: "heart-shine" }));
+
+        // праворуч: режими. Кожна картка — маленьке сердечко, що блимає своїм режимом
+        const x0 = cx + 262, pw = wide - 24 - x0, cols = Math.max(2, Math.min(HEART_MODES.length, Math.floor((pw + 10) / 80))), cw = Math.min(112, (pw - 10 * (cols - 1)) / cols);
+        svg(root, "text", { x: x0, y: 98, class: "part" }, "Режими");
+        const auto = svg(root, "g", { class: "heart-pick" + (this.heartMode ? "" : " on") });
+        svg(auto, "rect", { x: x0 + 92, y: 78, width: 120, height: 30, rx: 15, class: "heart-pill" });
+        svg(auto, "text", { x: x0 + 152, y: 98, "text-anchor": "middle" }, "По черзі");
+        auto.addEventListener("click", () => { this.heartMode = 0; this.render(); });
+        this.hover(auto, [`Режими змінюються самі кожні ${HEART_TURN} секунд`]);
+        HEART_MODES.forEach(([name], mode) => {
+            const x = x0 + (mode % cols) * (cw + 10), y = 122 + Math.floor(mode / cols) * (cw + 32), card = svg(root, "g", { class: "heart-pick" + (this.heartMode === mode + 1 ? " on" : "") });
+            svg(card, "rect", { x: x.toFixed(1), y, width: cw.toFixed(1), height: cw + 22, rx: 9, class: "heart-card" });
+            if (!this.heartMode) svg(card, "rect", { x: x.toFixed(1), y, width: cw.toFixed(1), height: cw + 22, rx: 9, style: `--slot:${mode}`, class: "heart-now" });
+            layer(card, mode, heartRing(n, x + cw / 2, y + cw * 0.5, cw / 40), Math.max(2, cw / 34), false);
+            svg(card, "text", { x: (x + cw / 2).toFixed(1), y: y + cw + 12, "text-anchor": "middle", class: "note" }, name);
+            card.addEventListener("click", () => { this.heartMode = mode + 1; this.render(); });
+            this.hover(card, [name, HEART_MODES[mode][2]]);
+        });
+        const below = 122 + Math.ceil(HEART_MODES.length / cols) * (cw + 32) + 14;
+        const said = [this.heartMode ? HEART_MODES[this.heartMode - 1][2] : `Режими змінюються самі кожні ${HEART_TURN} секунд, або виберіть один кнопкою «Режим» на платі чи карткою.`];
+        if (!this.heartMode) said.push("«Рік»: пара світлодіодів — місяць, перша пара в ямці вгорі, далі за годинниковою стрілкою; що більше писали, то яскравіше.");
+        if (this.heartMode === HEART_MODES.length) said.push("Перша пара в ямці вгорі, далі за годинниковою стрілкою.");
+        // переносимо слова, щоб рядок не виходив за полотно: літера підпису в середньому до 7,5 px
+        const lines: string[] = [], room = Math.floor(pw / 7.5);
+        said.forEach(text => text.split(" ").forEach((word, k) => { const last = lines.length - 1; if (k && lines[last].length + word.length < room) lines[last] += " " + word; else lines.push(word); }));
+        lines.forEach((line, k) => { if (below + 18 * k < 494) svg(root, "text", { x: x0, y: below + 18 * k, class: "note" }, line); });
     }
 
     // ---------- LED-матриця ----------

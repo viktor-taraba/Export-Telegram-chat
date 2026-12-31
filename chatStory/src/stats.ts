@@ -830,7 +830,7 @@ export function traits(messages: Message[], authors: string[], pauseHours = PAUS
 /** Повідомлення лише двох головних авторів: для екранів, де важливо, хто кому відповідає. */
 const between = (messages: Message[], authors: string[]): Message[] => messages.filter(m => authors.includes(m.author));
 
-export const TALK_GAP = 1800;          // секунд: довша пауза закінчує розмову на екранах «Осцилограф», «Пакети» й «Паяння»
+export const TALK_GAP = 1800;          // секунд: довша пауза закінчує розмову на екранах «Осцилограф» і «Паяння»
 export const FEW_TALKS = 30;           // менше розмов — висновку немає
 export interface Discharge { lives: number[][]; tau: number[]; longer: number; }
 
@@ -872,25 +872,24 @@ export function discharge(messages: Message[], authors: string[], year?: number)
     return { lives, tau: lives.map(l => l.length >= FEW_TALKS ? timeConstant(l) : NaN), longer: z >= 1.96 ? 0 : z <= -1.96 ? 1 : -1 };
 }
 
-export interface Packet { who: number; list: Message[]; }          // повідомлення однієї людини поспіль, альбом — одне
+export interface HeartYear { written: number; days: number; streak: number; months: number[]; busiest: number; }
 
 /**
- * Пакети: скільки повідомлень поспіль пише людина, доки не відповість друга або не мине TALK_GAP.
- * Альбом (фото й відео тієї самої секунди) — одне повідомлення, переслане не рахується. messages — весь чат,
- * пакет належить року свого першого повідомлення.
+ * «Сердечко»: трохи цифр року. days — дні року, за які є дані (межі known), written — скільки з них писали,
+ * streak — найдовша серія днів поспіль із повідомленнями, months — повідомлення по місяцях, busiest — номер
+ * найбалакучішого місяця (за рівності раніший) або -1, якщо повідомлень немає. messages — вибраний рік.
  */
-export function packets(messages: Message[], authors: string[], year?: number): Packet[] {
-    const result: Packet[] = [], picture = (m: Message) => m.type === "photo" || m.type === "video_file";
-    for (const run of series(between(messages, authors), TALK_GAP)) {
-        let packet: Packet | null = null;
-        for (const m of run) {
-            if (m.forwarded) continue;
-            const who = authors.indexOf(m.author), last: Message | null = packet && packet.list[packet.list.length - 1];
-            if (!packet || packet.who !== who) result.push(packet = { who, list: [m] });
-            else if (!(last && picture(m) && picture(last) && absolute(m) === absolute(last))) packet.list.push(m);
-        }
+export function heartYear(messages: Message[], year: number, known: Bounds): HeartYear {
+    const counts = new Map<number, number>(), months = Array(12).fill(0) as number[], list: { day: number; count: number }[] = [];
+    for (const m of messages) {
+        if (yearOf(m.day) !== year) continue;
+        counts.set(m.day, (counts.get(m.day) || 0) + 1);
+        months[new Date(m.day * 86400000).getUTCMonth()]++;
     }
-    return result.filter(p => inYear(p.list[0].day, year));
+    const from = Date.UTC(year, 0, 1) / 86400000, to = Date.UTC(year + 1, 0, 1) / 86400000 - 1;
+    for (let day = Math.max(from, known[0]); day <= Math.min(to, known[1]); day++) list.push({ day, count: counts.get(day) || 0 });
+    const most = Math.max(...months);
+    return { written: list.filter(d => d.count).length, days: list.length, streak: longestRun(list, d => d.count > 0)?.size || 0, months, busiest: most ? months.indexOf(most) : -1 };
 }
 
 export const PIECES = ["текст", "голосове", "стікер", "фото", "GIF", "інше"];          // чим пишуть і чим відповідають
