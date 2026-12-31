@@ -2098,3 +2098,45 @@ export function talkPace(messages: Message[], authors: string[], known: Bounds):
     }
     return quarters.length >= 4 ? { quarters, years } : null;
 }
+
+// ---------- «Без голосових» ----------
+export const HUSH_TOP = 4;          // стільки найдовших періодів показано для кожного
+export interface Hush { from: number; to: number; days: number; span: number; messages: number; counts: number[]; first: boolean; open: boolean; ended: Message | null; }
+export interface HushLane { who: number; active: number; voiced: number; runs: Hush[]; marks: { day: number; voice: boolean }[]; chance: number; }
+
+/**
+ * Найдовші періоди без голосових: серії днів листування поспіль, у які не було жодного голосового. who — номер автора, -1 — обоє разом.
+ * День листування — день, коли ця людина (для «разом» — будь-хто з двох) щось написала; дні, коли мовчали, серію не переривають і не подовжують.
+ * span — календарних днів від першого до останнього дня серії. first — серія почалася до першого голосового, open — триває досі, ended — голосове, що її перервало.
+ * chance — найдовша серія, якої варто чекати, якби дні з голосовими випадали навмання з тією самою частотою (наближення Шиллінга).
+ * Лише голосові повідомлення (voice_message), кружечки не рахуються. messages — весь чат, відсортований за часом.
+ */
+export function silences(messages: Message[], authors: string[]): HushLane[] {
+    const own = messages.filter(m => authors.includes(m.author));
+    return (authors.length > 1 ? [-1, ...authors.map((_, i) => i)] : [0]).map(who => {
+        const list = who < 0 ? own : own.filter(m => m.author === authors[who]), byDay = new Map<number, Message[]>();
+        list.forEach(m => { const day = byDay.get(m.day); if (day) day.push(m); else byDay.set(m.day, [m]); });
+        const marks = [...byDay.keys()].sort((a, b) => a - b).map(day => ({ day, voice: byDay.get(day)!.some(m => m.type === "voice_message") }));
+        const runs: Hush[] = [];
+        let run: Hush | null = null, heard = false;
+        marks.forEach(({ day, voice }) => {
+            if (voice) {
+                if (run) { run.ended = byDay.get(day)!.filter(m => m.type === "voice_message").sort((a, b) => a.seconds - b.seconds)[0]; runs.push(run); run = null; }
+                heard = true;
+                return;
+            }
+            const said = byDay.get(day)!;
+            if (!run) run = { from: day, to: day, days: 0, span: 0, messages: 0, counts: authors.map(() => 0), first: !heard, open: false, ended: null };
+            run.to = day;
+            run.days++;
+            run.messages += said.length;
+            said.forEach(m => run!.counts[authors.indexOf(m.author)]++);
+        });
+        if (run) { (run as Hush).open = true; runs.push(run); }
+        runs.forEach(r => r.span = r.to - r.from + 1);
+        runs.sort((a, b) => b.days - a.days || b.messages - a.messages || a.from - b.from);
+        const voiced = marks.filter(m => m.voice).length, active = marks.length, q = active ? (active - voiced) / active : 0;
+        const chance = q > 0 && q < 1 ? Math.max(0, Math.log(active * (1 - q)) / Math.log(1 / q) + 0.5772 / Math.log(1 / q) - 0.5) : 0;
+        return { who, active, voiced, runs, marks, chance };
+    });
+}
