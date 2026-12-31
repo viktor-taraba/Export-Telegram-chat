@@ -36,7 +36,7 @@ const GLOBE = "Куля";          // на кнопці ще й рік прог�
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Пакети", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", "Табло років", "Геологія чату", "Хто на кого став схожий", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.99", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.100", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -3892,7 +3892,7 @@ export class Visual implements IVisual {
         };
 
         for (let k = 0; k < wide / 17; k++) svg(root, "circle", { cx: (wide * noise(k, 141)).toFixed(1), cy: (240 * noise(k, 142)).toFixed(1), r: (0.5 + noise(k, 143)).toFixed(1), opacity: (0.15 + 0.45 * noise(k, 144)).toFixed(2), class: "fleck" });
-        svg(root, "ellipse", { cx, cy: 104, rx: Math.min(430, wide / 2), ry: 104, fill: fade("halo", [[0, "#b97bff", 0.5], [1, "#b97bff", 0]], "radialGradient") });
+        svg(root, "ellipse", { cx, cy: 104, rx: Math.min(430, wide / 2), ry: 104, fill: fade("halo", [[0, "#ff8fd8", 0.52], [0.6, "#d07bff", 0.2], [1, "#b97bff", 0]], "radialGradient") });
 
         // переможець посередині, решта в сталому порядку
         const order = MEMBERS.map((_, i) => i).filter(i => i !== win);
@@ -3901,8 +3901,8 @@ export class Visual implements IVisual {
         const top = Math.max(1.6, ...parts.flatMap(p => p ? p.score.filter(s => !isNaN(s)) : []));
         const y = (score: number) => score >= 0 ? usual - (usual - high) * score / top : usual + (floor - 24 - usual) * Math.min(1, -score / top);
         svg(root, "line", { x1: 14, x2: wide - 14, y1: usual, y2: usual, class: "ordinary" });
-        const beam = fade("ray", [[0, "#b98cff", 0.55], [1, "#b98cff", 0.16]]), bright = fade("ray-best", [[0, "#fff0fb", 0.85], [1, "#fff0fb", 0.45]]), glow = fade("ray-glow", [[0, "#ff9fe0", 0], [0.4, "#ff9fe0", 0.28], [1, "#ff9fe0", 0.2]]);
-        const disc = fade("disc", [[0, "#ffffff", 0.8], [1, "#b98cff", 0.35]], "radialGradient"), brightDisc = fade("disc-best", [[0, "#ffffff", 1], [1, "#fff0fb", 0.6]], "radialGradient");
+        const beam = fade("ray", [[0, "#ffa3de", 0.7], [0.5, "#e08cf0", 0.38], [1, "#c08cff", 0.18]]), bright = fade("ray-best", [[0, "#fff0fb", 0.85], [1, "#fff0fb", 0.45]]), glow = fade("ray-glow", [[0, "#ff9fe0", 0], [0.4, "#ff9fe0", 0.28], [1, "#ff9fe0", 0.2]]);
+        const disc = fade("disc", [[0, "#ffffff", 0.85], [1, "#ff9fdc", 0.45]], "radialGradient"), brightDisc = fade("disc-best", [[0, "#ffffff", 1], [1, "#fff0fb", 0.6]], "radialGradient");
         order.forEach((i, k) => {
             const x = xOf(k), best = i === win, score = mine ? mine.score[i] : NaN, other = parts[he] ? parts[he].score[i] : NaN, half = (best ? 0.36 : 0.27) * Math.min(cell, 160), own = y(score);
             if (!isNaN(score)) {
@@ -3918,7 +3918,7 @@ export class Visual implements IVisual {
             }
         });
         svg(root, "ellipse", { cx, cy: floor + 7, rx: wide / 2 - 12, ry: 14, class: "stage-side" });
-        svg(root, "ellipse", { cx, cy: floor + 3, rx: wide / 2 - 12, ry: 13, fill: fade("floor", [[0, "#7d4bc4", 1], [1, "#3a1a6e", 1]]) });
+        svg(root, "ellipse", { cx, cy: floor + 3, rx: wide / 2 - 12, ry: 13, fill: fade("floor", [[0, "#b04aa8", 1], [1, "#43176b", 1]]) });
         order.forEach((i, k) => svg(root, "ellipse", { cx: xOf(k).toFixed(1), cy: floor + 1, rx: 11, ry: 3.6, class: i === win ? "lamp best" : "lamp" }));
 
         svg(root, "text", { x: cx, y: 22, "text-anchor": "middle", class: "asks" }, `Ким з BTS ти ${was} в цьому році?`);
