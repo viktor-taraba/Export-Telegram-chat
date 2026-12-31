@@ -1945,3 +1945,46 @@ export function bestiary(messages: Message[], authors: string[], year?: number):
     }
     return BEASTS.map(beast => seen.get(beast) as Sighting);
 }
+
+// ---------- «Маскрюг» ----------
+export const FEW_POURS = 30;           // менше повідомлень за місяць чи в людини — відсотка немає
+const LAUGH = /^(?:а?[хx][аaеыиі]){2,}[хx]?$|^(?:ha){2,}h?$|^l+o+l+$|^лол$|^ржу$/u;
+const FOAM_WORD = /[\p{L}\p{N}]+(?:['’ʼ-]\p{L}+)*/gu;
+export interface Pour { foam: number; total: number; }
+export interface Mugs { by: Pour[]; months: Pour[]; tops: string[][]; year: Pour; }
+
+/**
+ * Піна — те, що підтримує розмову без змісту: стікер, GIF, повідомлення лише з емодзі чи знаків, сміх («ахах», «хаха», «лол»)
+ * і текст з одного-двох слів без запитання. Однаково для української й російської: рахуються слова, а не їхній зміст. Решта — пиво, разом із голосовими, фото й відео.
+ */
+export function foamy(m: Message): boolean {
+    if (m.type === "sticker" || m.type === "animation") return true;
+    if (m.type !== "text") return false;
+    const text = withoutLinks(m.text || ""), words = text.match(FOAM_WORD) || [];
+    if (!words.length) return true;
+    if (LAUGH.test(words.join("").toLowerCase())) return true;
+    return words.length <= 2 && !text.includes("?");
+}
+
+/** Частка піни в кожного з головних авторів і за місяцями (лише вони, без пересланого). tops — найчастіша піна кожного. messages — повідомлення вибраного року. */
+export function mugs(messages: Message[], authors: string[]): Mugs {
+    const by = authors.map((): Pour => ({ foam: 0, total: 0 })), months = Array.from({ length: 12 }, (): Pour => ({ foam: 0, total: 0 })), year = { foam: 0, total: 0 };
+    const kinds = authors.map(() => new Map<string, number>());
+    for (const m of messages) {
+        const who = authors.indexOf(m.author);
+        if (who < 0 || m.forwarded) continue;
+        const froth = foamy(m), month = months[new Date(m.day * 86400000).getUTCMonth()];
+        [by[who], month, year].forEach(p => { p.total++; if (froth) p.foam++; });
+        if (!froth) continue;
+        const name = m.type === "sticker" ? "стікери" : m.type === "animation" ? "GIF" : tidy(m.text).toLowerCase() || m.text.trim();
+        kinds[who].set(name, (kinds[who].get(name) || 0) + 1);
+    }
+    return { by, months, year, tops: kinds.map(k => [...k].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name)) };
+}
+
+/** Чи напевно різняться дві частки: z-тест для двох пропорцій, межа 1,96. */
+export function differs(a: Pour, b: Pour): boolean {
+    if (!a.total || !b.total) return false;
+    const p = (a.foam + b.foam) / (a.total + b.total), spread = Math.sqrt(p * (1 - p) * (1 / a.total + 1 / b.total));
+    return spread > 0 && Math.abs(a.foam / a.total - b.foam / b.total) / spread >= 1.96;
+}
