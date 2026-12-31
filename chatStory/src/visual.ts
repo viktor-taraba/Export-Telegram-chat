@@ -6,7 +6,7 @@ import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import "./../style/visual.less";
-import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP, readReactions, wordless, WORDLESS, FEW_REACTIONS, meanings, FEW_MEANING, FEW_ON_TYPE, reactionSpeed, LATE_REACTION, FEW_FASTEST } from "./stats";
+import { Message, Day, clean, days, hours, hourCells, pingPong, median, REPLY_BUCKETS, weekGrid, liveDialogs, nights, Dialog, Bounds, bounds, covered, pickYear, length, NIGHT_END, ordered, traits, Trait, writing, talk, SPEECH, monthlyKinds, KINDS, dayEnds, mmss, mainAuthors, growth, ticks, LEAP, toDay, toSeconds, months, Month, VoiceDay, split, topEmojis, weeks, journey, voiceDays, evenings, EVENING_START, receipt, Week, DAY_PARTS, dayPart, around, likeness, habits, Habit, mornings, Morning, MORNINGS, NECK_AND_NECK, HABIT_MESSAGES, HABIT_DAYS, forecast, FORECAST_DAYS, FORECAST_MESSAGES, Target, yearOf, monthDay, dayIn, span, discharge, FEW_TALKS, heartYear, answers, PIECES, ANSWERS, FEW_ANSWERS, joints, Joint, petDays, longestRun, PET_FULL, PET_HUNGRY, tales, TALE_MESSAGES, ahead, danceWeeks, heard, Heard, listened, TOP_SPEED, FEW_VOICES, glows, Glow, GLOW_STEP, GLOW_FEW, shouts, mirrors, Mirror, lastWords, textLengths, Found, FEW_TEXTS, TALK_GAP, joined, Shared, FEW_EMOJI, races, TYPING, FEW_TURNS, reactions, TriggerKind, SHORT_TEXT, LONG_TEXT, SERIES, yearBoard, YearRow, YearMark, geology, Era, EraMark, ERA_MONTHS, drift, DRIFT_FEW, restraint, lasting, prouder, impressions, HOLD_FROM, HOLD_TO, FEW_HOLDS, FEW_DAYS, posted, delivered, MILESTONES, POST_DAYS, POST_START, dances, Dance, DANCES, MONTH_TALKS, partOf, programme, moonTide, MOON_MONTH, MOON_NIGHTS, MOON_SHIFTS, cellar, Potion, Brew, FEW_BREWS, BREW_SURE, bestiary, Beast, Sighting, economy, ECONOMY_DAYS, mugs, Pour, differs, FEW_POURS, cathedral, FEW_WORDS, spiral, Season, RITE_YEARS, RITE_LIFT, RITE_FEW, talkPace, PACE_FEW, silences, Hush, HushLane, HUSH_TOP, readReactions, wordless, WORDLESS, FEW_REACTIONS, meanings, FEW_MEANING, FEW_ON_TYPE, reactionSpeed, LATE_REACTION, FEW_FASTEST } from "./stats";
 import { MEMBERS, SHORT_VOICE, TERSE, casting, Casting, Proof } from "./bts";
 import { LANDS, WIDTH, COUNTRY, conquest, level, outline, CITIES, City, LAP, LEGS, CRUISE, whereabouts, bend } from "./germany";
 import { FIGURES, Figure } from "./beasts";
@@ -37,7 +37,7 @@ const HUSH = "Без голосових";          // екран про весь
 const SCREENS = ["Сніжний календар", "Ялинка", "Годинник", "Кільце року", "Роза вітрів", "Голосові", "Пінг-понг",
     "Книга", "Текст чи голос", "Ранок і ніч", "Ритм тижня", "Живий діалог", "Безсонні ночі", "Зоряне небо", "Річка розмови", "Рік до року", "Салют року", "Тост року", "Гірлянда емодзі", "Мандрівка роком", "Зимові гори", "Платівка голосових", GLOBE, "Північне сяйво", "Чек року", "Гори в тумані", "Озеро", "Метеорний дощ", "Дві галактики", "Годинник із зозулею", "Осцилограф", "Сердечко", "LED-матриця", "Паяння", "Землі Німеччини", "Дорога Німеччиною", "Економічне диво", "Маскрюг", "Кельнський собор", "Чатик", "Телефон", "Диско-куля", "Недослухані голосові", "Сяйво типів", "Консоль запитів", "JOIN емодзі", "Одночасний запис", "Тригери", HUSH, "Табло років", "Геологія чату", "Хто на кого став схожий", "Спіраль років", "Часто чи довго", "BTS", "Гордість і упередження", "Поштою 1813 року", "Бал розмов", "Повня", "Зілля довгої розмови", "Бестіарій", "Чомучка", "Спогад", "Цей день", "Повідомлення", MAKING, JSON_SCREEN, "Реакція замість слів", "Мова реакцій", "Секундомір реакцій"];
 /** «Як розроблявся візуал»: перші випуски вже не зміняться. Останній — цей, його екрани рахує код, а решту чисел звіряє тест making.test.mjs. */
-const VERSION = "1.107", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
+const VERSION = "1.108", REPO = "https://github.com/viktor-taraba/Export-Telegram-chat";
 const RELEASES: { version: string; when: string; screens: number; note: string }[] = [
     { version: "1.0", when: "9 гру", screens: 5, note: "Перші: Ялинка, Годинник, Кільце року, Голосові, Нагороди" },
     { version: "1.13", when: "10 гру", screens: 16, note: "За добу додалися календар, книга, ритм тижня та інші" },
@@ -784,7 +784,7 @@ export class Visual implements IVisual {
             const cx = authors.length < 2 ? 380 : i ? 570 : 190;
             svg(root, "text", { x: cx, y: 162, "text-anchor": "middle", class: "big" }, times.length ? length(median(times)) : "—");
             svg(root, "circle", { cx: cx - 96, cy: 187, r: 5, fill: COLORS[i] });
-            svg(root, "text", { x: cx - 84, y: 192, class: "note" }, `${authors[i]}, відповідей: ${times.length}`);
+            svg(root, "text", { x: cx - 84, y: 192, class: "note" }, `${authors[i]}, відповідей: ${times.length}${data.reacted[i] ? `, з них реакцією: ${data.reacted[i]}` : ""}`);
         });
 
         // розподіл: частка відповідей кожного в кожному інтервалі
@@ -805,7 +805,7 @@ export class Visual implements IVisual {
             });
             svg(root, "text", { x: middle, y: base + 22, "text-anchor": "middle", class: "note" }, name);
         });
-        [`Нова розмова — після паузи понад ${this.settings.pauseHours} годин.`, "Відповіді рахуються лише в межах розмови."]
+        [`Нова розмова — після паузи понад ${this.settings.pauseHours} годин.`, data.reacted.some(n => n) ? "Відповіді, реакцією теж, рахуються лише в межах розмови." : "Відповіді рахуються лише в межах розмови."]
             .forEach((line, i) => svg(root, "text", { x: 380, y: 438 + i * 18, "text-anchor": "middle", class: "note" }, line));
     }
 
@@ -1684,11 +1684,11 @@ export class Visual implements IVisual {
                 svg(root, "text", { x, y: (y + r + 19).toFixed(1), "text-anchor": "middle", class: "note" }, show(item.total));
                 const spot = svg(root, "circle", { cx: x, cy: y.toFixed(1), r: (r + 5).toFixed(1), fill: "transparent", class: "column" });
                 this.hover(spot, [`${item.emoji} разів за рік: ${show(item.total)}`, ...[...authors, "Інші"].map((name, i) => `${name}: ${show(item.counts[i])}`)
-                    .filter((_, i) => i < authors.length || item.counts[i])]);
+                    .filter((_, i) => i < authors.length || item.counts[i]), ...(item.reacted ? [`З них реакціями: ${show(item.reacted)}`] : [])]);
             });
         });
         this.notes(root, 450, ["Що більша кулька, то частіше емодзі; різницю розмірів згладжено, точні числа під кульками.",
-            (authors.length > 1 ? "Колір — хто з двох вживав його частіше. " : "") + "Рахуємо текст і стікери, без пересланих."]);
+            (authors.length > 1 ? "Колір — хто з двох вживав його частіше. " : "") + "Рахуємо текст, стікери й реакції, без пересланих."]);
     }
 
     // ---------- Мандрівка роком ----------
@@ -2821,7 +2821,9 @@ export class Visual implements IVisual {
         const grids = answers(this.messages, authors, this.settings.pauseHours, this.year), show = (n: number) => n.toLocaleString("uk-UA");
         const totals = grids.map(grid => grid.map(line => line.reduce((sum, a) => sum + a.count, 0)));
         if (!totals.flat().some(n => n)) { html(parent, "div", "empty", "За цей рік відповідей немає."); return; }
-        const [root, wide] = this.broad(parent, 500), half = wide / 2, size = PIECES.length, label = 104, stepX = Math.min(88, (half - label - 62) / size), stepY = 52, r = 15;
+        const [root, wide] = this.broad(parent, 500), half = wide / 2, size = ANSWERS.length, lines = PIECES.length, stepY = 52, r = 15;
+        // сім стовпців: на вузькому екрані підписи рядків коротші, щоб світлодіоди не злипалися
+        const tight = (half - 104 - 80) / size < 40, label = tight ? 78 : 104, stepX = Math.min(88, (half - label - (tight ? 40 : 80)) / size);
         svg(root, "rect", { x: 12, y: 62, width: wide - 24, height: 430, rx: 16, class: "board" });
         [[32, 82], [wide - 32, 82], [32, 472], ...(wide < 1000 ? [] : [[wide - 32, 472]])].forEach(([x, y]) => this.eyelet(root, x, y, 10));
 
@@ -2832,18 +2834,24 @@ export class Visual implements IVisual {
             // дві сторони плати: рядки зверху, стовпці знизу. Рядок зі стовпцем з'єднує лише світлодіод, тож вони не замикають одне одного
             let rows = "", columns = "";
             PIECES.forEach((_, i) => {
-                const y = y0 + i * stepY - 23, x = x0 + i * stepX + drop;
+                const y = y0 + i * stepY - 23;
                 rows += `M${(x0 - stepX / 2 - 18).toFixed(1)} ${y + 23}h4l12 -23H${(x0 + stepX * (size - 1)).toFixed(1)}`;
-                columns += `M${x.toFixed(1)} ${y0 + 14}V${y0 + stepY * (size - 1) + 26}l${(-drop).toFixed(1)} 16v8`;
+            });
+            ANSWERS.forEach((_, j) => {          // стовпців на один більше: відповісти можна й реакцією
+                const x = x0 + j * stepX + drop;
+                columns += `M${x.toFixed(1)} ${y0 + 14}V${y0 + stepY * (lines - 1) + 26}l${(-drop).toFixed(1)} 16v8`;
             });
             svg(root, "path", { d: columns, class: "copper below" });
             svg(root, "path", { d: rows, class: "copper" });
             PIECES.forEach((piece, i) => {
-                const x = x0 - stepX / 2 - 18, y = y0 + i * stepY, cx = x0 + i * stepX, cy = y0 + stepY * (size - 1) + 52;
+                const x = x0 - stepX / 2 - 18, y = y0 + i * stepY;
                 this.eyelet(root, x, y, 7, !i);
-                svg(root, "text", { x: (x - 13).toFixed(1), y: y + 5, "text-anchor": "end", class: "silk" }, piece);
-                this.eyelet(root, cx, cy, 7, !i);
-                svg(root, "text", { x: cx.toFixed(1), y: cy + 24, "text-anchor": "middle", class: "silk" }, stepX < 66 && piece === "голосове" ? "голос" : piece);
+                svg(root, "text", { x: (x - 13).toFixed(1), y: y + 5, "text-anchor": "end", class: "silk" }, tight && piece === "голосове" ? "голос" : piece);
+            });
+            ANSWERS.forEach((piece, j) => {
+                const cx = x0 + j * stepX, cy = y0 + stepY * (lines - 1) + 52;
+                this.eyelet(root, cx, cy, 7, !j);
+                svg(root, "text", { x: cx.toFixed(1), y: cy + 24 + (stepX < 50 && j % 2 ? 17 : 0), "text-anchor": "middle", class: "silk" }, stepX < 66 && piece === "голосове" ? "голос" : stepX < 66 && piece === "реакція" ? "реакц." : piece);
             });
 
             grids[who].forEach((line, i) => line.forEach((a, j) => {
@@ -2859,7 +2867,7 @@ export class Visual implements IVisual {
                 svg(spot, "text", { x: x.toFixed(1), y: y + 5.5, "text-anchor": "middle", class: power > 0.42 ? "percent dark" : "percent" },
                     few ? "" : a.count && a.share < 0.005 ? "<1" : String(Math.round(100 * a.share)));
                 if (a.often) svg(spot, "text", { x: (x - 17).toFixed(1), y: y + 23, "text-anchor": "middle", class: "times" }, `×${Math.round(a.share / a.usual)}`);
-                this.hover(spot, [`Прийшло: ${PIECES[i]}, відповідь: ${PIECES[j]}`, `${name}: ${show(a.count)} з ${show(totals[who][i])}${few ? ", замало для відсотка" : ` (${(100 * a.share).toFixed(1).replace(".", ",")}%)`}`,
+                this.hover(spot, [`Прийшло: ${PIECES[i]}, відповідь: ${ANSWERS[j]}`, `${name}: ${show(a.count)} з ${show(totals[who][i])}${few ? ", замало для відсотка" : ` (${(100 * a.share).toFixed(1).replace(".", ",")}%)`}`,
                     `Серед усіх відповідей: ${(100 * a.usual).toFixed(1).replace(".", ",")}%`]);
             }));
         });
@@ -3245,7 +3253,7 @@ export class Visual implements IVisual {
             dots.forEach(p => { const away = Math.hypot(px - p.x, py - p.y); if (away < near) { near = away; found = p.h; } });
             const own = found as Heard | null;
             if (own) return [`${authors[1 - own.who]}: голосове ${length(own.voice.duration)}`, `${date(own.voice.day)}, ${clock(own.voice.seconds)}`,
-                `${authors[own.who]}: ${own.reply.type === "voice_message" || own.reply.type === "video_message" ? "запис відповіді почався" : "відповідь"} через ${length(own.wait)}`, `Висновок: ${levels[own.level]}`];
+                `${authors[own.who]}: ${own.reply.type === "reaction" ? "реакція" : own.reply.type === "voice_message" || own.reply.type === "video_message" ? "запис відповіді почався" : "відповідь"} через ${length(own.wait)}`, `Висновок: ${levels[own.level]}`];
             const at = (share: number, end: number) => Math.exp(Math.max(0, Math.min(1, share)) * Math.log(end));
             const long = at((px - left) / (right - left), most), wait = at((bottom - py) / (bottom - top0), HOUR);
             return [`Голосове ${length(long)}, відповідь через ${length(wait)}`, `Висновок: ${levels[listened(long, wait)]}`];
